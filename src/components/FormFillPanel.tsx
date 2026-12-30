@@ -265,7 +265,7 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
                     className="h-8 w-8 shrink-0"
                   >
                     {copiedId === field.id ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <Check className="h-3.5 w-3.5 text-primary" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}

@@ -194,6 +194,7 @@ export function App() {
   const [showAddAppModal, setShowAddAppModal] = useState(false);
   const [showFeatureTour, setShowFeatureTour] = useState(false);
   const [practiceResetSignal, setPracticeResetSignal] = useState(0);
+  const [openStreakSignal, setOpenStreakSignal] = useState(0);
   const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
   const [undoBanner, setUndoBanner] = useState<{ message: string; onUndo: () => void } | null>(
     null
@@ -377,9 +378,18 @@ export function App() {
 
   useEffect(() => {
     if (!progressToast) return;
-    const timer = window.setTimeout(() => setProgressToast(null), 4500);
+    const duration = progressToast.streakLit ? 6000 : 4500;
+    const timer = window.setTimeout(() => setProgressToast(null), duration);
     return () => window.clearTimeout(timer);
   }, [progressToast]);
+
+  const handleViewStreakFromToast = useCallback(() => {
+    setActiveTab('practice');
+    setSelectedJobId(null);
+    setOpenStreakSignal((n) => n + 1);
+    setProgressToast(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   // First-time feature discovery tour (persists completion in localStorage)
   useEffect(() => {
@@ -912,6 +922,7 @@ export function App() {
               lang={lang}
               t={t}
               resetToWarmupSignal={practiceResetSignal}
+              openStreakSignal={openStreakSignal}
               onRecordPractice={handleRecordPractice}
               onUpdateConnection={handleUpdateConnection}
               onAddCustomContact={handleAddCustomContact}
@@ -1027,80 +1038,98 @@ export function App() {
           onFinish={handleFinishFeatureTour}
         />
 
-        {/* Daily progress & streak popup notification for Interview Warmup (0/5) & Connections (0/3) */}
-        {progressToast && (
-          <div
-            role="status"
-            aria-live="polite"
-            data-testid="progress-toast"
-            className={`fixed bottom-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border-2 bg-card/95 px-4 py-3 text-xs backdrop-blur-md sm:bottom-24 sm:right-6 ${
-              progressToast.completed
-                ? 'border-emerald-500 shadow-[0_4px_0_#047857]'
-                : progressToast.streakLit
-                  ? 'border-orange-500 shadow-[0_4px_0_#c2410c]'
-                  : 'border-border shadow-[0_4px_0_var(--surface-ledge)]'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 ${
-                progressToast.completed
-                  ? 'border-emerald-600 bg-emerald-600 text-white'
-                  : progressToast.streakLit
-                    ? 'border-orange-500 bg-orange-500 text-white'
-                    : 'border-primary/30 bg-primary/12 text-primary'
-              }`}
-            >
-              {progressToast.completed ? (
-                <CheckCircle2 className="h-4 w-4" />
-              ) : progressToast.streakLit ? (
-                <Flame className="h-4 w-4 fill-current" />
-              ) : progressToast.kind === 'warmup' ? (
-                <Mic className="h-4 w-4" />
-              ) : (
-                <Users className="h-4 w-4" />
-              )}
-            </span>
-            <div className="leading-tight">
-              <p className="text-[13px] font-bold text-foreground">{progressToast.title}</p>
-              <p
-                className={`mt-0.5 font-mono text-[11px] font-semibold tabular-nums ${
-                  progressToast.completed
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : progressToast.streakLit
-                      ? 'text-orange-600 dark:text-orange-400'
-                      : 'text-primary'
+        {/* Neo-brutalist floating toast stack positioned above the floating dock */}
+        {(progressToast || undoBanner) && (
+          <div className="pointer-events-none fixed bottom-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2.5 sm:bottom-24 sm:right-6">
+            {progressToast && (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="progress-toast"
+                className={`pointer-events-auto flex items-center gap-3 rounded-2xl border-2 bg-card/95 px-4 py-3 text-xs backdrop-blur-md ${
+                  progressToast.completed || progressToast.streakLit
+                    ? 'border-primary shadow-[0_4px_0_var(--primary-ledge)]'
+                    : 'border-border shadow-[0_4px_0_var(--surface-ledge)]'
                 }`}
               >
-                {progressToast.detail}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setProgressToast(null)}
-              aria-label={t.actions.close}
-              className="ml-1 rounded-lg border-2 border-transparent p-1 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
+                <span
+                  aria-hidden="true"
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 ${
+                    progressToast.completed || progressToast.streakLit
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-primary/30 bg-primary/12 text-primary'
+                  }`}
+                >
+                  {progressToast.completed ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : progressToast.streakLit ? (
+                    <Flame className="h-4 w-4 fill-current" />
+                  ) : progressToast.kind === 'warmup' ? (
+                    <Mic className="h-4 w-4" />
+                  ) : (
+                    <Users className="h-4 w-4" />
+                  )}
+                </span>
+                <div className="leading-tight">
+                  <p className="text-[13px] font-bold text-foreground">{progressToast.title}</p>
+                  <p className="mt-0.5 font-mono text-[11px] font-semibold tabular-nums text-primary">
+                    {progressToast.detail}
+                  </p>
+                </div>
+                {progressToast.streakLit && (
+                  <button
+                    type="button"
+                    data-testid="progress-toast-view-streak"
+                    onClick={handleViewStreakFromToast}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border-2 border-primary bg-primary px-3 text-[11px] font-bold uppercase tracking-[0.03em] text-primary-foreground shadow-[0_3px_0_var(--primary-ledge)] transition-[transform,box-shadow,background-color] duration-100 hover:bg-[var(--primary-hover)] active:translate-y-[3px] active:shadow-none whitespace-nowrap"
+                  >
+                    {lang === 'uk' ? 'Серія' : 'View streak'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setProgressToast(null)}
+                  aria-label={t.actions.close}
+                  className="ml-1 rounded-lg border-2 border-transparent p-1 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
 
-        {/* Quiet undo banner positioned above the floating dock */}
-        {undoBanner && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="fixed bottom-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-border bg-foreground px-4 py-2.5 text-xs text-background shadow-lg sm:bottom-24 sm:right-6"
-          >
-            <span>{undoBanner.message}</span>
-            <button
-              type="button"
-              onClick={undoBanner.onUndo}
-              className="font-semibold underline underline-offset-2 opacity-90 hover:opacity-100"
-            >
-              {t.actions.undo}
-            </button>
+            {undoBanner && (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="undo-toast"
+                className="pointer-events-auto flex items-center gap-3 rounded-2xl border-2 border-border bg-card/95 px-4 py-3 text-xs text-foreground shadow-[0_4px_0_var(--surface-ledge)] backdrop-blur-md"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-primary/35 bg-primary/12 text-primary"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                </span>
+                <span className="text-[13px] font-bold leading-snug text-foreground">
+                  {undoBanner.message}
+                </span>
+                <button
+                  type="button"
+                  onClick={undoBanner.onUndo}
+                  className="inline-flex h-8 shrink-0 items-center rounded-xl border-2 border-primary bg-primary px-3 text-[11px] font-bold uppercase tracking-[0.03em] text-primary-foreground shadow-[0_3px_0_var(--primary-ledge)] transition-[transform,box-shadow,background-color] duration-100 hover:bg-[var(--primary-hover)] active:translate-y-[3px] active:shadow-none"
+                >
+                  {t.actions.undo}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUndoBanner(null)}
+                  aria-label={t.actions.close}
+                  className="rounded-lg border-2 border-transparent p-1 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

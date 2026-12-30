@@ -23,6 +23,7 @@ interface DailyGrindModeProps {
   lang: AppLanguage;
   t: Dictionary;
   resetToWarmupSignal?: number;
+  openStreakSignal?: number;
   onRecordPractice: (attempt: InterviewPracticeAttempt) => void;
   onUpdateConnection: (contactId: string, patch: Partial<ConnectionRecord>) => void;
   onAddCustomContact: (contact: GoogleNetworkContact) => void;
@@ -40,6 +41,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
   lang,
   t,
   resetToWarmupSignal = 0,
+  openStreakSignal = 0,
   onRecordPractice,
   onUpdateConnection,
   onAddCustomContact,
@@ -53,6 +55,12 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
       setMode('warmup');
     }
   }, [resetToWarmupSignal]);
+
+  useEffect(() => {
+    if (openStreakSignal > 0) {
+      setMode('streak');
+    }
+  }, [openStreakSignal]);
 
   const todayIso = getTodayIso();
   const questionsDone = dailyGrind.practicedQuestionIdsToday.length;

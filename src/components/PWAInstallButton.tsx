@@ -93,9 +93,15 @@ export const OfflineIndicator: React.FC<{ t: Dictionary }> = ({ t }) => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 left-4 z-50 flex items-center gap-2 rounded-full border border-primary/30 bg-card/85 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-lg backdrop-blur-md"
+      data-testid="offline-toast"
+      className="fixed bottom-20 left-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-2xl border-2 border-primary bg-card/95 px-3.5 py-2.5 text-xs font-bold text-foreground shadow-[0_4px_0_var(--primary-ledge)] backdrop-blur-md sm:bottom-24 sm:left-6"
     >
-      <WifiOff className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+      <span
+        aria-hidden="true"
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border-2 border-primary/35 bg-primary/12 text-primary"
+      >
+        <WifiOff className="h-3.5 w-3.5" />
+      </span>
       <span>{t.actions.offlineBanner}</span>
     </div>
   );

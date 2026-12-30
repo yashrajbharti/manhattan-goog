@@ -314,77 +314,77 @@
   z-index: 1000 !important;
 }
 
-/* AI tailoring gradient shimmer & reveal transition over resume / letter */
-@keyframes ai-gradient-sweep {
+/* Neo-brutalist AI loader (dot-grid overlay, diagonal stripe progress bar & crisp wipe reveal) */
+@keyframes ai-stripes-slide {
   0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
+    background-position: 0 0;
   }
   100% {
-    background-position: 0% 50%;
-  }
-}
-
-@keyframes ai-scan-line {
-  0% {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(320%);
-    opacity: 0;
+    background-position: 28px 0;
   }
 }
 
 @keyframes ai-reveal-sweep {
   0% {
-    opacity: 0.85;
-    transform: translateY(-12%);
+    opacity: 0.7;
+    transform: translateY(-100%);
   }
   100% {
     opacity: 0;
-    transform: translateY(105%);
+    transform: translateY(100%);
   }
 }
 
-.ai-shimmer-overlay {
-  background: linear-gradient(
-    120deg,
-    color-mix(in srgb, var(--primary) 16%, transparent) 0%,
-    color-mix(in srgb, var(--primary) 34%, #EC4899 18%) 35%,
-    color-mix(in srgb, #38BDF8 26%, var(--primary) 22%) 68%,
-    color-mix(in srgb, var(--primary) 14%, transparent) 100%
+.ai-cta-btn[data-loading="true"] {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--primary) 0px,
+    var(--primary) 10px,
+    var(--primary-hover) 10px,
+    var(--primary-hover) 20px
   );
-  background-size: 240% 240%;
-  animation: ai-gradient-sweep 2.2s ease-in-out infinite;
+  background-size: 28px 28px;
+  animation: ai-stripes-slide 0.75s linear infinite;
 }
 
-.ai-scan-beam {
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    color-mix(in srgb, var(--primary) 35%, transparent) 50%,
-    transparent 100%
+.ai-brutalist-overlay {
+  background-color: color-mix(in srgb, var(--background) 78%, transparent);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--primary) 26%, transparent) 1.5px,
+    transparent 1.5px
   );
-  animation: ai-scan-line 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  background-size: 14px 14px;
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.dark .ai-brutalist-overlay {
+  background-color: color-mix(in srgb, var(--background) 82%, transparent);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--primary) 34%, transparent) 1.5px,
+    transparent 1.5px
+  );
+}
+
+.ai-brutalist-bar {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--primary) 0px,
+    var(--primary) 10px,
+    color-mix(in srgb, var(--primary) 52%, var(--primary-foreground)) 10px,
+    color-mix(in srgb, var(--primary) 52%, var(--primary-foreground)) 20px
+  );
+  background-size: 28px 28px;
+  animation: ai-stripes-slide 0.75s linear infinite;
 }
 
 .ai-reveal-flash {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--primary) 34%, transparent) 0%,
-    color-mix(in srgb, #38BDF8 20%, var(--primary) 16%) 45%,
-    transparent 100%
+    transparent 0%,
+    color-mix(in srgb, var(--primary) 18%, transparent) 78%,
+    var(--primary) 100%
   );
-  animation: ai-reveal-sweep 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: ai-reveal-sweep 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes streak-flame-outer {
@@ -526,6 +526,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ai-cta-btn[data-loading="true"],
+  .ai-brutalist-bar,
+  .ai-reveal-flash,
   .streak-flame-aura,
   .streak-flame-outer,
   .streak-flame-inner,

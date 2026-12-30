@@ -165,14 +165,14 @@ export const JobCard: React.FC<JobCardProps> = ({
         {/* General LinkedIn discovery section (no specific friend names to avoid stale outreach) */}
         <div
           data-testid={`job-card-linkedin-${job.id}`}
-          className="mt-4 border-t border-border/70 pt-3.5"
+          className="mt-4 rounded-xl border border-border/80 bg-muted/30 p-3"
         >
-          <div className="mb-2 flex items-center justify-between gap-2 text-[11.5px] font-medium text-muted-foreground">
+          <div className="mb-2 flex items-center justify-between gap-2 text-[11.5px] font-semibold text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-primary/80" aria-hidden="true" />
+              <Users className="h-3.5 w-3.5 text-primary/85" aria-hidden="true" />
               {t.jobs.peopleAt} {job.company}
             </span>
-            <span>LinkedIn</span>
+            <span className="text-[11px] font-medium">LinkedIn</span>
           </div>
 
           <div className="space-y-1.5">
@@ -183,7 +183,7 @@ export const JobCard: React.FC<JobCardProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="group/search flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/70"
+                className="group/search flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-card/90 px-2.5 py-1.5 text-left transition-colors hover:border-primary/55 hover:bg-card"
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
@@ -202,7 +202,7 @@ export const JobCard: React.FC<JobCardProps> = ({
                   </div>
                 </div>
                 <ExternalLink
-                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 transition-colors group-hover/search:text-primary"
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground/65 transition-colors group-hover/search:text-primary"
                   aria-hidden="true"
                 />
               </a>

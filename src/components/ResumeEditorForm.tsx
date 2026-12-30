@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import type { ResumeData } from '../types';
 import { type Dictionary, TRANSLATIONS } from '../utils/i18n';
+import { IconTooltip } from './IconTooltip';
 
 interface ResumeEditorFormProps {
   resume: ResumeData;
@@ -179,16 +180,18 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                     update({ summary: next });
                   }}
                 />
-                <button
-                  type="button"
-                  aria-label={`Remove summary bullet ${idx + 1}`}
-                  onClick={() =>
-                    update({ summary: resume.summary.filter((_, i) => i !== idx) })
-                  }
-                  className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <IconTooltip label={s.remove}>
+                  <button
+                    type="button"
+                    aria-label={`Remove summary bullet ${idx + 1}`}
+                    onClick={() =>
+                      update({ summary: resume.summary.filter((_, i) => i !== idx) })
+                    }
+                    className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </IconTooltip>
               </div>
             ))}
           </div>
@@ -265,16 +268,18 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                     update({ skills: next });
                   }}
                 />
-                <button
-                  type="button"
-                  aria-label={`Remove skill group ${group.label}`}
-                  onClick={() =>
-                    update({ skills: resume.skills.filter((sk) => sk.id !== group.id) })
-                  }
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center justify-self-end rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <IconTooltip label={s.remove}>
+                  <button
+                    type="button"
+                    aria-label={`Remove skill group ${group.label}`}
+                    onClick={() =>
+                      update({ skills: resume.skills.filter((sk) => sk.id !== group.id) })
+                    }
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center justify-self-end rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </IconTooltip>
               </div>
             ))}
           </div>
@@ -441,22 +446,24 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                           });
                         }}
                       />
-                      <button
-                        type="button"
-                        aria-label={`Remove ${exp.company} bullet ${bIdx + 1}`}
-                        onClick={() =>
-                          update({
-                            experience: resume.experience.map((x) =>
-                              x.id === exp.id
-                                ? { ...x, bullets: x.bullets.filter((_, i) => i !== bIdx) }
-                                : x
-                            ),
-                          })
-                        }
-                        className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <IconTooltip label={s.remove}>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${exp.company} bullet ${bIdx + 1}`}
+                          onClick={() =>
+                            update({
+                              experience: resume.experience.map((x) =>
+                                x.id === exp.id
+                                  ? { ...x, bullets: x.bullets.filter((_, i) => i !== bIdx) }
+                                  : x
+                              ),
+                            })
+                          }
+                          className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </IconTooltip>
                     </div>
                   ))}
                   <button
@@ -569,16 +576,18 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                     })
                   }
                 />
-                <button
-                  type="button"
-                  aria-label={`Remove education ${idx + 1}`}
-                  onClick={() =>
-                    update({ education: resume.education.filter((x) => x.id !== ed.id) })
-                  }
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center justify-self-end rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <IconTooltip label={s.remove}>
+                  <button
+                    type="button"
+                    aria-label={`Remove education ${idx + 1}`}
+                    onClick={() =>
+                      update({ education: resume.education.filter((x) => x.id !== ed.id) })
+                    }
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center justify-self-end rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </IconTooltip>
               </div>
             ))}
           </div>
@@ -659,16 +668,18 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                     })
                   }
                 />
-                <button
-                  type="button"
-                  aria-label={`Remove ${l.language || 'language'}`}
-                  onClick={() =>
-                    update({ languages: resume.languages.filter((x) => x.id !== l.id) })
-                  }
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <IconTooltip label={s.remove}>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${l.language || 'language'}`}
+                    onClick={() =>
+                      update({ languages: resume.languages.filter((x) => x.id !== l.id) })
+                    }
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </IconTooltip>
               </div>
             ))}
           </div>

@@ -152,9 +152,10 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
       </div>
 
       {/* Selector & action bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-border bg-card p-3.5 shadow-[0_4px_0_var(--surface-ledge)]">
-        <div
-          className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
+      <div className="mb-5 rounded-2xl border-2 border-border bg-card p-3 shadow-[0_4px_0_var(--surface-ledge)] lg:px-3.5">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+          <div
+          className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-border bg-muted/70 p-1 sm:grid-cols-4 lg:inline-flex lg:w-auto lg:shrink-0"
           role="tablist"
           aria-label="Select base document"
         >
@@ -177,7 +178,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   setActive(item.id);
                   setConfirmReset(false);
                 }}
-                className={`truncate rounded-lg border-2 px-2 py-1.5 text-center text-[11.5px] font-bold transition-[transform,box-shadow,background-color,color] duration-100 sm:px-3.5 sm:text-xs sm:whitespace-nowrap sm:shrink-0 ${
+                className={`truncate rounded-lg border-2 px-2 py-1.5 text-center text-xs font-bold transition-[transform,box-shadow,background-color,color] duration-100 lg:px-3 lg:whitespace-nowrap lg:shrink-0 ${
                   isActive
                     ? 'border-border bg-card text-foreground shadow-[0_2px_0_var(--surface-ledge)]'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -189,10 +190,10 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:flex-nowrap lg:justify-end">
           {isResumeTrack && (
             <div
-              className="inline-flex items-center gap-1 rounded-xl border-2 border-border bg-muted/70 p-1"
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-border bg-muted/70 p-1"
               role="group"
               aria-label="Resume view mode"
             >
@@ -244,39 +245,42 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
             </div>
           )}
 
-          {confirmReset ? (
-            <div className="inline-flex items-center gap-1.5 text-xs">
-              <span className="text-muted-foreground">{t.resumes.restoreDefaults}</span>
-              <Button variant="destructive" size="sm" onClick={handleReset}>
-                {t.actions.confirm}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setConfirmReset(false)}>
-                {t.actions.cancel}
-              </Button>
-            </div>
-          ) : (
+          <div
+            className={cn(
+              'flex shrink-0 items-center',
+              isResumeTrack ? 'sm:ml-auto lg:ml-0' : 'ml-auto lg:ml-0'
+            )}
+          >
             <IconTooltip label={t.resumes.restoreDefaults}>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                onClick={() => setConfirmReset(true)}
-                className="text-xs text-muted-foreground hover:text-foreground"
+                data-testid="resume-reset-btn"
+                aria-expanded={confirmReset}
+                aria-label={t.actions.reset}
+                onClick={() => setConfirmReset((v) => !v)}
+                className={cn(
+                  'h-9 w-9 shrink-0 px-0 text-xs 2xl:w-auto 2xl:px-2.5',
+                  confirmReset
+                    ? 'border-destructive/65 bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.actions.reset}
+                <span className="hidden 2xl:inline">{t.actions.reset}</span>
               </Button>
             </IconTooltip>
-          )}
+          </div>
 
           {isResumeTrack && (
-            <>
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center lg:flex-nowrap">
               <IconTooltip label={t.actions.originalPdf}>
                 <a
                   href={activeResume.originalPdfPath}
                   download={activeResume.originalPdfName}
                   className={cn(
                     buttonVariants({ variant: 'outline', size: 'sm' }),
-                    'text-xs'
+                    'w-full shrink-0 text-xs whitespace-nowrap sm:w-auto'
                   )}
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -289,17 +293,17 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   onClick={() =>
                     downloadResumePdf(activeResume, buildResumeFilename(activeResume))
                   }
-                  className="text-xs"
+                  className="w-full shrink-0 text-xs whitespace-nowrap sm:w-auto"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.actions.downloadPdf}
                 </Button>
               </IconTooltip>
-            </>
+            </div>
           )}
 
           {active === 'cover-template' && (
-            <>
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center lg:flex-nowrap">
               <IconTooltip label={t.detail.downloadTxt}>
                 <Button
                   variant="outline"
@@ -310,7 +314,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                       'anastasiia_khalkovska_cover_letter_template.txt'
                     )
                   }
-                  className="text-xs"
+                  className="w-full shrink-0 text-xs whitespace-nowrap sm:w-auto"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.detail.downloadTxt}
@@ -322,15 +326,37 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   onClick={() =>
                     downloadCoverLetterTemplatePdf(coverLetterTemplate, resumes.hr)
                   }
-                  className="text-xs"
+                  className="w-full shrink-0 text-xs whitespace-nowrap sm:w-auto"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.actions.downloadPdf}
                 </Button>
               </IconTooltip>
-            </>
+            </div>
           )}
         </div>
+        </div>
+
+        {confirmReset && (
+          <div
+            role="alert"
+            data-testid="confirm-reset-bar"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border-2 border-destructive/45 bg-destructive/[0.06] px-3.5 py-2.5 text-xs"
+          >
+            <span className="inline-flex items-center gap-2 font-bold text-foreground">
+              <RotateCcw className="h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
+              {t.resumes.restoreDefaults}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setConfirmReset(false)}>
+                {t.actions.cancel}
+              </Button>
+              <Button variant="destructive" size="sm" onClick={handleReset}>
+                {t.actions.confirm}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {active === 'form-fill' ? (
@@ -376,7 +402,8 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   type="submit"
                   size="sm"
                   disabled={tplLoading || !tplPrompt.trim()}
-                  className="h-9 shrink-0 text-xs"
+                  data-loading={tplLoading ? 'true' : undefined}
+                  className="ai-cta-btn h-9 shrink-0 text-xs"
                 >
                   {tplLoading ? (
                     <>
@@ -487,12 +514,20 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
             {tplLoading && (
               <div
                 aria-live="polite"
-                className="ai-shimmer-overlay pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-lg backdrop-blur-[1.5px]"
+                className="ai-brutalist-overlay pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl"
               >
-                <div className="ai-scan-beam pointer-events-none absolute inset-x-0 top-0 h-28" />
-                <div className="relative inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/92 px-4 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur-md">
-                  <Sparkles className="h-3.5 w-3.5 animate-pulse text-primary" aria-hidden="true" />
-                  <span>{t.resumes.templateAiGenerating}</span>
+                <div className="flex w-60 flex-col gap-2.5 rounded-2xl border-2 border-primary bg-card p-4 shadow-[0_5px_0_var(--primary-ledge)]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-primary bg-primary text-primary-foreground">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    <span className="font-mono text-xs font-extrabold uppercase tracking-[0.04em] text-foreground">
+                      {t.resumes.templateAiGenerating}
+                    </span>
+                  </div>
+                  <div className="h-3 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
+                    <div className="ai-brutalist-bar h-full w-full" />
+                  </div>
                 </div>
               </div>
             )}
@@ -555,7 +590,8 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                 type="submit"
                 size="sm"
                 disabled={resumeLoading}
-                className="h-9 shrink-0 text-xs"
+                data-loading={resumeLoading ? 'true' : undefined}
+                className="ai-cta-btn h-9 shrink-0 text-xs"
               >
                 {resumeLoading ? (
                   <>
@@ -635,12 +671,20 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
             {resumeLoading && (
               <div
                 aria-live="polite"
-                className="ai-shimmer-overlay pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl backdrop-blur-[1.5px]"
+                className="ai-brutalist-overlay pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl"
               >
-                <div className="ai-scan-beam pointer-events-none absolute inset-x-0 top-0 h-32" />
-                <div className="relative inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/92 px-4 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur-md">
-                  <Sparkles className="h-3.5 w-3.5 animate-pulse text-primary" aria-hidden="true" />
-                  <span>{t.detail.refiningWithAi}</span>
+                <div className="flex w-60 flex-col gap-2.5 rounded-2xl border-2 border-primary bg-card p-4 shadow-[0_5px_0_var(--primary-ledge)]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-primary bg-primary text-primary-foreground">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                    <span className="font-mono text-xs font-extrabold uppercase tracking-[0.04em] text-foreground">
+                      {t.detail.refiningWithAi}
+                    </span>
+                  </div>
+                  <div className="h-3 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
+                    <div className="ai-brutalist-bar h-full w-full" />
+                  </div>
                 </div>
               </div>
             )}

@@ -1141,8 +1141,9 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     <Button
                       size="sm"
                       disabled={aiResumeLoading}
+                      data-loading={aiResumeLoading ? 'true' : undefined}
                       onClick={handleAiRefineResume}
-                      className="h-9 shrink-0 text-xs"
+                      className="ai-cta-btn h-9 shrink-0 text-xs"
                     >
                       {aiResumeLoading ? (
                         <>
@@ -1189,7 +1190,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     >
                       {copiedKey === 'resume-txt' ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <Check className="h-3.5 w-3.5 text-primary" />
                           {t.actions.copied}
                         </>
                       ) : (
@@ -1268,12 +1269,20 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     <div
                       data-testid="ai-resume-shimmer"
                       aria-live="polite"
-                      className="ai-shimmer-overlay pointer-events-none absolute inset-0 z-20 flex items-start justify-center pt-14 backdrop-blur-[1.5px]"
+                      className="ai-brutalist-overlay pointer-events-none absolute inset-0 z-20 flex items-start justify-center rounded-xl pt-16"
                     >
-                      <div className="ai-scan-beam pointer-events-none absolute inset-x-0 top-0 h-32" />
-                      <div className="relative inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/92 px-4 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur-md">
-                        <Sparkles className="h-3.5 w-3.5 animate-pulse text-primary" aria-hidden="true" />
-                        <span>{t.detail.refiningWithAi}</span>
+                      <div className="flex w-60 flex-col gap-2.5 rounded-2xl border-2 border-primary bg-card p-4 shadow-[0_5px_0_var(--primary-ledge)]">
+                        <div className="flex items-center gap-2.5">
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-primary bg-primary text-primary-foreground">
+                            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                          <span className="font-mono text-xs font-extrabold uppercase tracking-[0.04em] text-foreground">
+                            {t.detail.refiningWithAi}
+                          </span>
+                        </div>
+                        <div className="h-3 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
+                          <div className="ai-brutalist-bar h-full w-full" />
+                        </div>
                       </div>
                     </div>
                   )}
@@ -1359,8 +1368,9 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     <Button
                       size="sm"
                       disabled={aiLetterLoading}
+                      data-loading={aiLetterLoading ? 'true' : undefined}
                       onClick={handleAiRefineLetter}
-                      className="h-9 shrink-0 text-xs"
+                      className="ai-cta-btn h-9 shrink-0 text-xs"
                     >
                       {aiLetterLoading ? (
                         <>
@@ -1428,12 +1438,20 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     <div
                       data-testid="ai-letter-shimmer"
                       aria-live="polite"
-                      className="ai-shimmer-overlay pointer-events-none absolute inset-0 z-20 flex items-center justify-center backdrop-blur-[1.5px]"
+                      className="ai-brutalist-overlay pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl"
                     >
-                      <div className="ai-scan-beam pointer-events-none absolute inset-x-0 top-0 h-28" />
-                      <div className="relative inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/92 px-4 py-2 text-xs font-semibold text-foreground shadow-lg backdrop-blur-md">
-                        <Sparkles className="h-3.5 w-3.5 animate-pulse text-primary" aria-hidden="true" />
-                        <span>{t.detail.refiningWithAi}</span>
+                      <div className="flex w-60 flex-col gap-2.5 rounded-2xl border-2 border-primary bg-card p-4 shadow-[0_5px_0_var(--primary-ledge)]">
+                        <div className="flex items-center gap-2.5">
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-primary bg-primary text-primary-foreground">
+                            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
+                          <span className="font-mono text-xs font-extrabold uppercase tracking-[0.04em] text-foreground">
+                            {t.detail.refiningWithAi}
+                          </span>
+                        </div>
+                        <div className="h-3 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">
+                          <div className="ai-brutalist-bar h-full w-full" />
+                        </div>
                       </div>
                     </div>
                   )}
@@ -1459,7 +1477,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     >
                       {copiedKey === 'cover-letter' ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <Check className="h-3.5 w-3.5 text-primary" />
                           {t.actions.copied}
                         </>
                       ) : (
@@ -1621,7 +1639,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                             >
                               {copiedKey === `qa-${item.id}` ? (
                                 <>
-                                  <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                  <Check className="h-3 w-3 text-primary" />
                                   {t.actions.copied}
                                 </>
                               ) : (
@@ -1776,7 +1794,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                           >
                             {copiedKey === `ask-${item.id}` ? (
                               <>
-                                <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                <Check className="h-3 w-3 text-primary" />
                                 {t.actions.copied}
                               </>
                             ) : (

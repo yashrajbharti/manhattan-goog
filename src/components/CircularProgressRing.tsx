@@ -16,7 +16,6 @@ export const CircularProgressRing: React.FC<CircularProgressRingProps> = ({
   const circumference = 2 * Math.PI * radius;
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   const dashOffset = circumference * (1 - ratio);
-  const completed = ratio >= 1;
 
   return (
     <svg
@@ -45,9 +44,7 @@ export const CircularProgressRing: React.FC<CircularProgressRingProps> = ({
         strokeDasharray={circumference}
         strokeDashoffset={dashOffset}
         strokeLinecap="round"
-        className={`transition-[stroke-dashoffset] duration-300 ${
-          completed ? 'text-emerald-500' : 'text-primary'
-        }`}
+        className="text-primary transition-[stroke-dashoffset] duration-300"
       />
     </svg>
   );

@@ -5,7 +5,6 @@ import {
   CalendarDays,
   Flame,
   Mic,
-  ShieldCheck,
   Sparkles,
   Trophy,
   Users,
@@ -269,7 +268,7 @@ export const StreakPanel: React.FC<StreakPanelProps> = ({
 
         <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-border bg-card px-2.5 py-3.5 text-center shadow-[0_4px_0_var(--surface-ledge)] sm:flex-row sm:justify-start sm:gap-3.5 sm:px-5 sm:py-4 sm:text-left">
           <span
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-emerald-500/45 bg-emerald-500/14 text-emerald-600 dark:text-emerald-400 sm:h-11 sm:w-11"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#B8734A]/50 bg-gradient-to-br from-[#F7EDE6] via-[#EFE0D4]/85 to-[#E5CEBE]/70 text-[#9A5632] dark:border-[#D4956E]/40 dark:from-[#D4956E]/18 dark:via-[#B8734A]/12 dark:to-[#9A5632]/16 dark:text-[#E2A882] sm:h-11 sm:w-11"
             aria-hidden="true"
           >
             <CalendarCheck2 className="h-5 w-5" />
@@ -519,7 +518,7 @@ export const StreakPanel: React.FC<StreakPanelProps> = ({
                 />
               </div>
               <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-sky-500 dark:text-sky-400" aria-hidden="true" />
+                <Flame className="h-3.5 w-3.5 shrink-0 fill-current text-sky-500 dark:text-sky-400" aria-hidden="true" />
                 <span>
                   {lang === 'uk'
                     ? `Автозаморозка до ${MAX_STREAK_FREEZE_GAP} днів${monthFrozenCount > 0 ? ` · ${monthFrozenCount} цього міс.` : ''}`

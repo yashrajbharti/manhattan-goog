@@ -745,7 +745,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
             data-testid="warmup-session-complete"
             className="rounded-2xl border-2 border-border bg-card p-8 text-center shadow-[0_5px_0_var(--surface-ledge)] sm:p-10"
           >
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-primary/40 bg-primary/15 text-primary">
               <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
             </div>
             <h2 className="font-display text-xl font-bold text-foreground">
@@ -874,7 +874,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                           current
                             ? 'bg-primary'
                             : done
-                              ? 'bg-emerald-500/75'
+                              ? 'bg-primary/55'
                               : 'bg-muted hover:bg-muted-foreground/30'
                         }`}
                       />
@@ -1086,7 +1086,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                   {answerText.trim().length > 0 && (
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="default"
                       onClick={() => {
                         setAnswerText('');
@@ -1094,7 +1094,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                         setFeedback(null);
                         setJudgeError(null);
                       }}
-                      className="text-muted-foreground hover:text-foreground"
+                      className="uppercase tracking-[0.03em] text-xs text-muted-foreground hover:text-foreground"
                     >
                       {lang === 'uk' ? 'Очистити' : 'Clear'}
                     </Button>
