@@ -56,11 +56,21 @@ describe('Google Prep · Base Resumes (Strictly 2 Tracks)', () => {
   });
 });
 
-describe('Google Prep · 100+ Interview Warmup Question Bank', () => {
-  it('provides at least 100 unique public Google HR & PM questions with model answers', () => {
+describe('Google Prep · 160+ Interview Warmup Question Bank', () => {
+  it('provides at least 160 unique public Google HR & PM questions with model answers and workplace conflict coverage', () => {
     assert.ok(
-      INTERVIEW_QUESTIONS.length >= 100,
-      `Expected >= 100 questions, got ${INTERVIEW_QUESTIONS.length}`
+      INTERVIEW_QUESTIONS.length >= 160,
+      `Expected >= 160 questions, got ${INTERVIEW_QUESTIONS.length}`
+    );
+
+    const conflictQuestions = INTERVIEW_QUESTIONS.filter((q) =>
+      /conflict|disagree|difficult|pushback|friction|mediat|tension|feedback|blame|undermin|escalat/i.test(
+        `${q.question} ${q.keyTerms.join(' ')}`
+      )
+    );
+    assert.ok(
+      conflictQuestions.length >= 30,
+      `Expected >= 30 conflict & difficult-conversation questions, got ${conflictQuestions.length}`
     );
 
     const ids = new Set<string>();
@@ -111,7 +121,7 @@ describe('Google Prep · 100+ Interview Warmup Question Bank', () => {
     );
   });
 
-  it('toggles explicit completed status and optionally hides completed questions in the 108 Q&A bank', () => {
+  it('toggles explicit completed status and optionally hides completed questions in the Q&A bank', () => {
     const firstId = INTERVIEW_QUESTIONS[0].id;
     const marked = toggleCompletedQuestionId([], firstId);
     assert.deepEqual(marked, [firstId]);

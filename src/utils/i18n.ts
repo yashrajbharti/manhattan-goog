@@ -6,6 +6,9 @@ import type {
   JobTrack,
   ResumeTailorStyle,
 } from '../types';
+import { INTERVIEW_QUESTIONS } from '../data/interviewQuestions';
+
+const QUESTION_COUNT = INTERVIEW_QUESTIONS.length;
 
 export type AppLanguage = 'en' | 'uk';
 export type ThemeMode = 'light' | 'dark';
@@ -707,7 +710,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     },
     grind: {
       heading: 'Daily interview practice',
-      subtitle: '108 Google HR & PM questions and LinkedIn connections.',
+      subtitle: `${QUESTION_COUNT} Google HR & PM questions and LinkedIn connections.`,
       tabWarmup: 'Interview Warmup',
       tabConnections: 'Connections',
       tabStreak: 'Streak',
@@ -736,7 +739,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       sessionCompleteDesc: (count) =>
         `You practiced ${count} ${count === 1 ? 'question' : 'questions'} in this session.`,
       startFreshSession: 'Start another 5-question warmup',
-      browseAllBank: 'Explore all 108 Q&A',
+      browseAllBank: `Explore all ${QUESTION_COUNT} Q&A`,
       instantInsights: 'Warmup insights',
       wordsCount: 'Words',
       estTime: 'Pace',
@@ -750,7 +753,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       polishedSample: 'Upgraded spoken phrasing',
       followUpLabel: 'Likely follow-up',
       practiceFollowUp: 'Practice this follow-up',
-      searchQuestionsPlaceholder: 'Search 108 HR, PM & STAR questions...',
+      searchQuestionsPlaceholder: `Search ${QUESTION_COUNT} HR, PM & conflict Q&A...`,
       allCategories: 'All categories',
       practiceThis: 'Practice',
       practicedBadge: 'Practiced',
@@ -1099,7 +1102,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     },
     grind: {
       heading: 'Щоденна практика інтерв’ю',
-      subtitle: '108 питань Google HR і PM та контакти LinkedIn.',
+      subtitle: `${QUESTION_COUNT} питань Google HR і PM та контакти LinkedIn.`,
       tabWarmup: 'Interview Warmup',
       tabConnections: 'Контакти',
       tabStreak: 'Серія',
@@ -1127,7 +1130,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       sessionCompleteTitle: 'Сесію завершено!',
       sessionCompleteDesc: (count) => `Ви пропрацювали ${count} питань у цій сесії.`,
       startFreshSession: 'Нова сесія (5 питань)',
-      browseAllBank: 'Усі 108 питань',
+      browseAllBank: `Усі ${QUESTION_COUNT} питань`,
       instantInsights: 'Аналіз відповіді',
       wordsCount: 'Слів',
       estTime: 'Темп',
@@ -1141,7 +1144,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       polishedSample: 'Покращене формулювання',
       followUpLabel: 'Ймовірне уточнення',
       practiceFollowUp: 'Потренувати уточнення',
-      searchQuestionsPlaceholder: 'Пошук серед 108 питань...',
+      searchQuestionsPlaceholder: `Пошук серед ${QUESTION_COUNT} питань...`,
       allCategories: 'Усі категорії',
       practiceThis: 'Тренувати',
       practicedBadge: 'Пройдено',
