@@ -37,11 +37,19 @@ import {
   filterInterviewQuestions,
   judgeInterviewAnswer,
   pickWarmupSession,
-  synthesizeInterviewSpeech,
   toggleCompletedQuestionId,
   transcribeInterviewAudio,
 } from '../utils/interviewCoach';
-import { loadBrowserSpeechVoices, selectBestNaturalVoice } from '../utils/speechVoice';
+import {
+  isIosDevice,
+  KOKORO_VOICE_STORAGE_KEY,
+  KOKORO_VOICES,
+  type KokoroVoiceId,
+  prefetchKokoroClipIfReady,
+  resolveStoredKokoroVoice,
+  speakInBrowser,
+  stopInBrowserReadAloud,
+} from '../utils/kokoroTts';
 import { getTodayIso } from '../utils/filters';
 import type { AppLanguage, Dictionary } from '../utils/i18n';
 import { AppSelect } from './AppSelect';
@@ -153,6 +161,14 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
 
   const [isSpeakingQuestion, setIsSpeakingQuestion] = useState(false);
   const [isLoadingSpeech, setIsLoadingSpeech] = useState(false);
+  const [speechDownloadPct, setSpeechDownloadPct] = useState<number | null>(null);
+  const [kokoroVoice, setKokoroVoice] = useState<KokoroVoiceId>(() => {
+    try {
+      return resolveStoredKokoroVoice(window.localStorage.getItem(KOKORO_VOICE_STORAGE_KEY));
+    } catch {
+      return resolveStoredKokoroVoice(null);
+    }
+  });
   const [showHint, setShowHint] = useState(false);
   const [showModelAnswer, setShowModelAnswer] = useState(false);
 
@@ -166,9 +182,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
   const audioChunksRef = useRef<Blob[]>([]);
   const baseAnswerAtRecordStartRef = useRef('');
   const finalSpeechBufferRef = useRef('');
-  const audioElementRef = useRef<HTMLAudioElement | null>(null);
-  const ttsAbortRef = useRef<AbortController | null>(null);
-  const ttsCacheRef = useRef<Map<string, string>>(new Map());
+  const showVoicePicker = useMemo(() => !isIosDevice(), []);
 
   const practicedAllIds = useMemo(() => Object.keys(attempts), [attempts]);
 
@@ -191,27 +205,9 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
     INTERVIEW_QUESTIONS[0];
 
   const stopReadAloud = () => {
-    try {
-      ttsAbortRef.current?.abort();
-    } catch {
-      // ignore
-    }
-    ttsAbortRef.current = null;
-    if (audioElementRef.current) {
-      try {
-        audioElementRef.current.pause();
-        audioElementRef.current.currentTime = 0;
-      } catch {
-        // ignore
-      }
-      audioElementRef.current = null;
-    }
-    try {
-      window.speechSynthesis?.cancel();
-    } catch {
-      // ignore
-    }
+    stopInBrowserReadAloud();
     setIsLoadingSpeech(false);
+    setSpeechDownloadPct(null);
     setIsSpeakingQuestion(false);
   };
 
@@ -254,24 +250,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
       } catch {
         // ignore
       }
-      try {
-        ttsAbortRef.current?.abort();
-      } catch {
-        // ignore
-      }
-      if (audioElementRef.current) {
-        try {
-          audioElementRef.current.pause();
-        } catch {
-          // ignore
-        }
-        audioElementRef.current = null;
-      }
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // ignore
-      }
+      stopInBrowserReadAloud();
     };
   }, []);
 
@@ -296,46 +275,14 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
     [trackFilter, bankCategory, bankSearch, completedQuestionIds, hideCompletedInBank]
   );
 
-  const playAudioDataUrl = (dataUrl: string) => {
-    const audio = new Audio(dataUrl);
-    audioElementRef.current = audio;
-    audio.onended = () => {
-      if (audioElementRef.current === audio) {
-        audioElementRef.current = null;
-      }
-      setIsSpeakingQuestion(false);
-    };
-    audio.onerror = () => {
-      if (audioElementRef.current === audio) {
-        audioElementRef.current = null;
-      }
-      setIsSpeakingQuestion(false);
-    };
-    setIsSpeakingQuestion(true);
-    void audio.play().catch(() => {
-      if (audioElementRef.current === audio) {
-        audioElementRef.current = null;
-      }
-      setIsSpeakingQuestion(false);
-    });
-  };
-
-  const speakWithNaturalBrowserFallback = async (text: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const voices = await loadBrowserSpeechVoices(500);
-    const bestVoice = selectBestNaturalVoice(voices, 'en');
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = bestVoice?.lang || 'en-US';
-    if (bestVoice) {
-      utter.voice = bestVoice;
+  const handleVoiceChange = (nextVoice: KokoroVoiceId) => {
+    stopReadAloud();
+    setKokoroVoice(nextVoice);
+    try {
+      window.localStorage.setItem(KOKORO_VOICE_STORAGE_KEY, nextVoice);
+    } catch {
+      // ignore storage errors
     }
-    utter.rate = 0.96;
-    utter.pitch = 1.0;
-    utter.onend = () => setIsSpeakingQuestion(false);
-    utter.onerror = () => setIsSpeakingQuestion(false);
-    setIsSpeakingQuestion(true);
-    window.speechSynthesis.speak(utter);
   };
 
   const handleToggleReadAloud = async () => {
@@ -348,36 +295,42 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
     const questionText = activeQuestion.question.trim();
     if (!questionText) return;
 
-    const cachedUrl = ttsCacheRef.current.get(questionText);
-    if (cachedUrl) {
-      playAudioDataUrl(cachedUrl);
-      return;
-    }
+    const upcomingQuestion = !customActiveQuestion
+      ? sessionQuestions[sessionIndex + 1]?.question
+      : undefined;
 
-    const controller = new AbortController();
-    ttsAbortRef.current = controller;
-    setIsLoadingSpeech(true);
-
-    try {
-      const { audioBase64, mimeType } = await synthesizeInterviewSpeech(
-        questionText,
-        controller.signal
-      );
-      if (controller.signal.aborted) return;
-      const dataUrl = `data:${mimeType};base64,${audioBase64}`;
-      ttsCacheRef.current.set(questionText, dataUrl);
-      ttsAbortRef.current = null;
-      setIsLoadingSpeech(false);
-      playAudioDataUrl(dataUrl);
-    } catch (err) {
-      if (controller.signal.aborted || (err instanceof Error && err.name === 'AbortError')) {
+    await speakInBrowser(questionText, kokoroVoice, {
+      onStatus: ({ phase, downloadProgress, engine }) => {
+        if (phase === 'loading' || phase === 'generating') {
+          setIsLoadingSpeech(true);
+          setIsSpeakingQuestion(false);
+          setSpeechDownloadPct(
+            phase === 'loading' && typeof downloadProgress === 'number'
+              ? downloadProgress
+              : null
+          );
+        } else if (phase === 'playing') {
+          setIsLoadingSpeech(false);
+          setSpeechDownloadPct(null);
+          setIsSpeakingQuestion(true);
+          if (
+            upcomingQuestion &&
+            (engine === 'kokoro-worker' || engine === 'kokoro-cache')
+          ) {
+            prefetchKokoroClipIfReady(upcomingQuestion, kokoroVoice);
+          }
+        } else {
+          setIsLoadingSpeech(false);
+          setSpeechDownloadPct(null);
+          setIsSpeakingQuestion(false);
+        }
+      },
+      onEnd: () => {
         setIsLoadingSpeech(false);
-        return;
-      }
-      ttsAbortRef.current = null;
-      setIsLoadingSpeech(false);
-      await speakWithNaturalBrowserFallback(questionText);
-    }
+        setSpeechDownloadPct(null);
+        setIsSpeakingQuestion(false);
+      },
+    });
   };
 
   const stopRecording = () => {
@@ -843,7 +796,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Button
                     type="button"
                     variant="ghost"
@@ -861,13 +814,33 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                       <Volume2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     )}
                     {isLoadingSpeech
-                      ? lang === 'uk'
-                        ? 'Озвучення...'
-                        : 'Loading voice...'
+                      ? speechDownloadPct !== null
+                        ? lang === 'uk'
+                          ? `Голос ${speechDownloadPct}%...`
+                          : `Loading voice ${speechDownloadPct}%...`
+                        : lang === 'uk'
+                          ? 'Озвучення...'
+                          : 'Preparing audio...'
                       : isSpeakingQuestion
                         ? g.stopReading
                         : g.listenQuestion}
                   </Button>
+                  {showVoicePicker && (
+                    <AppSelect<KokoroVoiceId>
+                      value={kokoroVoice}
+                      onValueChange={handleVoiceChange}
+                      ariaLabel="Select neural read-aloud voice"
+                      size="sm"
+                      align="end"
+                      triggerLabel={
+                        KOKORO_VOICES.find((v) => v.id === kokoroVoice)?.label.split(' ')[0] ??
+                        'Heart'
+                      }
+                      triggerClassName="h-7 gap-1 rounded-lg border border-border/80 bg-muted/40 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground shadow-none hover:bg-muted/80 hover:text-foreground"
+                      contentClassName="min-w-[132px]"
+                      options={KOKORO_VOICES.map((v) => ({ value: v.id, label: v.label }))}
+                    />
+                  )}
                   <Button
                     type="button"
                     variant="ghost"

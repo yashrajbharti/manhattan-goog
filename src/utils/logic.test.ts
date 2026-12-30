@@ -35,6 +35,15 @@ import {
   recordStreakActivity,
 } from './streak';
 import { selectBestNaturalVoice } from './speechVoice';
+import {
+  buildTtsCacheKey,
+  concatFloat32WithPause,
+  DEFAULT_KOKORO_VOICE,
+  isIosDevice,
+  KOKORO_VOICES,
+  resolveStoredKokoroVoice,
+  splitTextForSpeech,
+} from './kokoroTts';
 import type { ApplicationRow, InterviewCategory } from '../types';
 
 describe('Google Prep · Base Resumes (Strictly 2 Tracks)', () => {
@@ -398,5 +407,33 @@ describe('Google Prep · Natural Speech Voice Selection', () => {
       selectBestNaturalVoice([{ name: 'Amélie', lang: 'fr-FR' }], 'en'),
       null
     );
+  });
+
+  it('splits sentences, builds stable Kokoro cache keys, concatenates PCM with pauses, and detects iOS', () => {
+    assert.ok(KOKORO_VOICES.length >= 6);
+    assert.equal(resolveStoredKokoroVoice(null), DEFAULT_KOKORO_VOICE);
+    assert.equal(resolveStoredKokoroVoice('unknown_voice'), DEFAULT_KOKORO_VOICE);
+    assert.equal(resolveStoredKokoroVoice('am_michael'), 'am_michael');
+
+    assert.deepEqual(
+      splitTextForSpeech('Tell me about a conflict at work. How did you resolve it?'),
+      ['Tell me about a conflict at work.', 'How did you resolve it?']
+    );
+    assert.equal(
+      buildTtsCacheKey('af_heart', '  Why   Google?  '),
+      'af_heart|Why Google?'
+    );
+
+    const a = new Float32Array([0.25, 0.5]);
+    const b = new Float32Array([-0.25, -0.5]);
+    const merged = concatFloat32WithPause([a, b], 1000, 0.01);
+    assert.equal(merged.length, 2 + 10 + 2);
+    assert.equal(merged[0], 0.25);
+    assert.equal(merged[2], 0);
+    assert.equal(merged[12], -0.25);
+
+    assert.equal(isIosDevice({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)' }), true);
+    assert.equal(isIosDevice({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 5 }), true);
+    assert.equal(isIosDevice({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 0 }), false);
   });
 });

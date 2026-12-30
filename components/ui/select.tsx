@@ -33,12 +33,27 @@ function SelectTrigger({
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default"
 }) {
+  const hasExplicitHeight = typeof className === "string" && /\bh-/.test(className)
+  const hasExplicitShadow = typeof className === "string" && /\bshadow-/.test(className)
+  const sizeClass =
+    size === "sm"
+      ? cn(
+          !hasExplicitHeight && "h-8",
+          "rounded-lg",
+          !hasExplicitShadow && "shadow-[0_2px_0_var(--surface-ledge)]"
+        )
+      : cn(
+          !hasExplicitHeight && "h-10",
+          !hasExplicitShadow && "shadow-[0_3px_0_var(--surface-ledge)]"
+        )
+
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-2 rounded-xl border-2 border-border bg-card py-2 pr-2.5 pl-3 text-sm font-semibold whitespace-nowrap shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color] duration-100 outline-none select-none hover:bg-muted/60 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20 active:translate-y-[2px] active:shadow-[0_1px_0_var(--surface-ledge)] disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-10 data-[size=sm]:h-8 data-[size=sm]:rounded-lg data-[size=sm]:shadow-[0_2px_0_var(--surface-ledge)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-card dark:hover:bg-muted/70 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-2 rounded-xl border-2 border-border bg-card py-2 pr-2.5 pl-3 text-sm font-semibold whitespace-nowrap transition-[transform,box-shadow,background-color,border-color] duration-100 outline-none select-none hover:bg-muted/60 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20 active:translate-y-[2px] active:shadow-[0_1px_0_var(--surface-ledge)] disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-card dark:hover:bg-muted/70 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        sizeClass,
         className
       )}
       {...props}

@@ -10,7 +10,7 @@ Practice real interview questions out loud every day, build a consistent streak,
 
 ### 1. Daily Interview Practice
 - **5-Question Warmup Sessions:** Practice a balanced set of 5 questions across *Background*, *Behavioral (STAR)*, *HR & People Ops*, *Project & Program Management*, *Situational*, and *Googleyness & Leadership* — automatically prioritizing questions you haven't practiced yet.
-- **Speak or Type Naturally:** Tap the mic to practice out loud (or type your response), hear questions read aloud, and open **What Google looks for** tips or a **Model answer** whenever you need inspiration.
+- **Speak or Type Naturally + 100% In-Browser Neural Read Aloud:** Tap the mic to practice out loud (or type your response), hear questions read aloud with natural neural voices (**Kokoro-82M** running privately inside your browser with selectable US voices, persistent offline audio caching, and smart browser-voice fallback — zero API key required), and open **What Google looks for** tips or a **Model answer** whenever you need inspiration.
 - **Instant Warmup Insights:** Get immediate, private feedback as you practice — word count, estimated speaking pace, STAR structure checks (*Situation*, *Action*, *Result*, *Metrics*), role key terms used, filler words, and repeated words.
 - **All 160 Q&A Library:** Search across 160 curated Google HR & PM questions — including 40+ workplace conflict, disagreement, mediation, difficult feedback, and stakeholder pushback scenarios — filter by track or category, expand model answers, mark questions as completed, and jump straight into practicing any question.
 - **Optional AI Interview Coach:** When connected to a Gemini API key, check your spoken or written answer for a structured rubric score, specific strengths, improvement tips, a polished version of your own phrasing, and a realistic follow-up question.
@@ -61,7 +61,7 @@ If you'd like to run Manhattan Goog on your computer:
    ```
 3. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-*(Optional: to enable the server-side AI Coach and voice transcription/read-aloud, copy `.env.example` to `.env` and add your `GEMINI_API_KEY`.)*
+*(Optional: to enable the server-side AI Coach and audio transcription, copy `.env.example` to `.env` and add your `GEMINI_API_KEY`. Read Aloud runs 100% in your browser with no API key required.)*
 
 ## License
 
