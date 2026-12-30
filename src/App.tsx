@@ -851,7 +851,7 @@ export function App() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1280px] px-4 pt-4 pb-24 sm:px-6 sm:pt-5 sm:pb-28">
+        <main className="mx-auto max-w-[1280px] px-4 pt-3.5 pb-28 sm:px-6 sm:pt-5 sm:pb-32">
           {activeTab === 'practice' ? (
             <DailyGrindMode
               dailyGrind={dailyGrind}
@@ -974,7 +974,7 @@ export function App() {
             role="status"
             aria-live="polite"
             data-testid="progress-toast"
-            className={`fixed bottom-20 right-4 z-50 flex items-center gap-3 rounded-2xl border-2 bg-card/95 px-4 py-3 text-xs backdrop-blur-md sm:bottom-5 sm:right-6 ${
+            className={`fixed bottom-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border-2 bg-card/95 px-4 py-3 text-xs backdrop-blur-md sm:bottom-24 sm:right-6 ${
               progressToast.completed
                 ? 'border-emerald-500 shadow-[0_4px_0_#047857]'
                 : progressToast.streakLit
@@ -1032,7 +1032,7 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-20 right-5 z-50 flex items-center gap-3 rounded-lg border border-border bg-foreground px-4 py-2.5 text-xs text-background shadow-lg"
+            className="fixed bottom-20 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-border bg-foreground px-4 py-2.5 text-xs text-background shadow-lg sm:bottom-24 sm:right-6"
           >
             <span>{undoBanner.message}</span>
             <button

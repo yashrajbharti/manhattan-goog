@@ -176,7 +176,15 @@ export const JobsTab: React.FC<JobsTabProps> = ({
           <p className="mt-1 text-sm text-muted-foreground">{t.jobs.subtitle}</p>
         </div>
         <p className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-          <span className="font-mono font-medium text-foreground">{activeOpenCount}</span>{' '}
+          <span className="font-mono font-medium text-foreground">
+            {hasActiveFilters ? filteredJobs.length : activeOpenCount}
+          </span>
+          {hasActiveFilters && (
+            <>
+              {' / '}
+              <span className="font-mono">{activeOpenCount}</span>
+            </>
+          )}{' '}
           {t.jobs.visible}
           {hiddenCount > 0 && (
             <>

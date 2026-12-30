@@ -9,7 +9,7 @@ A local-first **Google NYC & Remote** interview preparation and job-search works
   - Speak or type answers with instant local **Warmup Insights** (word count, estimated speaking pace, STAR structure signals, quantified metrics, filler-word count, and role key terms), plus collapsible **What Google looks for** guides and model answers.
   - Browse, search, filter by track/category, and mark items completed in the **All 108 Q&A** library.
   - Optional server-backed Gemini endpoints (`/api/interview/judge`, `/api/interview/transcribe`, `/api/interview/tts`) for AI rubric scoring, audio transcription, and natural question read-aloud when `GEMINI_API_KEY` is configured.
-- **Google Connections & Networking**
+- **Connections & Networking**
   - Track outreach statuses (`Not started` → `Requested` → `Connected` → `Chatted`) with editable, copy-ready intro messages and LinkedIn discovery presets for Google NYC HR, People Ops, and Program Management peers/recruiters.
 - **Practice Streak & 3-Day Freeze Calendar**
   - Tracks daily interview practice and networking streaks across a 7-day strip and full monthly calendar, automatically bridging up to 3-day rest gaps with streak freeze protection.

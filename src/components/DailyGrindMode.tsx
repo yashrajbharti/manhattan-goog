@@ -82,17 +82,17 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
         : `${streakStats.currentStreak} day streak`;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-3.5">
+    <div className="mx-auto max-w-4xl space-y-2.5 sm:space-y-3.5">
       {/* Clean header with daily interview circular progress subheading & 3 mode tabs */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-3xl">
             {g.heading}
           </h1>
 
           <div
             data-testid="daily-progress-subheading"
-            className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground sm:text-[13px]"
+            className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground sm:mt-1.5 sm:text-[13px]"
           >
             <CircularProgressRing value={questionsDone} max={questionsGoal} />
             <span data-testid="progress-attempted">
@@ -137,20 +137,19 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
             aria-selected={mode === 'connections'}
             data-testid="grind-tab-connections"
             onClick={() => setMode('connections')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-bold whitespace-nowrap transition-[transform,box-shadow,background-color,border-color,color] duration-100 sm:px-4 sm:text-[13px] ${
+            className={`inline-flex items-center justify-center gap-1 rounded-xl border-2 px-2 py-2 text-[11.5px] font-bold whitespace-nowrap transition-[transform,box-shadow,background-color,border-color,color] duration-100 sm:gap-1.5 sm:px-4 sm:text-[13px] ${
               mode === 'connections'
                 ? 'border-border bg-card text-foreground shadow-[0_3px_0_var(--surface-ledge)]'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             <Users
-              className={`h-4 w-4 shrink-0 ${
+              className={`h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 ${
                 mode === 'connections' ? 'text-primary' : 'text-muted-foreground'
               }`}
               aria-hidden="true"
             />
-            <span className="sm:hidden">{lang === 'uk' ? 'Контакти' : 'Friends'}</span>
-            <span className="hidden sm:inline">{g.tabConnections}</span>
+            <span>{g.tabConnections}</span>
           </button>
 
           <button
@@ -182,7 +181,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
           type="button"
           data-testid="weekly-streak-strip"
           onClick={() => setMode('streak')}
-          className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-border bg-card px-4 py-3 text-left shadow-[0_4px_0_var(--surface-ledge)] transition-[transform,box-shadow,border-color] duration-100 hover:border-primary/60 active:translate-y-[3px] active:shadow-[0_1px_0_var(--surface-ledge)]"
+          className="group flex w-full flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-border bg-card px-3.5 py-2.5 text-left shadow-[0_4px_0_var(--surface-ledge)] transition-[transform,box-shadow,border-color] duration-100 hover:border-primary/60 active:translate-y-[3px] active:shadow-[0_1px_0_var(--surface-ledge)] sm:gap-3 sm:px-4 sm:py-3"
         >
           <div className="flex items-center gap-2.5">
             <span

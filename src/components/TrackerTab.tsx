@@ -335,8 +335,8 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
 
       {/* Filters toolbar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative w-64">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+          <div className="relative w-full sm:w-64">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -424,110 +424,89 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border-2 border-border bg-card shadow-[0_5px_0_var(--surface-ledge)]">
-          <Table className="min-w-[1060px] table-fixed text-xs">
-            <TableHeader>
-              <TableRow className="border-b-2 border-border bg-muted/70 hover:bg-muted/70">
-                <TableHead className="h-9 w-[14%] px-2.5 text-[11px] font-medium text-muted-foreground">
-                  {t.tracker.cols.company}
-                </TableHead>
-                <TableHead className="h-9 w-[20%] px-2 text-[11px] font-medium text-muted-foreground">
-                  {t.tracker.cols.role}
-                </TableHead>
-                <TableHead className="h-9 w-[12%] px-1.5 text-[11px] font-medium text-muted-foreground">
-                  {t.tracker.cols.status}
-                </TableHead>
-                <TableHead className="h-9 w-[10%] px-1.5 text-[11px] font-medium text-muted-foreground">
-                  {t.tracker.cols.date}
-                </TableHead>
-                <TableHead className="h-9 w-[11%] px-1.5 text-[11px] font-medium text-muted-foreground">
-                  {t.tracker.cols.track}
-                </TableHead>
-                <TableHead className="h-9 w-[8%] px-1.5 text-[11px] font-medium text-muted-foreground">
-                  {t.tracker.cols.source}
-                </TableHead>
-                <TableHead className="h-9 w-[11%] px-1.5 text-[11px] font-medium text-muted-foreground">
-                  {t.tracker.cols.salary}
-                </TableHead>
-                <TableHead className="h-9 w-[10%] px-1.5 text-[11px] font-medium text-muted-foreground">
-                  {t.tracker.cols.notes}
-                </TableHead>
-                <TableHead className="sticky right-0 h-9 w-[4%] bg-muted/90 px-1.5 text-right shadow-[-1px_0_0_var(--border)]">
-                  <span className="sr-only">{t.tracker.cols.actions}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRows.map((row, idx) => {
-                const closed = isClosedStatus(row.status);
-                const isFirstClosedDivider = firstClosedIndex > 0 && idx === firstClosedIndex;
-                const rowBg =
-                  idx % 2 === 0
-                    ? 'bg-card'
-                    : 'bg-slate-50 dark:bg-[#1B1F25]';
-                const stickyBg =
-                  idx % 2 === 0
-                    ? 'bg-card group-hover:bg-accent dark:group-hover:bg-[#102F2B]'
-                    : 'bg-slate-50 dark:bg-[#1B1F25] group-hover:bg-accent dark:group-hover:bg-[#102F2B]';
-
-                return (
-                  <TableRow
-                    key={row.id}
-                    data-status={row.status}
-                    className={`group border-b border-border/70 transition-none hover:bg-accent dark:hover:bg-[#102F2B] ${rowBg} ${
-                      closed ? 'opacity-70 hover:opacity-100' : ''
-                    } ${isFirstClosedDivider ? 'border-t-2 border-t-border' : ''}`}
-                  >
-                    <TableCell className="px-1.5 py-1.5">
+        <>
+          {/* Mobile stacked cards (< md): all fields visible and editable without horizontal scroll */}
+          <div className="space-y-3 md:hidden" data-testid="tracker-mobile-cards">
+            {filteredRows.map((row) => {
+              const closed = isClosedStatus(row.status);
+              return (
+                <article
+                  key={row.id}
+                  data-status={row.status}
+                  className={`rounded-2xl border-2 border-border bg-card p-3.5 shadow-[0_4px_0_var(--surface-ledge)] ${
+                    closed ? 'opacity-75' : ''
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <input
                         type="text"
-                        title={row.company}
                         aria-label={`Company for ${row.role}`}
                         value={row.company}
                         onChange={(e) => onUpdateRow(row.id, { company: e.target.value })}
-                        className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs font-medium text-foreground hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary"
+                        className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 text-xs font-bold text-foreground focus:bg-background focus:outline-1 focus:outline-primary"
                       />
-                    </TableCell>
-
-                    <TableCell className="px-1.5 py-1.5">
-                      <div className="flex items-center gap-0.5">
+                      <div className="flex items-center gap-1">
                         <input
                           type="text"
-                          title={row.role}
                           aria-label={`Role at ${row.company}`}
                           value={row.role}
                           onChange={(e) => onUpdateRow(row.id, { role: e.target.value })}
-                          className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs text-foreground/90 hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary"
+                          className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 text-xs font-medium text-foreground/90 focus:bg-background focus:outline-1 focus:outline-primary"
                         />
                         {row.jobId && (
-                          <IconTooltip label={t.jobs.openJobWorkspace}>
-                            <button
-                              type="button"
-                              aria-label={`Open workspace for ${row.role} at ${row.company}`}
-                              onClick={() => onOpenLinkedJob(row.jobId!)}
-                              className="shrink-0 rounded-xs p-1 text-muted-foreground hover:text-primary"
-                            >
-                              <ExternalLink className="h-3 w-3" />
-                            </button>
-                          </IconTooltip>
+                          <button
+                            type="button"
+                            aria-label={`Open workspace for ${row.role} at ${row.company}`}
+                            onClick={() => onOpenLinkedJob(row.jobId!)}
+                            className="shrink-0 rounded-md p-1 text-muted-foreground hover:text-primary"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </button>
                         )}
                       </div>
-                    </TableCell>
+                    </div>
 
-                    {/* Custom Pill UI status selector */}
-                    <TableCell className="px-1.5 py-1.5">
-                      <AppSelect<ApplicationStatus>
-                        value={row.status}
-                        onValueChange={(next) => onUpdateRow(row.id, { status: next })}
-                        ariaLabel={`Status for ${row.role} at ${row.company}`}
-                        size="sm"
-                        triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-2.5 pr-2 text-[11px] font-medium leading-tight shadow-none ${STATUS_PILL_CLS[row.status]}`}
-                        contentClassName="min-w-[140px]"
-                        options={statusOptions}
-                      />
-                    </TableCell>
+                    <button
+                      type="button"
+                      aria-label={`Delete application for ${row.role} at ${row.company}`}
+                      onClick={() => onDeleteRow(row.id)}
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] hover:border-destructive/60 hover:bg-red-50 hover:text-destructive active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
 
-                    <TableCell className="px-1 py-1.5">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <AppSelect<ApplicationStatus>
+                      value={row.status}
+                      onValueChange={(next) => onUpdateRow(row.id, { status: next })}
+                      ariaLabel={`Status for ${row.role} at ${row.company}`}
+                      size="sm"
+                      triggerClassName={`h-7 w-auto rounded-full border py-0.5 pl-2.5 pr-2 text-[11px] font-medium leading-tight shadow-none ${STATUS_PILL_CLS[row.status]}`}
+                      contentClassName="min-w-[140px]"
+                      options={statusOptions}
+                    />
+
+                    <AppSelect<JobTrack>
+                      value={row.track}
+                      onValueChange={(next) =>
+                        onUpdateRow(row.id, { track: next, resumeUsed: TRACK_LABELS[next] })
+                      }
+                      ariaLabel={`Track for ${row.role} at ${row.company}`}
+                      size="sm"
+                      leadingIcon={
+                        <span
+                          className={`inline-block h-2 w-2 shrink-0 rounded-full ${TRACK_DOT_CLS[row.track]}`}
+                          aria-hidden="true"
+                        />
+                      }
+                      triggerClassName={`h-7 w-auto rounded-full border py-0.5 pl-2 pr-2 text-[11px] font-medium leading-tight shadow-none ${TRACK_PILL_CLS[row.track]}`}
+                      contentClassName="min-w-[126px]"
+                      options={trackShortOptions}
+                    />
+
+                    <div className="ml-auto">
                       <DatePickerField
                         compact
                         value={row.dateApplied}
@@ -535,84 +514,239 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                         ariaLabel={`Date applied for ${row.company}`}
                         placeholder={t.tracker.pickDate}
                       />
-                    </TableCell>
+                    </div>
+                  </div>
 
-                    {/* Map-color-coded Track selector (replaces redundant Resume column) */}
-                    <TableCell className="px-1.5 py-1.5">
-                      <AppSelect<JobTrack>
-                        value={row.track}
-                        onValueChange={(next) =>
-                          onUpdateRow(row.id, { track: next, resumeUsed: TRACK_LABELS[next] })
-                        }
-                        ariaLabel={`Track for ${row.role} at ${row.company}`}
-                        size="sm"
-                        leadingIcon={
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${TRACK_DOT_CLS[row.track]}`}
-                            aria-hidden="true"
-                          />
-                        }
-                        triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-2 pr-2 text-[11px] font-medium leading-tight shadow-none ${TRACK_PILL_CLS[row.track]}`}
-                        contentClassName="min-w-[126px]"
-                        options={trackShortOptions}
-                      />
-                    </TableCell>
-
-                    <TableCell className="px-1 py-1.5">
+                  <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-border/70 pt-2.5">
+                    <div>
+                      <span className="block px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {t.tracker.cols.source}
+                      </span>
                       <input
                         type="text"
-                        title={row.source}
                         aria-label={`Source for ${row.company}`}
                         value={row.source}
                         onChange={(e) => onUpdateRow(row.id, { source: e.target.value })}
-                        className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs text-muted-foreground hover:bg-background/80 focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
+                        className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 text-xs text-muted-foreground focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
                       />
-                    </TableCell>
-
-                    <TableCell className="px-1 py-1.5">
+                    </div>
+                    <div>
+                      <span className="block px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {t.tracker.cols.salary}
+                      </span>
                       <input
                         type="text"
-                        title={row.salary}
                         aria-label={`Salary for ${row.company}`}
                         value={row.salary}
                         placeholder="—"
                         onChange={(e) => onUpdateRow(row.id, { salary: e.target.value })}
-                        className="w-full truncate rounded-xs bg-transparent px-1 py-1 font-mono text-[11px] tabular-nums text-muted-foreground hover:bg-background/80 focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
+                        className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
                       />
-                    </TableCell>
-
-                    <TableCell className="px-1 py-1.5">
+                    </div>
+                    <div className="col-span-2">
+                      <span className="block px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {t.tracker.cols.notes}
+                      </span>
                       <input
                         type="text"
-                        title={row.notes}
                         aria-label={`Notes for ${row.company}`}
                         value={row.notes}
                         placeholder="..."
                         onChange={(e) => onUpdateRow(row.id, { notes: e.target.value })}
-                        className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs text-foreground/90 hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary"
+                        className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 text-xs text-foreground/90 focus:bg-background focus:outline-1 focus:outline-primary"
                       />
-                    </TableCell>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
 
-                    <TableCell
-                      className={`sticky right-0 px-1.5 py-1.5 text-right whitespace-nowrap transition-none shadow-[-1px_0_0_var(--border)] ${stickyBg}`}
+          {/* Tablet & Desktop sheet table (>= md) with zero horizontal clipping */}
+          <div className="hidden overflow-hidden rounded-2xl border-2 border-border bg-card shadow-[0_5px_0_var(--surface-ledge)] md:block">
+            <Table className="w-full table-fixed text-xs">
+              <TableHeader>
+                <TableRow className="border-b-2 border-border bg-muted/70 hover:bg-muted/70">
+                  <TableHead className="h-9 w-[14%] px-2.5 text-[11px] font-medium text-muted-foreground lg:w-[13%] xl:w-[12%]">
+                    {t.tracker.cols.company}
+                  </TableHead>
+                  <TableHead className="h-9 w-[24%] px-2 text-[11px] font-medium text-muted-foreground lg:w-[22%] xl:w-[20%]">
+                    {t.tracker.cols.role}
+                  </TableHead>
+                  <TableHead className="h-9 w-[16%] px-1.5 text-[11px] font-medium text-muted-foreground lg:w-[13%] xl:w-[12%]">
+                    {t.tracker.cols.status}
+                  </TableHead>
+                  <TableHead className="h-9 w-[15%] px-1.5 text-[11px] font-medium text-muted-foreground lg:w-[13%] xl:w-[11%]">
+                    {t.tracker.cols.date}
+                  </TableHead>
+                  <TableHead className="h-9 w-[12%] px-1.5 text-[11px] font-medium text-muted-foreground lg:w-[10%] xl:w-[9%]">
+                    {t.tracker.cols.track}
+                  </TableHead>
+                  <TableHead className="hidden h-9 px-1.5 text-[11px] font-medium text-muted-foreground xl:table-cell xl:w-[9%]">
+                    {t.tracker.cols.source}
+                  </TableHead>
+                  <TableHead className="h-9 w-[13%] px-1.5 text-[11px] font-medium text-muted-foreground lg:w-[12%] xl:w-[11%]">
+                    {t.tracker.cols.salary}
+                  </TableHead>
+                  <TableHead className="hidden h-9 px-1.5 text-[11px] font-medium text-muted-foreground lg:table-cell lg:w-[12%] xl:w-[12%]">
+                    {t.tracker.cols.notes}
+                  </TableHead>
+                  <TableHead className="h-9 w-[6%] bg-muted/90 px-1.5 text-right lg:w-[5%] xl:w-[4%]">
+                    <span className="sr-only">{t.tracker.cols.actions}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredRows.map((row, idx) => {
+                  const closed = isClosedStatus(row.status);
+                  const isFirstClosedDivider = firstClosedIndex > 0 && idx === firstClosedIndex;
+                  const rowBg =
+                    idx % 2 === 0
+                      ? 'bg-card'
+                      : 'bg-slate-50 dark:bg-[#1B1F25]';
+
+                  return (
+                    <TableRow
+                      key={row.id}
+                      data-status={row.status}
+                      className={`group border-b border-border/70 transition-none hover:bg-accent dark:hover:bg-[#102F2B] ${rowBg} ${
+                        closed ? 'opacity-70 hover:opacity-100' : ''
+                      } ${isFirstClosedDivider ? 'border-t-2 border-t-border' : ''}`}
                     >
-                      <IconTooltip label={t.actions.delete} side="left">
-                        <button
-                          type="button"
-                          aria-label={`Delete application for ${row.role} at ${row.company}`}
-                          onClick={() => onDeleteRow(row.id)}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </IconTooltip>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                      <TableCell className="px-1.5 py-1.5">
+                        <input
+                          type="text"
+                          title={row.company}
+                          aria-label={`Company for ${row.role}`}
+                          value={row.company}
+                          onChange={(e) => onUpdateRow(row.id, { company: e.target.value })}
+                          className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs font-medium text-foreground hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary"
+                        />
+                      </TableCell>
+
+                      <TableCell className="px-1.5 py-1.5">
+                        <div className="flex items-center gap-0.5">
+                          <input
+                            type="text"
+                            title={row.role}
+                            aria-label={`Role at ${row.company}`}
+                            value={row.role}
+                            onChange={(e) => onUpdateRow(row.id, { role: e.target.value })}
+                            className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs text-foreground/90 hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary"
+                          />
+                          {row.jobId && (
+                            <IconTooltip label={t.jobs.openJobWorkspace}>
+                              <button
+                                type="button"
+                                aria-label={`Open workspace for ${row.role} at ${row.company}`}
+                                onClick={() => onOpenLinkedJob(row.jobId!)}
+                                className="shrink-0 rounded-xs p-1 text-muted-foreground hover:text-primary"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                              </button>
+                            </IconTooltip>
+                          )}
+                        </div>
+                      </TableCell>
+
+                      {/* Custom Pill UI status selector */}
+                      <TableCell className="px-1.5 py-1.5">
+                        <AppSelect<ApplicationStatus>
+                          value={row.status}
+                          onValueChange={(next) => onUpdateRow(row.id, { status: next })}
+                          ariaLabel={`Status for ${row.role} at ${row.company}`}
+                          size="sm"
+                          triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-2.5 pr-2 text-[11px] font-medium leading-tight shadow-none ${STATUS_PILL_CLS[row.status]}`}
+                          contentClassName="min-w-[140px]"
+                          options={statusOptions}
+                        />
+                      </TableCell>
+
+                      <TableCell className="px-1 py-1.5">
+                        <DatePickerField
+                          compact
+                          value={row.dateApplied}
+                          onChange={(iso) => onUpdateRow(row.id, { dateApplied: iso })}
+                          ariaLabel={`Date applied for ${row.company}`}
+                          placeholder={t.tracker.pickDate}
+                        />
+                      </TableCell>
+
+                      {/* Map-color-coded Track selector (replaces redundant Resume column) */}
+                      <TableCell className="px-1.5 py-1.5">
+                        <AppSelect<JobTrack>
+                          value={row.track}
+                          onValueChange={(next) =>
+                            onUpdateRow(row.id, { track: next, resumeUsed: TRACK_LABELS[next] })
+                          }
+                          ariaLabel={`Track for ${row.role} at ${row.company}`}
+                          size="sm"
+                          leadingIcon={
+                            <span
+                              className={`inline-block h-2 w-2 shrink-0 rounded-full ${TRACK_DOT_CLS[row.track]}`}
+                              aria-hidden="true"
+                            />
+                          }
+                          triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-2 pr-2 text-[11px] font-medium leading-tight shadow-none ${TRACK_PILL_CLS[row.track]}`}
+                          contentClassName="min-w-[126px]"
+                          options={trackShortOptions}
+                        />
+                      </TableCell>
+
+                      <TableCell className="hidden px-1 py-1.5 xl:table-cell">
+                        <input
+                          type="text"
+                          title={row.source}
+                          aria-label={`Source for ${row.company}`}
+                          value={row.source}
+                          onChange={(e) => onUpdateRow(row.id, { source: e.target.value })}
+                          className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs text-muted-foreground hover:bg-background/80 focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
+                        />
+                      </TableCell>
+
+                      <TableCell className="px-1 py-1.5">
+                        <input
+                          type="text"
+                          title={row.salary}
+                          aria-label={`Salary for ${row.company}`}
+                          value={row.salary}
+                          placeholder="—"
+                          onChange={(e) => onUpdateRow(row.id, { salary: e.target.value })}
+                          className="w-full truncate rounded-xs bg-transparent px-1 py-1 font-mono text-[11px] tabular-nums text-muted-foreground hover:bg-background/80 focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
+                        />
+                      </TableCell>
+
+                      <TableCell className="hidden px-1 py-1.5 lg:table-cell">
+                        <input
+                          type="text"
+                          title={row.notes}
+                          aria-label={`Notes for ${row.company}`}
+                          value={row.notes}
+                          placeholder="..."
+                          onChange={(e) => onUpdateRow(row.id, { notes: e.target.value })}
+                          className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs text-foreground/90 hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary"
+                        />
+                      </TableCell>
+
+                      <TableCell className="px-1.5 py-1.5 text-right whitespace-nowrap">
+                        <IconTooltip label={t.actions.delete} side="left">
+                          <button
+                            type="button"
+                            aria-label={`Delete application for ${row.role} at ${row.company}`}
+                            onClick={() => onDeleteRow(row.id)}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </IconTooltip>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
 
       {/* shadcn Dialog for adding manual row */}

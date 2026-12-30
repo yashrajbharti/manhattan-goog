@@ -154,7 +154,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
       {/* Selector & action bar */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-border bg-card p-3.5 shadow-[0_4px_0_var(--surface-ledge)]">
         <div
-          className="chips-scroll flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
+          className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
           role="tablist"
           aria-label="Select base document"
         >
@@ -177,7 +177,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   setActive(item.id);
                   setConfirmReset(false);
                 }}
-                className={`rounded-lg border-2 px-3.5 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-[transform,box-shadow,background-color,color] duration-100 ${
+                className={`truncate rounded-lg border-2 px-2 py-1.5 text-center text-[11.5px] font-bold transition-[transform,box-shadow,background-color,color] duration-100 sm:px-3.5 sm:text-xs sm:whitespace-nowrap sm:shrink-0 ${
                   isActive
                     ? 'border-border bg-card text-foreground shadow-[0_2px_0_var(--surface-ledge)]'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -514,7 +514,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                 {t.detail.tailorFocus}:
               </span>
               <div
-                className="inline-flex flex-wrap items-center gap-1 rounded-xl border-2 border-border bg-muted/70 p-1"
+                className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
                 role="group"
                 aria-label={t.detail.tailorFocus}
               >
@@ -526,7 +526,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                       data-testid={`base-resume-style-${style}`}
                       aria-pressed={resumeStyle === style}
                       onClick={() => handleApplyBaseStyle(style)}
-                      className={`rounded-lg border-2 px-3 py-1 text-xs font-bold transition-[transform,box-shadow,background-color,color] duration-100 ${
+                      className={`rounded-lg border-2 px-2.5 py-1.5 text-center text-xs font-bold transition-[transform,box-shadow,background-color,color] duration-100 sm:px-3 sm:py-1 ${
                         resumeStyle === style
                           ? 'border-border bg-card text-foreground shadow-[0_2px_0_var(--surface-ledge)]'
                           : 'border-transparent text-muted-foreground hover:text-foreground'

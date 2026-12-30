@@ -699,19 +699,31 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
     : [];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       {/* Compact unboxed control strip: Track filter + Warmup / 108 Bank switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
         <div
-          className="inline-flex flex-wrap items-center gap-1 rounded-xl border-2 border-border bg-muted/70 p-1"
+          className="grid w-full grid-cols-3 gap-1 rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
           role="group"
           aria-label="Interview track filter"
         >
           {(
             [
-              { id: 'all', label: `${t.jobs.all} (HR + PM)` },
-              { id: 'hr', label: t.tracks.hr },
-              { id: 'pm', label: t.tracks.pm },
+              {
+                id: 'all',
+                mobileLabel: t.jobs.all,
+                label: `${t.jobs.all} (HR + PM)`,
+              },
+              {
+                id: 'hr',
+                mobileLabel: t.tracksShort.hr,
+                label: t.tracks.hr,
+              },
+              {
+                id: 'pm',
+                mobileLabel: t.tracksShort.pm,
+                label: t.tracks.pm,
+              },
             ] as const
           ).map((opt) => {
             const active = trackFilter === opt.id;
@@ -725,13 +737,14 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                   setSessionIndex(0);
                   setSessionDone(false);
                 }}
-                className={`rounded-lg border-2 px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-[transform,box-shadow,background-color,color] duration-100 ${
+                className={`rounded-lg border-2 px-2 py-1.5 text-center text-xs font-bold whitespace-nowrap transition-[transform,box-shadow,background-color,color] duration-100 sm:px-3 ${
                   active
                     ? 'border-border bg-card text-foreground shadow-[0_2px_0_var(--surface-ledge)]'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {opt.label}
+                <span className="sm:hidden">{opt.mobileLabel}</span>
+                <span className="hidden sm:inline">{opt.label}</span>
               </button>
             );
           })}
@@ -786,7 +799,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
               {g.sessionCompleteTitle}
             </h2>
             <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-              {g.sessionCompleteDesc(practicedTodayIds.length || sessionQuestions.length)}
+              {g.sessionCompleteDesc(sessionQuestions.length)}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Button type="button" size="lg" onClick={handleStartFreshSession}>
@@ -806,7 +819,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
             className="overflow-hidden rounded-2xl border-2 border-border bg-card shadow-[0_5px_0_var(--surface-ledge)]"
           >
             {/* Card Header: Question counter + category + Read aloud / Shuffle */}
-            <div className="px-5 pt-4 pb-3 sm:px-8 sm:pt-5">
+            <div className="px-4 pt-3.5 pb-2.5 sm:px-8 sm:pt-5 sm:pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-mono font-semibold text-primary tabular-nums">
@@ -896,11 +909,11 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
             </div>
 
             {/* Centered Question Stage + Big Circular Speak Hero Button */}
-            <div className="px-5 pt-3 pb-4 sm:px-10 sm:pt-4 sm:pb-5">
+            <div className="px-4 pt-2 pb-4 sm:px-10 sm:pt-4 sm:pb-5">
               <div className="mx-auto max-w-2xl text-center">
                 <h2
                   data-testid="active-interview-question"
-                  className="font-display text-xl font-semibold leading-snug tracking-tight text-balance text-foreground sm:text-2xl"
+                  className="font-display text-lg font-semibold leading-snug tracking-tight text-balance text-foreground sm:text-2xl"
                 >
                   {activeQuestion.question}
                 </h2>
@@ -962,7 +975,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
               )}
 
               {/* Big Circular Center Mic Button (Google Interview Warmup Signature Control) */}
-              <div className="my-3.5 flex flex-col items-center justify-center sm:my-4">
+              <div className="my-3 flex flex-col items-center justify-center sm:my-4">
                 <div className="relative flex items-center justify-center">
                   {isRecording && (
                     <span
@@ -982,7 +995,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                           ? g.stopRecording
                           : g.speakAnswer
                     }
-                    className={`relative z-10 inline-flex h-[88px] w-[88px] items-center justify-center rounded-full transition-[transform,box-shadow,background-color] duration-100 ease-out focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-foreground sm:h-24 sm:w-24 ${
+                    className={`relative z-10 inline-flex h-[76px] w-[76px] items-center justify-center rounded-full transition-[transform,box-shadow,background-color] duration-100 ease-out focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-foreground sm:h-24 sm:w-24 ${
                       isRecording
                         ? 'bg-destructive text-white shadow-[0_6px_0_var(--destructive-ledge)] active:translate-y-[6px] active:shadow-none'
                         : 'bg-primary text-primary-foreground shadow-[0_6px_0_var(--primary-ledge)] hover:bg-[var(--primary-hover)] active:translate-y-[6px] active:shadow-none'
