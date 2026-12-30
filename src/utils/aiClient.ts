@@ -159,7 +159,8 @@ function ensureWorker(): Worker {
 
 function runInBrowserWorker(
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
-  maxNewTokens = 200
+  maxNewTokens = 200,
+  timeoutMs = 35_000
 ): Promise<string> {
   const worker = ensureWorker();
   const requestId = `req-${++requestCounter}`;
@@ -177,13 +178,111 @@ function runInBrowserWorker(
   }
 
   return new Promise<string>((resolve, reject) => {
-    pendingRequests.set(requestId, { resolve, reject });
+    const timer =
+      typeof window !== 'undefined' && timeoutMs > 0
+        ? window.setTimeout(() => {
+            if (pendingRequests.has(requestId)) {
+              pendingRequests.delete(requestId);
+              reject(new Error('In-browser AI timed out.'));
+            }
+          }, timeoutMs)
+        : null;
+
+    pendingRequests.set(requestId, {
+      resolve: (text) => {
+        if (timer !== null) window.clearTimeout(timer);
+        resolve(text);
+      },
+      reject: (err) => {
+        if (timer !== null) window.clearTimeout(timer);
+        reject(err);
+      },
+    });
     worker.postMessage({
       type: 'generate',
       requestId,
       messages,
       maxNewTokens,
     });
+  });
+}
+
+async function decodeBlobTo16kMono(blob: Blob): Promise<Float32Array> {
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) {
+    throw new Error('Web Audio API unavailable for local transcription.');
+  }
+  const arrayBuffer = await blob.arrayBuffer();
+  const ctx = new AudioCtx();
+  try {
+    const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    const targetRate = 16000;
+    const frameCount = Math.max(1, Math.ceil(decoded.duration * targetRate));
+    if (typeof OfflineAudioContext !== 'undefined') {
+      const offline = new OfflineAudioContext(1, frameCount, targetRate);
+      const src = offline.createBufferSource();
+      src.buffer = decoded;
+      src.connect(offline.destination);
+      src.start(0);
+      const rendered = await offline.startRendering();
+      return rendered.getChannelData(0).slice();
+    }
+    // Simple mono downmix fallback
+    const channel = decoded.getChannelData(0);
+    if (decoded.sampleRate === targetRate) return channel.slice();
+    const ratio = decoded.sampleRate / targetRate;
+    const out = new Float32Array(Math.floor(channel.length / ratio));
+    for (let i = 0; i < out.length; i++) {
+      out[i] = channel[Math.min(channel.length - 1, Math.floor(i * ratio))];
+    }
+    return out;
+  } finally {
+    void ctx.close().catch(() => {});
+  }
+}
+
+export async function aiTranscribeAudioInBrowser(blob: Blob): Promise<string> {
+  const pcm = await decodeBlobTo16kMono(blob);
+  const worker = ensureWorker();
+  const requestId = `asr-${++requestCounter}`;
+  updateSnapshot({
+    workerState: 'loading',
+    workerProgress: 5,
+    workerStatusText: 'Transcribing speech in browser...',
+  });
+
+  return new Promise<string>((resolve, reject) => {
+    const timer =
+      typeof window !== 'undefined'
+        ? window.setTimeout(() => {
+            if (pendingRequests.has(requestId)) {
+              pendingRequests.delete(requestId);
+              reject(new Error('Local speech transcription timed out.'));
+            }
+          }, 45_000)
+        : null;
+
+    pendingRequests.set(requestId, {
+      resolve: (text) => {
+        if (timer !== null) window.clearTimeout(timer);
+        resolve(cleanAiPlainText(text));
+      },
+      reject: (err) => {
+        if (timer !== null) window.clearTimeout(timer);
+        reject(err);
+      },
+    });
+
+    worker.postMessage(
+      {
+        type: 'transcribe',
+        requestId,
+        audio: pcm,
+      },
+      [pcm.buffer]
+    );
   });
 }
 
@@ -368,4 +467,63 @@ export async function aiGenerateCoverTemplate(params: {
   );
 
   return parseCoverTemplateParts(raw, params.currentTemplate);
+}
+
+export function parseInterviewPolishOutput(raw: string): {
+  summary?: string;
+  polishedSample?: string;
+} {
+  const cleaned = cleanAiPlainText(raw);
+  const summaryMatch = cleaned.match(/SUMMARY:\s*([\s\S]*?)(?=\n\s*POLISHED:|$)/i);
+  const polishedMatch = cleaned.match(/POLISHED:\s*([\s\S]*)$/i);
+
+  const sanitize = (text: string | undefined): string | undefined => {
+    if (!text) return undefined;
+    const trimmed = text
+      .replace(/^\s*[-*•]\s*/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (trimmed.length < 35 || trimmed.length > 900) return undefined;
+    if (/^(n\/a|none|here is|sure,)/i.test(trimmed)) return undefined;
+    return trimmed;
+  };
+
+  return {
+    summary: sanitize(summaryMatch?.[1]),
+    polishedSample: sanitize(polishedMatch?.[1]),
+  };
+}
+
+export async function aiPolishInterviewAnswer(params: {
+  question: string;
+  answer: string;
+  trackLabel: string;
+  missedTerms: string[];
+}): Promise<{ summary?: string; polishedSample?: string }> {
+  const raw = await runInBrowserWorker(
+    [
+      {
+        role: 'system',
+        content:
+          'You are a concise, honest Google interview coach. Keep only the candidate truthful facts—never invent employers, numbers, or achievements. Reply strictly in this format:\nSUMMARY: <2 crisp coaching sentences evaluating clarity, STAR structure, and impact>\nPOLISHED: <3-4 tight, natural spoken sentences upgrading the candidate own answer in crisp English>',
+      },
+      {
+        role: 'user',
+        content: [
+          `Track: ${params.trackLabel}`,
+          `Question: ${params.question}`,
+          params.missedTerms.length > 0
+            ? `Useful role terms to consider weaving in if truthful: ${params.missedTerms.slice(0, 4).join(', ')}`
+            : '',
+          `Candidate answer: ${params.answer.slice(0, 1200)}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      },
+    ],
+    220,
+    25_000
+  );
+
+  return parseInterviewPolishOutput(raw);
 }

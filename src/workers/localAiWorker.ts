@@ -7,6 +7,7 @@ env.allowLocalModels = false;
 env.useBrowserCache = true;
 
 const MODEL_ID = 'HuggingFaceTB/SmolLM2-360M-Instruct';
+const WHISPER_MODEL_ID = 'Xenova/whisper-tiny.en';
 
 type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
@@ -17,10 +18,17 @@ type WorkerRequest =
       requestId: string;
       messages: ChatMessage[];
       maxNewTokens?: number;
+    }
+  | {
+      type: 'transcribe';
+      requestId: string;
+      audio: Float32Array;
     };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let generatorPromise: Promise<any> | null = null;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let transcriberPromise: Promise<any> | null = null;
 let loadedDevice: 'webgpu' | 'wasm' = 'wasm';
 
 async function detectDevice(): Promise<'webgpu' | 'wasm'> {
@@ -38,6 +46,45 @@ async function detectDevice(): Promise<'webgpu' | 'wasm'> {
   return 'wasm';
 }
 
+function createProgressReporter(label: string) {
+  const fileProgress = new Map<string, { loaded: number; total: number }>();
+  return (info: {
+    status?: string;
+    file?: string;
+    loaded?: number;
+    total?: number;
+    progress?: number;
+  }) => {
+    if (
+      info.file &&
+      typeof info.loaded === 'number' &&
+      typeof info.total === 'number' &&
+      info.total > 0
+    ) {
+      fileProgress.set(info.file, { loaded: info.loaded, total: info.total });
+      let sumLoaded = 0;
+      let sumTotal = 0;
+      for (const entry of fileProgress.values()) {
+        sumLoaded += entry.loaded;
+        sumTotal += entry.total;
+      }
+      const pct = Math.max(2, Math.min(99, Math.round((sumLoaded / sumTotal) * 100)));
+      self.postMessage({
+        type: 'progress',
+        percent: pct,
+        status: `Downloading ${label} (${pct}%)...`,
+      });
+    } else if (typeof info.progress === 'number') {
+      const pct = Math.max(2, Math.min(99, Math.round(info.progress)));
+      self.postMessage({
+        type: 'progress',
+        percent: pct,
+        status: `Loading ${label} (${pct}%)...`,
+      });
+    }
+  };
+}
+
 async function getGenerator() {
   if (!generatorPromise) {
     generatorPromise = (async () => {
@@ -48,41 +95,10 @@ async function getGenerator() {
         status: `Loading small AI model (${loadedDevice.toUpperCase()})...`,
       });
 
-      const fileProgress = new Map<string, { loaded: number; total: number }>();
-
       const pipe = await pipeline('text-generation', MODEL_ID, {
         dtype: 'q4',
         device: loadedDevice,
-        progress_callback: (info: {
-          status?: string;
-          file?: string;
-          loaded?: number;
-          total?: number;
-          progress?: number;
-        }) => {
-          if (info.file && typeof info.loaded === 'number' && typeof info.total === 'number' && info.total > 0) {
-            fileProgress.set(info.file, { loaded: info.loaded, total: info.total });
-            let sumLoaded = 0;
-            let sumTotal = 0;
-            for (const entry of fileProgress.values()) {
-              sumLoaded += entry.loaded;
-              sumTotal += entry.total;
-            }
-            const pct = Math.max(2, Math.min(99, Math.round((sumLoaded / sumTotal) * 100)));
-            self.postMessage({
-              type: 'progress',
-              percent: pct,
-              status: `Downloading small AI (${pct}%)...`,
-            });
-          } else if (typeof info.progress === 'number') {
-            const pct = Math.max(2, Math.min(99, Math.round(info.progress)));
-            self.postMessage({
-              type: 'progress',
-              percent: pct,
-              status: `Loading small AI (${pct}%)...`,
-            });
-          }
-        },
+        progress_callback: createProgressReporter('small AI'),
       });
 
       self.postMessage({
@@ -97,6 +113,35 @@ async function getGenerator() {
     });
   }
   return generatorPromise;
+}
+
+async function getTranscriber() {
+  if (!transcriberPromise) {
+    transcriberPromise = (async () => {
+      self.postMessage({
+        type: 'progress',
+        percent: 2,
+        status: 'Loading speech-to-text model (WASM)...',
+      });
+
+      const pipe = await pipeline('automatic-speech-recognition', WHISPER_MODEL_ID, {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback: createProgressReporter('speech model'),
+      });
+
+      self.postMessage({
+        type: 'ready',
+        model: WHISPER_MODEL_ID,
+        device: 'wasm',
+      });
+      return pipe;
+    })().catch((err) => {
+      transcriberPromise = null;
+      throw err;
+    });
+  }
+  return transcriberPromise;
 }
 
 self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
@@ -152,6 +197,40 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
         type: 'error',
         requestId: msg.requestId,
         error: err instanceof Error ? err.message : 'In-browser AI generation failed.',
+      });
+    }
+    return;
+  }
+
+  if (msg.type === 'transcribe') {
+    try {
+      const pipe = await getTranscriber();
+      self.postMessage({
+        type: 'generating',
+        requestId: msg.requestId,
+      });
+
+      const output = await pipe(msg.audio, {
+        chunk_length_s: 30,
+        stride_length_s: 5,
+      });
+      const text =
+        typeof output?.text === 'string'
+          ? output.text.trim()
+          : Array.isArray(output) && typeof output[0]?.text === 'string'
+            ? output[0].text.trim()
+            : '';
+
+      self.postMessage({
+        type: 'result',
+        requestId: msg.requestId,
+        text,
+      });
+    } catch (err) {
+      self.postMessage({
+        type: 'error',
+        requestId: msg.requestId,
+        error: err instanceof Error ? err.message : 'In-browser speech transcription failed.',
       });
     }
   }

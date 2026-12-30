@@ -6,10 +6,12 @@ import { INTERVIEW_QUESTIONS } from '../data/interviewQuestions';
 import { FEATURED_GOOGLE_CONTACTS, LINKEDIN_DISCOVERY_PRESETS } from '../data/googleNetwork';
 import {
   analyzeSpokenAnswerLocally,
+  evaluateInterviewAnswerLocally,
   filterInterviewQuestions,
   pickWarmupSession,
   toggleCompletedQuestionId,
 } from './interviewCoach';
+import { parseInterviewPolishOutput } from './aiClient';
 import {
   computeRolling30DayGoogleQuota,
   normalizeDailyGrindRecord,
@@ -121,6 +123,47 @@ describe('Google Prep · 160+ Interview Warmup Question Bank', () => {
     assert.equal(insights.hasStarSignals.action, true);
     assert.equal(insights.hasStarSignals.result, true);
     assert.ok(insights.matchedTerms.length >= 2);
+  });
+
+  it('evaluates interview answers locally across all 4 Google rubrics and parses AI polish output cleanly', () => {
+    const sampleQ = INTERVIEW_QUESTIONS.find((q) => q.id === 'bh-23')!;
+    const strongAnswer =
+      'During a tight compliance launch, a teammate became frustrated about review delays. I stepped aside privately, listened to their deadline pressure, and aligned on a shared 5-point intake checklist with clear handoffs. As a result, we cut back-and-forth rework by 45% across 18 staff members and hit 100% on-time delivery with stronger team trust.';
+    const strong = evaluateInterviewAnswerLocally({
+      question: sampleQ.question,
+      category: sampleQ.category,
+      track: sampleQ.track,
+      answer: strongAnswer,
+      keyTerms: sampleQ.keyTerms,
+      talkingPoints: sampleQ.talkingPoints,
+      lang: 'en',
+    });
+    assert.ok(strong.overallScore >= 7, `Expected >= 7, got ${strong.overallScore}`);
+    assert.ok(strong.verdict === 'Strong Hire Signal' || strong.verdict === 'Hire Signal');
+    assert.ok(strong.rubricScores.structure >= 4);
+    assert.ok(strong.strengths.length >= 1);
+    assert.ok(strong.improvements.length >= 1);
+    assert.ok(strong.polishedSample.length >= 40);
+    assert.ok(strong.followUpQuestion.endsWith('?'));
+
+    const brief = evaluateInterviewAnswerLocally({
+      question: sampleQ.question,
+      category: sampleQ.category,
+      track: sampleQ.track,
+      answer: 'Um I basically talked to them and it worked out.',
+      keyTerms: sampleQ.keyTerms,
+      talkingPoints: sampleQ.talkingPoints,
+      lang: 'uk',
+    });
+    assert.equal(brief.verdict, 'Too Brief');
+    assert.ok(brief.overallScore < strong.overallScore);
+    assert.ok(/[А-Яа-яІіЇїЄє]/.test(brief.summary));
+
+    const parsed = parseInterviewPolishOutput(
+      'SUMMARY: Clear STAR narrative with strong de-escalation and measurable impact.\nPOLISHED: During a critical compliance launch, I de-escalated a heated disagreement privately and co-created a 5-point checklist that cut rework by 45%.'
+    );
+    assert.ok(parsed.summary?.includes('STAR'));
+    assert.ok(parsed.polishedSample?.includes('45%'));
   });
 
   it('picks a balanced 5-question warmup session prioritizing unpracticed questions', () => {

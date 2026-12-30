@@ -24,7 +24,7 @@ Prepare for **HR & People Operations** and **Project / Program Management** inte
 ### 1. Daily Interview Practice & Natural Read Aloud
 Start a balanced **5-Question Warmup** across *Background*, *Behavioral (STAR)*, *HR & People Ops*, *Project & Program Management*, *Situational*, and *Googleyness & Leadership*.
 - **Hear questions read naturally:** Click **Read aloud** and pick from 6 lifelike US voices (*Heart*, *Bella*, *Michael*, *Adam*, *Puck*, *Fenrir*). Audio runs right inside your browser and saves locally so replays are instant — even offline.
-- **Instant Warmup Insights:** As you speak or type, see your word count, estimated speaking time, STAR structure (*Situation*, *Action*, *Result*, *Metrics*), role key terms used, filler words, and repeated words.
+- **Instant Warmup Insights & In-Browser AI Coach:** Get live feedback on word count, speaking pace, STAR structure (*Situation*, *Action*, *Result*, *Metrics*), role key terms, and filler words — then click **Check with AI** for a full 4-rubric Google interview verdict (*Clarity*, *STAR Structure*, *Role Knowledge*, *Googleyness*), strengths, improvements, upgraded spoken phrasing, and a realistic follow-up question, powered 100% inside your browser with zero API key or backend server.
 - **Guided prep when you get stuck:** Open **What Google looks for** for talking points or expand a full **Model answer** anytime.
 - **Streak & Freeze Calendar:** Track your daily practice and networking streak on a 7-day strip and full monthly calendar — rest gaps of up to 3 days are automatically protected with a blue streak freeze.
 
@@ -92,7 +92,7 @@ Your spoken answers, practice history, streaks, resumes, cover letters, contacts
    ```
 2. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-*(Read Aloud, local Warmup Insights, Streaks, Roles, Resumes, and Tracker all run 100% in your browser with no API key. If you also want optional server-side AI rubric scoring for "Check with AI", copy `.env.example` to `.env` and add a `GEMINI_API_KEY`.)*
+*(Everything — including Read Aloud neural voices, Check with AI rubric coaching, Resume/Cover Letter AI, Streaks, Roles, and Tracker — runs 100% in your browser with no API key or backend server required.)*
 
 </details>
 

@@ -391,63 +391,93 @@
   0%, 100% {
     transform: translateY(0) scale(1, 1) skewX(0deg);
   }
-  18% {
-    transform: translateY(-0.9px) scale(0.94, 1.13) skewX(-5.5deg);
+  25% {
+    transform: translateY(-0.5px) scale(0.98, 1.05) skewX(-2.5deg);
   }
-  37% {
-    transform: translateY(-1.5px) scale(1.06, 1.19) skewX(5deg);
+  50% {
+    transform: translateY(-0.9px) scale(1.02, 1.08) skewX(2.2deg);
   }
-  58% {
-    transform: translateY(-0.4px) scale(0.96, 1.04) skewX(-3.5deg);
+  75% {
+    transform: translateY(-0.4px) scale(0.99, 1.04) skewX(-1.6deg);
   }
-  79% {
-    transform: translateY(-1.2px) scale(1.05, 1.15) skewX(5deg);
+}
+
+@keyframes streak-flame-aura {
+  0%, 100% {
+    transform: translateY(0) scale(1, 1) skewX(0deg);
+    opacity: 0.72;
+  }
+  33% {
+    transform: translateY(-0.9px) scale(1.06, 1.12) skewX(2.6deg);
+    opacity: 1;
+  }
+  66% {
+    transform: translateY(-0.5px) scale(0.98, 1.05) skewX(-2.2deg);
+    opacity: 0.78;
   }
 }
 
 @keyframes streak-flame-inner {
   0%, 100% {
-    transform: translateY(0) scale(1, 1) skewX(0deg);
-    opacity: 0.95;
+    transform: translateY(0) scale(0.98, 0.98);
+    opacity: 0.85;
   }
-  25% {
-    transform: translateY(-0.8px) scale(1.08, 1.2) skewX(6deg);
-    opacity: 1;
-  }
-  52% {
-    transform: translateY(-0.2px) scale(0.9, 0.96) skewX(-5deg);
-    opacity: 0.88;
-  }
-  76% {
-    transform: translateY(-1.1px) scale(1.05, 1.18) skewX(-4deg);
+  50% {
+    transform: translateY(-0.6px) scale(1.05, 1.1);
     opacity: 1;
   }
 }
 
 @keyframes streak-spark-left {
   0% {
-    transform: translate(0px, 2px) scale(0.4);
+    transform: translate(0px, 1.5px) scale(0.35);
     opacity: 0;
   }
-  25% {
+  18% {
+    transform: translate(-0.8px, -1.2px) scale(1);
     opacity: 0.95;
   }
+  65% {
+    opacity: 0.65;
+  }
   100% {
-    transform: translate(-2.6px, -6.5px) scale(0.15);
+    transform: translate(-3.4px, -7.8px) scale(0.15);
     opacity: 0;
   }
 }
 
 @keyframes streak-spark-right {
   0% {
-    transform: translate(0px, 2px) scale(0.4);
+    transform: translate(0px, 1.5px) scale(0.35);
     opacity: 0;
   }
-  30% {
-    opacity: 0.9;
+  18% {
+    transform: translate(0.9px, -1.4px) scale(1);
+    opacity: 0.92;
+  }
+  65% {
+    opacity: 0.6;
   }
   100% {
-    transform: translate(2.8px, -7px) scale(0.15);
+    transform: translate(3.6px, -8.2px) scale(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes streak-spark-center {
+  0% {
+    transform: translate(0px, 1.2px) scale(0.3);
+    opacity: 0;
+  }
+  20% {
+    transform: translate(0.3px, -1.8px) scale(0.95);
+    opacity: 0.9;
+  }
+  65% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(-0.6px, -8.8px) scale(0.12);
     opacity: 0;
   }
 }
@@ -456,33 +486,57 @@
   overflow: visible;
 }
 
+.streak-flame-aura {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: streak-flame-aura 5.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, opacity;
+}
+
 .streak-flame-outer {
   transform-box: fill-box;
   transform-origin: 50% 92%;
-  animation: streak-flame-outer 3.2s ease-in-out infinite;
+  animation: streak-flame-outer 4.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   will-change: transform;
+}
+
+.streak-flame-inner {
+  transform-box: fill-box;
+  transform-origin: 50% 94%;
+  animation: streak-flame-inner 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .streak-spark-a {
   transform-box: fill-box;
   transform-origin: center;
-  animation: streak-spark-left 3.8s ease-out infinite;
+  animation: streak-spark-left 1.85s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .streak-spark-b {
   transform-box: fill-box;
   transform-origin: center;
-  animation: streak-spark-right 4.6s ease-out 1.4s infinite;
+  animation: streak-spark-right 2.15s cubic-bezier(0.22, 1, 0.36, 1) 0.7s infinite;
+}
+
+.streak-spark-c {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: streak-spark-center 1.95s cubic-bezier(0.22, 1, 0.36, 1) 1.3s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .streak-flame-aura,
   .streak-flame-outer,
+  .streak-flame-inner,
   .streak-spark-a,
-  .streak-spark-b {
+  .streak-spark-b,
+  .streak-spark-c {
     animation: none;
   }
   .streak-spark-a,
-  .streak-spark-b {
+  .streak-spark-b,
+  .streak-spark-c {
     opacity: 0;
   }
 }

@@ -600,7 +600,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     resumes: {
       heading: 'Resumes',
       subtitle: 'HR & People Ops and Project Manager',
-      savedLocally: 'Saved locally',
+      savedLocally: 'Saved',
       coverTemplateTab: 'Cover letter template',
       formFillTab: 'Form fill profile',
       formFillHeading: 'Application defaults',
@@ -993,7 +993,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     resumes: {
       heading: 'Резюме',
       subtitle: 'HR та Project Manager',
-      savedLocally: 'Збережено локально',
+      savedLocally: 'Збережено',
       coverTemplateTab: 'Шаблон листа',
       formFillTab: 'Поля анкети',
       formFillHeading: 'Базові поля анкети',

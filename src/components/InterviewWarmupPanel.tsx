@@ -38,8 +38,9 @@ import {
   judgeInterviewAnswer,
   pickWarmupSession,
   toggleCompletedQuestionId,
-  transcribeInterviewAudio,
+  transcribeInterviewAudioBlob,
 } from '../utils/interviewCoach';
+import { useBrowserAiWorker } from '../utils/aiClient';
 import {
   isIosDevice,
   KOKORO_VOICE_STORAGE_KEY,
@@ -53,6 +54,8 @@ import {
 import { getTodayIso } from '../utils/filters';
 import type { AppLanguage, Dictionary } from '../utils/i18n';
 import { AppSelect } from './AppSelect';
+import { IconTooltip } from './IconTooltip';
+import { WorkerProgressBar } from './WorkerProgressBar';
 
 interface InterviewWarmupPanelProps {
   attempts: Record<string, InterviewPracticeAttempt>;
@@ -176,6 +179,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
   const [judgeError, setJudgeError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<InterviewJudgeFeedback | null>(null);
   const [copiedPolished, setCopiedPolished] = useState(false);
+  const aiWorker = useBrowserAiWorker();
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -185,18 +189,24 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
   const showVoicePicker = useMemo(() => !isIosDevice(), []);
 
   const practicedAllIds = useMemo(() => Object.keys(attempts), [attempts]);
+  const practicedAllIdsRef = useRef<string[]>(practicedAllIds);
+  practicedAllIdsRef.current = practicedAllIds;
+  const completedIdsRef = useRef<string[]>(completedQuestionIds);
+  completedIdsRef.current = completedQuestionIds;
 
+  // Keep the 5-question session stable while practicing so Check with AI
+  // never swaps out the current question or clears the AI Coach verdict.
   const sessionQuestions = useMemo(
     () =>
       pickWarmupSession(
         INTERVIEW_QUESTIONS,
         trackFilter,
         5,
-        practicedAllIds,
+        practicedAllIdsRef.current,
         sessionSeed,
-        completedQuestionIds
+        completedIdsRef.current
       ),
-    [trackFilter, sessionSeed, practicedAllIds, completedQuestionIds]
+    [trackFilter, sessionSeed]
   );
 
   const activeQuestion: InterviewQuestion =
@@ -394,17 +404,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
         setIsTranscribing(true);
         setMicError(null);
         try {
-          const base64 = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              const result = typeof reader.result === 'string' ? reader.result : '';
-              const comma = result.indexOf(',');
-              resolve(comma >= 0 ? result.slice(comma + 1) : result);
-            };
-            reader.onerror = () => reject(new Error('Failed to read recorded audio.'));
-            reader.readAsDataURL(blob);
-          });
-          const transcript = await transcribeInterviewAudio(base64, blob.type || 'audio/webm');
+          const transcript = await transcribeInterviewAudioBlob(blob);
           if (transcript.trim()) {
             setAnswerText((prev) => (prev.trim() ? `${prev.trim()} ${transcript.trim()}` : transcript.trim()));
           }
@@ -841,17 +841,20 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                       options={KOKORO_VOICES.map((v) => ({ value: v.id, label: v.label }))}
                     />
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={handleStartFreshSession}
-                    aria-label={g.newSession}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">{g.newSession}</span>
-                  </Button>
+                  <IconTooltip label={g.newSession} side="bottom">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      data-testid="new-set-btn"
+                      onClick={handleStartFreshSession}
+                      aria-label={g.newSession}
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">{g.newSession}</span>
+                    </Button>
+                  </IconTooltip>
                 </div>
               </div>
 
@@ -1051,6 +1054,14 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                     {judging ? g.judgingWithAi : g.judgeWithAi}
                   </Button>
                 </div>
+
+                {(judging || isTranscribing) && (
+                  <WorkerProgressBar
+                    workerState={aiWorker.workerState}
+                    workerProgress={aiWorker.workerProgress}
+                    workerStatusText={aiWorker.workerStatusText}
+                  />
+                )}
 
                 {/* Secondary Navigation Row below: Previous / Clear / Next */}
                 <div

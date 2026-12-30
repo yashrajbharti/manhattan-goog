@@ -3,6 +3,7 @@ import type {
   InterviewQuestion,
   JobTrack,
 } from '../types';
+import { aiPolishInterviewAnswer, aiTranscribeAudioInBrowser } from './aiClient';
 import type { AppLanguage } from './i18n';
 
 export interface LocalSpeechAnalysis {
@@ -239,6 +240,331 @@ export function pickWarmupSession(
   return picked;
 }
 
+const GOOGLEYNESS_COLLAB_RE =
+  /\b(partnered|aligned|listened|collaborat\w*|cross-functional|empathy|inclusive|inclusion|psychological safety|consensus|feedback|mentor\w*|coach\w*|respect\w*|team\w*|stakeholder\w*)\b/gi;
+const GOOGLEYNESS_OWNER_RE =
+  /\b(owned|ownership|initiated|proactive\w*|stepped up|accountab\w*|proposed|volunteered|transparent\w*|trade-off\w*|ambigu\w*|iterat\w*|retrospective|blameless|learned|data-driven)\b/gi;
+const FILLER_STRIP_RE = /\b(um+|uh+|basically|literally|you know|sort of|kind of)\b,?\s*/gi;
+
+function clampScore(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
+function buildLocalPolishedSample(
+  answer: string,
+  analysis: LocalSpeechAnalysis,
+  talkingPoints: string[]
+): string {
+  const cleaned = answer
+    .replace(FILLER_STRIP_RE, '')
+    .replace(/\s+([.,!?;:])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const sentences = cleaned
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => {
+      const cap = s.charAt(0).toUpperCase() + s.slice(1);
+      return /[.!?]$/.test(cap) ? cap : `${cap}.`;
+    });
+
+  const core = sentences.slice(0, 4).join(' ');
+  const addons: string[] = [];
+
+  if (!analysis.hasStarSignals.result || !analysis.hasQuantifiedMetric) {
+    addons.push(
+      'As a measurable result, this improved team turnaround time and gave stakeholders clear, reliable visibility.'
+    );
+  }
+  if (!analysis.hasStarSignals.action && talkingPoints[0]) {
+    addons.push(`To drive alignment, I focused directly on ${talkingPoints[0].toLowerCase().replace(/\.$/, '')}.`);
+  }
+
+  return [core, ...addons].filter(Boolean).join(' ').trim();
+}
+
+function buildTailoredFollowUp(
+  category: string,
+  analysis: LocalSpeechAnalysis,
+  lang: AppLanguage
+): string {
+  if (!analysis.hasQuantifiedMetric) {
+    return lang === 'uk'
+      ? 'Якою конкретною метрикою ви вимірювали успіх і як змінилися показники до та після?'
+      : 'What specific metric did you track to measure success, and what changed before versus after?';
+  }
+  if (!analysis.hasStarSignals.result) {
+    return lang === 'uk'
+      ? 'Яким був фінальний вимірюваний результат для команди чи бізнесу, і що б ви зробили інакше вдруге?'
+      : 'What was the final measurable outcome for the team, and what would you do differently next time?';
+  }
+  switch (category) {
+    case 'hr_role':
+      return lang === 'uk'
+        ? 'Як би ви адаптували цей підхід для розподіленої команди Google у кількох часових поясах із різними правилами комплаєнсу?'
+        : 'How would you scale this People Ops approach across distributed Google NYC and Remote teams with varying compliance rules?';
+    case 'pm_role':
+      return lang === 'uk'
+        ? 'Який найскладніший компроміс між термінами, обсягом і якістю вам довелося узгодити зі стейкхолдерами?'
+        : 'What was the toughest trade-off between timeline, scope, and quality you had to negotiate with senior stakeholders?';
+    case 'situational':
+      return lang === 'uk'
+        ? 'Що б ви змінили у своєму плані, якби ключовий партнер раптово відмовився підтримувати запропонований підхід?'
+        : 'How would your plan change if a key partner pushed back strongly against your proposal two weeks before launch?';
+    case 'googleyness':
+      return lang === 'uk'
+        ? 'Як ви переконалися, що тихіші або віддалені учасники команди також були почуті під час прийняття рішення?'
+        : 'How did you ensure quieter or remote teammates felt safe speaking up and shaping the final decision?';
+    default:
+      return lang === 'uk'
+        ? 'Яку головну перешкоду чи незгоду ви зустріли в цій ситуації та як саме переконали опонентів?'
+        : 'What was the biggest pushback or risk you encountered in that situation, and how did you earn alignment?';
+  }
+}
+
+/**
+ * Deterministic, zero-hallucination Google Interview Rubric evaluator
+ * (Clarity, STAR Structure, Role-Related Knowledge, Googleyness).
+ * Runs 100% locally in the browser and in Node tests.
+ */
+export function evaluateInterviewAnswerLocally(payload: {
+  question: string;
+  category: string;
+  track: string;
+  answer: string;
+  keyTerms: string[];
+  talkingPoints: string[];
+  lang: AppLanguage;
+}): InterviewJudgeFeedback {
+  const analysis = analyzeSpokenAnswerLocally(payload.answer, payload.keyTerms);
+  const uk = payload.lang === 'uk';
+
+  // 1. Clarity (1-5): pacing sweet spot (40-190 words), low filler ratio, concise delivery
+  const fillerRatio = analysis.wordCount > 0 ? analysis.totalFillers / analysis.wordCount : 0;
+  let clarity = 3;
+  if (analysis.wordCount >= 45 && analysis.wordCount <= 190) clarity += 1;
+  else if (analysis.wordCount < 22) clarity -= 1.5;
+  else if (analysis.wordCount > 260) clarity -= 0.5;
+  if (analysis.totalFillers === 0 && analysis.wordCount >= 30) clarity += 1;
+  else if (fillerRatio > 0.06) clarity -= 1;
+  else if (analysis.totalFillers <= 2 && analysis.wordCount >= 45) clarity += 0.5;
+  if (analysis.mostUsedWords.length >= 3) clarity -= 0.5;
+  clarity = clampScore(Math.round(clarity), 1, 5);
+
+  // 2. STAR Structure (1-5): Situation + Action + Result + Quantified Metric
+  const starCount =
+    Number(analysis.hasStarSignals.situation) +
+    Number(analysis.hasStarSignals.action) +
+    Number(analysis.hasStarSignals.result);
+  let structure = 1 + starCount + (analysis.hasQuantifiedMetric ? 1 : 0);
+  if (analysis.wordCount < 20) structure = Math.min(structure, 2);
+  structure = clampScore(Math.round(structure), 1, 5);
+
+  // 3. Role-Related Knowledge (1-5): keyTerms hit rate + talkingPoints overlap
+  const termRatio =
+    payload.keyTerms.length > 0
+      ? analysis.matchedTerms.length / Math.min(payload.keyTerms.length, 6)
+      : 0.5;
+  const answerLower = payload.answer.toLowerCase();
+  const addressedTalkingPoints: string[] = [];
+  const unaddressedTalkingPoints: string[] = [];
+  for (const tp of payload.talkingPoints) {
+    const tokens = tp
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 5 && !STOP_WORDS.has(w));
+    const hit = tokens.some((tok) => answerLower.includes(tok.slice(0, Math.max(5, tok.length - 1))));
+    if (hit) addressedTalkingPoints.push(tp);
+    else unaddressedTalkingPoints.push(tp);
+  }
+  const tpRatio =
+    payload.talkingPoints.length > 0
+      ? addressedTalkingPoints.length / payload.talkingPoints.length
+      : 0.5;
+
+  let roleKnowledge = 1.5 + termRatio * 2.2 + tpRatio * 1.4;
+  if (analysis.hasQuantifiedMetric) roleKnowledge += 0.3;
+  if (analysis.wordCount < 20) roleKnowledge = Math.min(roleKnowledge, 2);
+  roleKnowledge = clampScore(Math.round(roleKnowledge), 1, 5);
+
+  // 4. Googleyness (1-5): collaboration, empathy, ownership, ambiguity navigation
+  const collabHits = new Set(
+    (payload.answer.match(GOOGLEYNESS_COLLAB_RE) ?? []).map((w) => w.toLowerCase())
+  ).size;
+  const ownerHits = new Set(
+    (payload.answer.match(GOOGLEYNESS_OWNER_RE) ?? []).map((w) => w.toLowerCase())
+  ).size;
+  let googleyness =
+    2 +
+    Math.min(1.5, collabHits * 0.65) +
+    Math.min(1.5, ownerHits * 0.65) +
+    (analysis.hasStarSignals.action ? 0.3 : 0);
+  if (analysis.wordCount < 20) googleyness = Math.min(googleyness, 2);
+  googleyness = clampScore(Math.round(googleyness), 1, 5);
+
+  const avgFive = (clarity + structure + roleKnowledge + googleyness) / 4;
+  const overallScore = clampScore(Math.round(avgFive * 2 * 10) / 10, 1, 10);
+
+  let verdict: InterviewJudgeFeedback['verdict'];
+  if (analysis.wordCount < 22 || overallScore < 4.5) {
+    verdict = 'Too Brief';
+  } else if (overallScore >= 8.2) {
+    verdict = 'Strong Hire Signal';
+  } else if (overallScore >= 6.4) {
+    verdict = 'Hire Signal';
+  } else {
+    verdict = 'Needs Polish';
+  }
+
+  // Concrete Strengths
+  const strengths: string[] = [];
+  if (starCount === 3) {
+    strengths.push(
+      uk
+        ? 'Чітка структура STAR: ви послідовно описали контекст, власні дії та результат.'
+        : 'Strong STAR arc: you clearly connected the situation, your direct actions, and the outcome.'
+    );
+  } else if (analysis.hasStarSignals.action) {
+    strengths.push(
+      uk
+        ? 'Ви чітко підкреслили особисту відповідальність і конкретні дії (“I led / built / aligned”).'
+        : 'Clear personal ownership—you highlighted the specific actions you personally drove.'
+    );
+  }
+  if (analysis.hasQuantifiedMetric) {
+    strengths.push(
+      uk
+        ? 'Підкріпили відповідь конкретними цифрами та вимірюваним результатом.'
+        : 'Grounded your impact with concrete metrics, making your outcome credible and memorable.'
+    );
+  }
+  if (analysis.matchedTerms.length >= 2) {
+    strengths.push(
+      uk
+        ? `Природно використали ключові терміни ролі: ${analysis.matchedTerms.slice(0, 4).join(', ')}.`
+        : `Naturally wove in role-relevant terms: ${analysis.matchedTerms.slice(0, 4).join(', ')}.`
+    );
+  }
+  if (analysis.totalFillers === 0 && analysis.wordCount >= 35) {
+    strengths.push(
+      uk
+        ? `Чиста подача без слів-паразитів і комфортний темп (~${analysis.estimatedSeconds} с).`
+        : `Clean, confident delivery with zero filler words and a focused ~${analysis.estimatedSeconds}s pace.`
+    );
+  }
+  if (strengths.length === 0) {
+    strengths.push(
+      uk
+        ? 'Гарний початок — відповідь сфокусована на суті запитання.'
+        : 'Solid starting point that stays focused on the core interview prompt.'
+    );
+  }
+
+  // Actionable Improvements
+  const improvements: string[] = [];
+  if (analysis.wordCount < 40) {
+    improvements.push(
+      uk
+        ? `Відповідь досить коротка (${analysis.wordCount} слів / ~${analysis.estimatedSeconds} с) — розгорніть до 60–140 слів (30–60 с) з конкретним прикладом.`
+        : `Your answer is brief (${analysis.wordCount} words / ~${analysis.estimatedSeconds}s)—aim for 60–140 words (30–60s) with one concrete example.`
+    );
+  } else if (analysis.wordCount > 220) {
+    improvements.push(
+      uk
+        ? `Спробуйте скоротити відповідь (${analysis.wordCount} слів / ~${analysis.estimatedSeconds} с) до 60–90 секунд, винісши результат у фінальне речення.`
+        : `Trim the response (${analysis.wordCount} words / ~${analysis.estimatedSeconds}s) toward 60–90 seconds so your key outcome lands crisply.`
+    );
+  }
+  if (!analysis.hasQuantifiedMetric) {
+    improvements.push(
+      uk
+        ? 'Додайте хоча б одну цифру результату (напр., % економії часу, кількість людей чи скорочення помилок).'
+        : 'Add at least one quantified result (e.g. % time saved, team size affected, SLA improvement, or error reduction).'
+    );
+  }
+  if (!analysis.hasStarSignals.result) {
+    improvements.push(
+      uk
+        ? 'Завершіть відповідь чітким підсумком: що саме змінилося для команди, стейкхолдерів або бізнесу.'
+        : 'Close with a sharper Result statement explaining what concretely improved for the team or business.'
+    );
+  }
+  if (analysis.totalFillers > 0) {
+    const topFillers = analysis.fillerCounts
+      .slice(0, 3)
+      .map((f) => `"${f.word}" ×${f.count}`)
+      .join(', ');
+    improvements.push(
+      uk
+        ? `Зменшіть слова-паразити (${topFillers}) — коротка пауза звучить значно впевненіше.`
+        : `Cut filler words (${topFillers})—a half-second pause sounds noticeably more executive.`
+    );
+  }
+  if (analysis.missedTerms.length > 0 && analysis.matchedTerms.length < 3) {
+    improvements.push(
+      uk
+        ? `Посильте профільний словник, якщо це доречно до вашого досвіду: ${analysis.missedTerms.slice(0, 3).join(', ')}.`
+        : `Consider weaving in role concepts where truthful: ${analysis.missedTerms.slice(0, 3).join(', ')}.`
+    );
+  }
+  if (improvements.length === 0) {
+    improvements.push(
+      uk
+        ? 'Коротко згадайте компроміс або ризик, який ви зважували — інтерв’юери Google дуже цінують таку глибину.'
+        : 'Briefly mention one trade-off or risk you weighed—Google interviewers love seeing structured judgment.'
+    );
+  }
+
+  const missingPoints =
+    unaddressedTalkingPoints.length > 0
+      ? unaddressedTalkingPoints.slice(0, 3)
+      : analysis.missedTerms.slice(0, 3).map((term) =>
+          uk ? `Розкрити аспект: ${term}` : `Highlight angle: ${term}`
+        );
+
+  const summary = uk
+    ? verdict === 'Strong Hire Signal'
+      ? `Сильна, структурована відповідь (~${analysis.estimatedSeconds} с) з чіткою власною роллю та вимірюваним результатом (${overallScore}/10). Додайте коротку згадку про компроміси, щоб звучати ще переконливіше на рівні Google.`
+      : verdict === 'Hire Signal'
+        ? `Переконлива відповідь (~${analysis.estimatedSeconds} с, ${overallScore}/10) із хорошою релевантністю до ролі. Підсильте фінальний результат цифрами та згадайте 1–2 пропущені акценти нижче.`
+        : verdict === 'Needs Polish'
+          ? `Гарна основа (${overallScore}/10), але відповіді бракує повної структури STAR та вимірюваного результату. Сфокусуйтеся на конкретних діях і цифрах впливу.`
+          : `Відповідь занадто коротка (${analysis.wordCount} слів) для повної оцінки. Додайте контекст, ваші конкретні кроки та вимірюваний результат за структурою STAR.`
+    : verdict === 'Strong Hire Signal'
+      ? `Strong, well-paced answer (~${analysis.estimatedSeconds}s, ${overallScore}/10) with clear ownership, structured flow, and measurable impact. Briefly naming a trade-off you navigated would elevate it even further for Google interviewers.`
+      : verdict === 'Hire Signal'
+        ? `Solid interview response (~${analysis.estimatedSeconds}s, ${overallScore}/10) with clear role relevance. Tightening your quantified outcome and hitting one or two unaddressed talking points below will push this into Strong Hire territory.`
+        : verdict === 'Needs Polish'
+          ? `Good direction (${overallScore}/10), but a Google interviewer would probe for tighter STAR structure and clearer measurable impact. Sharpen your specific actions and close with concrete numbers.`
+          : `Too brief (${analysis.wordCount} words) for an interviewer to score your depth reliably. Expand to 60–120 words covering the situation, what you specifically drove, and the measurable result.`;
+
+  return {
+    overallScore,
+    verdict,
+    summary,
+    rubricScores: {
+      clarity,
+      structure,
+      roleKnowledge,
+      googleyness,
+    },
+    strengths: strengths.slice(0, 3),
+    improvements: improvements.slice(0, 3),
+    matchedTerms: analysis.matchedTerms,
+    missingPoints,
+    polishedSample: buildLocalPolishedSample(payload.answer, analysis, payload.talkingPoints),
+    followUpQuestion: buildTailoredFollowUp(payload.category, analysis, payload.lang),
+  };
+}
+
+/**
+ * 100% in-browser AI Interview Coach:
+ * 1. Scores all 4 Google rubrics deterministically from the candidate's actual words.
+ * 2. Refines the coaching summary and spoken upgrade via the in-browser
+ *    Transformers Web Worker (SmolLM2-360M-Instruct), with instant local fallback.
+ */
 export async function judgeInterviewAnswer(payload: {
   question: string;
   category: string;
@@ -248,60 +574,46 @@ export async function judgeInterviewAnswer(payload: {
   talkingPoints: string[];
   lang: AppLanguage;
 }): Promise<InterviewJudgeFeedback> {
-  const res = await fetch('/api/interview/judge', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  const data = (await res.json().catch(() => ({}))) as {
-    feedback?: InterviewJudgeFeedback;
-    error?: string;
-  };
-  if (!res.ok || !data.feedback) {
-    throw new Error(data.error || 'Unable to evaluate answer right now.');
+  const base = evaluateInterviewAnswerLocally(payload);
+
+  // Skip LLM polish for ultra-short inputs or non-browser environments (unit tests)
+  if (typeof window === 'undefined' || typeof Worker === 'undefined' || payload.answer.trim().length < 25) {
+    return base;
   }
-  return data.feedback;
+
+  const trackLabel =
+    payload.track === 'hr'
+      ? 'Google People Operations / HR'
+      : payload.track === 'pm'
+        ? 'Google Project / Program Manager'
+        : 'Google HR & Project Management';
+
+  try {
+    const missed = payload.keyTerms.filter((t) => !base.matchedTerms.includes(t));
+    const polished = await aiPolishInterviewAnswer({
+      question: payload.question,
+      answer: payload.answer,
+      trackLabel,
+      missedTerms: missed,
+    });
+
+    return {
+      ...base,
+      // Keep Ukrainian summary clean when UI is in Ukrainian; apply English AI polish cleanly
+      summary:
+        payload.lang === 'en' && polished.summary ? polished.summary : base.summary,
+      polishedSample: polished.polishedSample || base.polishedSample,
+    };
+  } catch {
+    // Offline or worker unavailable -> return grounded local rubric verdict seamlessly
+    return base;
+  }
 }
 
-export async function transcribeInterviewAudio(
-  audioBase64: string,
-  mimeType: string
-): Promise<string> {
-  const res = await fetch('/api/interview/transcribe', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ audioBase64, mimeType }),
-  });
-  const data = (await res.json().catch(() => ({}))) as {
-    transcript?: string;
-    error?: string;
-  };
-  if (!res.ok || typeof data.transcript !== 'string') {
-    throw new Error(data.error || 'Unable to transcribe audio right now.');
-  }
-  return data.transcript;
-}
-
-export async function synthesizeInterviewSpeech(
-  text: string,
-  signal?: AbortSignal
-): Promise<{ audioBase64: string; mimeType: string }> {
-  const res = await fetch('/api/interview/tts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
-    signal,
-  });
-  const data = (await res.json().catch(() => ({}))) as {
-    audioBase64?: string;
-    mimeType?: string;
-    error?: string;
-  };
-  if (!res.ok || !data.audioBase64) {
-    throw new Error(data.error || 'Unable to synthesize speech right now.');
-  }
-  return {
-    audioBase64: data.audioBase64,
-    mimeType: data.mimeType || 'audio/wav',
-  };
+/**
+ * 100% in-browser fallback audio transcription using Whisper-tiny via Web Worker
+ * when native browser SpeechRecognition is unavailable.
+ */
+export async function transcribeInterviewAudioBlob(audioBlob: Blob): Promise<string> {
+  return aiTranscribeAudioInBrowser(audioBlob);
 }

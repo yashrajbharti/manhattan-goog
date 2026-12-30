@@ -13,6 +13,7 @@ import {
 import { Calendar, CalendarDayButton } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { AnimatedFlame } from './AnimatedFlame';
 import {
   classifySelectedStreakDay,
   formatLocalDateToIso,
@@ -149,25 +150,14 @@ export const StreakPanel: React.FC<StreakPanelProps> = ({
           )}
           <span className="leading-none tabular-nums">{children}</span>
           {isPracticed && isToday && isSelected ? (
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
+            <AnimatedFlame
               role="img"
               data-testid={`calendar-flame-${iso}`}
               data-flame-state="active"
               data-flame-animated="true"
               aria-label={lang === 'uk' ? 'День практики' : 'Practiced day'}
-              className="streak-flame-live h-4 w-4 shrink-0 text-primary-foreground sm:h-[18px] sm:w-[18px]"
-            >
-              <circle cx="9.2" cy="6.2" r="1.05" fill="#FFFFFF" className="streak-spark-a" />
-              <circle cx="15.4" cy="5.4" r="0.9" fill="#FFFFFF" className="streak-spark-b" />
-              <g className="streak-flame-outer">
-                <path
-                  d="M12 2.2C12 2.2 15.8 6.4 16.4 9.8C16.7 11.4 16.1 12.6 16.1 12.6C16.8 11.9 17.5 10.9 17.7 9.9C19.2 11.6 19.6 14 19.1 16.2C18.4 19.3 15.6 21.5 12 21.5C8.3 21.5 5.4 19.1 4.9 15.9C4.4 12.6 6.3 9.5 8.6 7.4C8.4 8.7 8.8 9.8 9.5 10.5C9.1 7.6 10.3 4.4 12 2.2Z"
-                  fill="#FFFFFF"
-                />
-              </g>
-            </svg>
+              className="h-[18px] w-[18px] shrink-0 sm:h-5 sm:w-5"
+            />
           ) : isPracticed ? (
             <Flame
               data-testid={`calendar-flame-${iso}`}
@@ -259,10 +249,10 @@ export const StreakPanel: React.FC<StreakPanelProps> = ({
 
         <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-border bg-card px-2.5 py-3.5 text-center shadow-[0_4px_0_var(--surface-ledge)] sm:flex-row sm:justify-start sm:gap-3.5 sm:px-5 sm:py-4 sm:text-left">
           <span
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-amber-500/45 bg-amber-500/14 text-amber-600 dark:text-amber-400 sm:h-11 sm:w-11"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-slate-400/60 bg-gradient-to-br from-slate-100 via-slate-200/80 to-slate-300/75 text-slate-600 dark:border-slate-400/45 dark:from-slate-300/20 dark:via-slate-400/14 dark:to-slate-500/20 dark:text-slate-200 sm:h-11 sm:w-11"
             aria-hidden="true"
           >
-            <Trophy className="h-5 w-5" />
+            <Trophy className="h-5 w-5 fill-slate-300/75 text-slate-600 dark:fill-slate-300/35 dark:text-slate-200" />
           </span>
           <div className="mt-1.5 min-w-0 sm:mt-0">
             <div
