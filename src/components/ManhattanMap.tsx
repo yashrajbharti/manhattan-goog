@@ -166,7 +166,7 @@ export const ManhattanMap: React.FC<ManhattanMapProps> = ({
   ];
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-border bg-muted">
+    <div className="relative overflow-hidden rounded-2xl border-2 border-border bg-muted shadow-[0_5px_0_var(--surface-ledge)]">
       <div className="relative">
         <div
           ref={containerRef}
