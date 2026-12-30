@@ -1,100 +1,68 @@
 # Manhattan Goog
 
-A local-first **Google NYC & Remote** interview preparation and job-search workspace — combining a tactile daily interview warmup studio, a 108-question public Google HR & PM Q&A bank, LinkedIn networking tracker, streak calendar with freeze protection, curated Google roles with interactive campus map, tailored resumes/cover letters, and a rolling **3-per-30-day** Google application quota tracker.
+Your daily interview practice studio and job-search companion for **Google NYC & Remote** roles in **HR & People Operations** and **Project / Program Management**.
 
-## Features
+Practice real interview questions out loud every day, build a consistent streak, track LinkedIn outreach, organize your resumes and cover letters, and stay on top of Google's **3 applications per 30 days** rule — all in one private, fast workspace that works on desktop and mobile.
 
-- **Daily Interview Warmup & 108 Q&A Bank**
-  - Balanced **5-Question Warmup** sessions across `Background`, `Behavioral (STAR)`, `HR & People Ops`, `Project & Program Mgmt`, `Situational`, and `Googleyness & Leadership`, prioritizing unpracticed prompts.
-  - Speak or type answers with instant local **Warmup Insights** (word count, estimated speaking pace, STAR structure signals, quantified metrics, filler-word count, and role key terms), plus collapsible **What Google looks for** guides and model answers.
-  - Browse, search, filter by track/category, and mark items completed in the **All 108 Q&A** library.
-  - Optional server-backed Gemini endpoints (`/api/interview/judge`, `/api/interview/transcribe`, `/api/interview/tts`) for AI rubric scoring, audio transcription, and natural question read-aloud when `GEMINI_API_KEY` is configured.
-- **Connections & Networking**
-  - Track outreach statuses (`Not started` → `Requested` → `Connected` → `Chatted`) with editable, copy-ready intro messages and LinkedIn discovery presets for Google NYC HR, People Ops, and Program Management peers/recruiters.
-- **Practice Streak & 3-Day Freeze Calendar**
-  - Tracks daily interview practice and networking streaks across a 7-day strip and full monthly calendar, automatically bridging up to 3-day rest gaps with streak freeze protection.
-- **Google NYC & Remote Roles + Interactive Campus Map**
-  - Curated **HR & People Ops** and **Project Manager** roles across Google NYC campuses (Chelsea `111 8th Ave`, `Pier 57`, `St. John's Terminal`, `85 10th Ave`) and US Remote, plus custom posting paste/import.
-  - Switch between **List**, **Split**, and **Leaflet Map** views and open per-role workspaces with tailored resumes, cover letters, form-fill snippets, common Q&A, and tailored questions to ask interviewers.
-- **Two-Track Resume Studio & Rolling 3-per-30-Day Tracker**
-  - Manage reusable **HR & People Ops** and **Project Manager** base resumes with live preview, inline editing, PDF export (**jsPDF**), cover letter templates, and form-fill profiles.
-  - Full application tracker with inline status/track/date controls, CSV export, and automatic calculation of Google's **3 applications per rolling 30-day window** (including next slot unlock date).
-- **Private Local AI, Bilingual UI & PWA**
-  - Optional in-browser [`HuggingFaceTB/SmolLM2-360M-Instruct`](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) Web Worker via `@huggingface/transformers` for local tailoring.
-  - Full **English (`EN`)** and **Ukrainian (`UA`)** interface, system-aware light/dark themes with per-tab color accents, and installable PWA support via `vite-plugin-pwa`.
+---
 
-## Tech Stack
+## What You Can Do
 
-- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Base UI / shadcn (`@base-ui/react`), Lucide icons
-- **Maps, Dates & Export:** Leaflet, `react-day-picker`, `date-fns`, jsPDF
-- **AI & Voice:** `@google/genai` (optional server routes in `server.ts`), `@huggingface/transformers` (Web Worker), Web Speech API
-- **Server & PWA:** Express + Vite middleware (`server.ts`), `vite-plugin-pwa` (Workbox)
+### 1. Daily Interview Practice
+- **5-Question Warmup Sessions:** Practice a balanced set of 5 questions across *Background*, *Behavioral (STAR)*, *HR & People Ops*, *Project & Program Management*, *Situational*, and *Googleyness & Leadership* — automatically prioritizing questions you haven't practiced yet.
+- **Speak or Type Naturally:** Tap the mic to practice out loud (or type your response), hear questions read aloud, and open **What Google looks for** tips or a **Model answer** whenever you need inspiration.
+- **Instant Warmup Insights:** Get immediate, private feedback as you practice — word count, estimated speaking pace, STAR structure checks (*Situation*, *Action*, *Result*, *Metrics*), role key terms used, filler words, and repeated words.
+- **All 108 Q&A Library:** Search across 108 curated Google HR & PM questions, filter by track or category, expand model answers, mark questions as completed, and jump straight into practicing any question.
+- **Optional AI Interview Coach:** When connected to a Gemini API key, check your spoken or written answer for a structured rubric score, specific strengths, improvement tips, a polished version of your own phrasing, and a realistic follow-up question.
 
-## Getting Started
+### 2. Daily Streaks & Habit Tracking
+- **Visual 7-Day Strip & Monthly Calendar:** Watch your daily goal ring fill up as you practice questions or reach out to connections, and review your active days on a full calendar.
+- **Built-In Streak Freeze:** Life happens — rest gaps of up to 3 days are automatically bridged with streak freeze protection so one busy week doesn't erase your momentum.
 
-### Prerequisites
+### 3. Connections & LinkedIn Outreach
+- **Ready-to-Send Intro Notes:** Keep your Google contacts in one place with editable, one-click copyable outreach messages.
+- **Outreach Status Tracking:** Move each contact from *Not started* → *Requested* → *Connected* → *Chatted* and track your daily networking goal.
+- **Quick LinkedIn Discovery:** Jump directly into targeted LinkedIn searches for Google NYC People Operations, Recruiting, and Program Management peers, or add your own custom contacts.
 
-- **Node.js** 22+ (or Bun)
+### 4. Google NYC & Remote Roles
+- **Curated Roles & Campus Map:** Browse HR & PM roles across Google NYC offices (*Chelsea 111 8th Ave*, *Pier 57*, *St. John's Terminal*, *85 10th Ave*) and *Remote* — in **Cards**, **Split**, or interactive **Map** view.
+- **Add Any Posting in Seconds:** Paste text from Google Careers or LinkedIn to auto-fill a new role right into your workspace.
+- **Per-Role Application Workspace:** Open any role to get a dedicated kit with a tailored resume draft, customizable cover letter, quick-copy form-fill snippets, common screening Q&A, and thoughtful questions to ask your interviewer.
 
-### Run Locally
+### 5. Resumes, Cover Letters & Form-Fill Studio
+- **Two Reusable Base Resumes:** Maintain dedicated **HR & People Ops** and **Project Manager** resumes with live visual preview, inline editing, tailoring presets (*Balanced*, *Impact*, *ATS Keywords*, *Concise*), and one-click PDF export.
+- **Reusable Cover Letter Template & Form-Fill Profile:** Save your standard greeting, opening/closing style, and common application answers once so you never retype the same fields across applications.
 
-1. Clone the repository:
+### 6. Application Tracker & 3-per-30-Day Quota
+- **Stay Within Google's Rolling Limit:** Automatically tracks how many applications you've submitted in the last 30 days (`0 / 3` to `3 / 3`) and shows the exact date your next application slot unlocks.
+- **Easy Inline Editing on Any Screen:** Update statuses (*Saved*, *Applied*, *Screening*, *Interviewing*, *Offered*, *Rejected*, *Withdrawn*), tracks, dates, salaries, and notes inline — in a clean card layout on phones and a full table on tablets and desktops — and export to CSV anytime.
+
+### 7. Built for Everyday Comfort
+- **English & Ukrainian (`EN` / `UA`):** Switch the interface language anytime from the top bar.
+- **Light & Dark Mode + Tab Accents:** Automatically matches your system theme with distinct accent colors for *Interview*, *Roles*, *Resumes*, and *Tracker*.
+- **Private & Local-First:** Your answers, streaks, resumes, contacts, and tracker stay on your own device in your browser — no account or sign-up required.
+- **Installable App (PWA):** Works smoothly on mobile and desktop and can be installed to your home screen for quick daily sessions.
+
+---
+
+## Try It Locally
+
+If you'd like to run Manhattan Goog on your computer:
+
+1. Download or clone the repository:
    ```bash
    git clone https://github.com/yashrajbharti/manhattan-goog.git
    cd manhattan-goog
    ```
-2. Install dependencies:
+2. Install and start the app (requires Node.js 22+):
    ```bash
    npm install
-   ```
-3. *(Optional)* Enable server-side AI coaching, transcription, and TTS by copying `.env.example` to `.env` and adding a Gemini API key:
-   ```bash
-   cp .env.example .env
-   ```
-4. Start the local dev server:
-   ```bash
    npm run dev
    ```
-5. Open [http://localhost:3000](http://localhost:3000) in your browser.
+3. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Available Scripts
-
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Starts the Express + Vite dev server on port `3000` |
-| `npm run build` | Builds the production static bundle into `dist/` |
-| `npm run preview` | Serves the production build locally via Vite preview |
-| `npm run start` | Runs `server.ts` directly with Node |
-| `npm run lint` | Runs TypeScript type-checking (`tsc --noEmit`) |
-| `npx tsx --test src/utils/logic.test.ts` | Runs the unit test suite |
-| `npm run clean` | Removes build output (`dist/`, `server.js`) |
-
-## Project Structure
-
-```text
-├── .github/workflows/deploy-pages.yml   # GitHub Pages static build & deploy workflow
-├── components/ui/                       # Reusable Base UI / shadcn primitives
-├── public/                              # Icons & PWA manifest assets
-├── server.ts                            # Express + Vite server & optional Gemini interview routes
-├── src/
-│   ├── components/                      # Interview Warmup, Connections, Streak, Roles, Resumes, Tracker UI
-│   ├── data/                            # 108 Q&A bank, Google roles, network contacts, base resumes
-│   ├── hooks/                           # PWA install hook
-│   ├── utils/                           # Interview coach, streak math, 30-day quota, tailoring, PDF, i18n
-│   ├── workers/localAiWorker.ts         # In-browser Transformers.js Web Worker
-│   ├── App.tsx                          # Main shell & localStorage persistence
-│   └── types.ts                         # Domain TypeScript types
-└── vite.config.ts                       # Vite + Tailwind v4 + PWA configuration
-```
-
-## Privacy & Data Storage
-
-All practice attempts, streak history, networking notes, resumes, cover letter templates, custom listings, and application tracker rows are stored locally in your browser's `localStorage`. Local personal PDF assets under `public/assets/aistudio/` and `.env` files are excluded from Git via `.gitignore`.
-
-## Deployment
-
-This project builds to a static site (`base: './'` in `vite.config.ts`) for **GitHub Pages** (note that static hosting runs all client-side features — including local Warmup Insights, 108 Q&A bank, Streaks, Connections, Roles, Resumes, Tracker, and in-browser AI — while the optional `/api/interview/*` endpoints require running `server.ts` with `GEMINI_API_KEY`).
+*(Optional: to enable the server-side AI Coach and voice transcription/read-aloud, copy `.env.example` to `.env` and add your `GEMINI_API_KEY`.)*
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+MIT License — see [LICENSE](LICENSE) for details.
