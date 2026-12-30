@@ -216,7 +216,7 @@ export const FeatureTour: React.FC<FeatureTourProps> = ({
       {/* Click-shielding backdrop; when no target rect exists, dim entire screen */}
       <div
         className={`fixed inset-0 transition-opacity duration-150 ${
-          rect ? 'bg-transparent' : 'bg-slate-950/60 backdrop-blur-[1px]'
+          rect ? 'bg-transparent' : 'bg-neutral-950/55 dark:bg-neutral-950/75 backdrop-blur-[1px]'
         }`}
         aria-hidden="true"
       />
@@ -231,7 +231,10 @@ export const FeatureTour: React.FC<FeatureTourProps> = ({
             left: rect.left,
             width: rect.width,
             height: rect.height,
-            boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.58)',
+            boxShadow:
+              theme === 'dark'
+                ? '0 0 0 9999px rgba(18, 18, 18, 0.74)'
+                : '0 0 0 9999px rgba(18, 18, 18, 0.52)',
           }}
           className="pointer-events-none fixed rounded-2xl border-2 border-primary ring-4 ring-primary/30 transition-[top,left,width,height] duration-200 ease-out"
         />
