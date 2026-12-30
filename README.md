@@ -1,68 +1,101 @@
 # Manhattan Goog
 
-Your daily interview practice studio and job-search companion for **Google NYC & Remote** roles in **HR & People Operations** and **Project / Program Management**.
+**Your daily interview practice studio and job-search companion for Google NYC & Remote roles.**
 
-Practice real interview questions out loud every day, build a consistent streak, track LinkedIn outreach, organize your resumes and cover letters, and stay on top of Google's **3 applications per 30 days** rule — all in one private, fast workspace that works on desktop and mobile.
+Prepare for **HR & People Operations** and **Project / Program Management** interviews in 10 minutes a day — practice real questions out loud with lifelike voices, build a streak, organize LinkedIn outreach, tailor your resumes and cover letters, and track Google's **3 applications per 30 days** rule in one calm, private workspace.
 
----
+**[Open Manhattan Goog](https://yashrajbharti.github.io/manhattan-goog/)** · No account required · 100% private on your device · English & Ukrainian (`EN` / `UA`)
 
-## What You Can Do
-
-### 1. Daily Interview Practice
-- **5-Question Warmup Sessions:** Practice a balanced set of 5 questions across *Background*, *Behavioral (STAR)*, *HR & People Ops*, *Project & Program Management*, *Situational*, and *Googleyness & Leadership* — automatically prioritizing questions you haven't practiced yet.
-- **Speak or Type Naturally + 100% In-Browser Neural Read Aloud:** Tap the mic to practice out loud (or type your response), hear questions read aloud with natural neural voices (**Kokoro-82M** running privately inside your browser with selectable US voices, persistent offline audio caching, and smart browser-voice fallback — zero API key required), and open **What Google looks for** tips or a **Model answer** whenever you need inspiration.
-- **Instant Warmup Insights:** Get immediate, private feedback as you practice — word count, estimated speaking pace, STAR structure checks (*Situation*, *Action*, *Result*, *Metrics*), role key terms used, filler words, and repeated words.
-- **All 160 Q&A Library:** Search across 160 curated Google HR & PM questions — including 40+ workplace conflict, disagreement, mediation, difficult feedback, and stakeholder pushback scenarios — filter by track or category, expand model answers, mark questions as completed, and jump straight into practicing any question.
-- **Optional AI Interview Coach:** When connected to a Gemini API key, check your spoken or written answer for a structured rubric score, specific strengths, improvement tips, a polished version of your own phrasing, and a realistic follow-up question.
-
-### 2. Daily Streaks & Habit Tracking
-- **Visual 7-Day Strip & Monthly Calendar:** Watch your daily goal ring fill up as you practice questions or reach out to connections, and review your active days on a full calendar.
-- **Built-In Streak Freeze:** Life happens — rest gaps of up to 3 days are automatically bridged with streak freeze protection so one busy week doesn't erase your momentum.
-
-### 3. Connections & LinkedIn Outreach
-- **Ready-to-Send Intro Notes:** Keep your Google contacts in one place with editable, one-click copyable outreach messages.
-- **Outreach Status Tracking:** Move each contact from *Not started* → *Requested* → *Connected* → *Chatted* and track your daily networking goal.
-- **Quick LinkedIn Discovery:** Jump directly into targeted LinkedIn searches for Google NYC People Operations, Recruiting, and Program Management peers, or add your own custom contacts.
-
-### 4. Google NYC & Remote Roles
-- **Curated Roles & Campus Map:** Browse HR & PM roles across Google NYC offices (*Chelsea 111 8th Ave*, *Pier 57*, *St. John's Terminal*, *85 10th Ave*) and *Remote* — in **Cards**, **Split**, or interactive **Map** view.
-- **Add Any Posting in Seconds:** Paste text from Google Careers or LinkedIn to auto-fill a new role right into your workspace.
-- **Per-Role Application Workspace:** Open any role to get a dedicated kit with a tailored resume draft, customizable cover letter, quick-copy form-fill snippets, common screening Q&A, and thoughtful questions to ask your interviewer.
-
-### 5. Resumes, Cover Letters & Form-Fill Studio
-- **Two Reusable Base Resumes:** Maintain dedicated **HR & People Ops** and **Project Manager** resumes with live visual preview, inline editing, tailoring presets (*Balanced*, *Impact*, *ATS Keywords*, *Concise*), and one-click PDF export.
-- **Reusable Cover Letter Template & Form-Fill Profile:** Save your standard greeting, opening/closing style, and common application answers once so you never retype the same fields across applications.
-
-### 6. Application Tracker & 3-per-30-Day Quota
-- **Stay Within Google's Rolling Limit:** Automatically tracks how many applications you've submitted in the last 30 days (`0 / 3` to `3 / 3`) and shows the exact date your next application slot unlocks.
-- **Easy Inline Editing on Any Screen:** Update statuses (*Saved*, *Applied*, *Screening*, *Interviewing*, *Offered*, *Rejected*, *Withdrawn*), tracks, dates, salaries, and notes inline — in a clean card layout on phones and a full table on tablets and desktops — and export to CSV anytime.
-
-### 7. Built for Everyday Comfort
-- **English & Ukrainian (`EN` / `UA`):** Switch the interface language anytime from the top bar.
-- **Light & Dark Mode + Tab Accents:** Automatically matches your system theme with distinct accent colors for *Interview*, *Roles*, *Resumes*, and *Tracker*.
-- **Private & Local-First:** Your answers, streaks, resumes, contacts, and tracker stay on your own device in your browser — no account or sign-up required.
-- **Installable App (PWA):** Works smoothly on mobile and desktop and can be installed to your home screen for quick daily sessions.
+![Manhattan Goog — Daily Interview Practice](docs/screenshots/interview-warmup.png)
 
 ---
 
-## Try It Locally
+## Why People Use Manhattan Goog
 
-If you'd like to run Manhattan Goog on your computer:
+- **No sign-up or login:** Open it and start practicing immediately. Everything you type, save, or track stays privately on your own device.
+- **Speak out loud, not just in your head:** Hear questions read aloud in natural voices right inside your browser, practice your answer with the mic or keyboard, and get instant feedback on pacing, structure, and filler words.
+- **Built for daily momentum:** Small daily goals (5 questions + a few outreach notes), a 7-day flame strip, and a built-in **3-day streak freeze** keep you consistent without guilt.
+- **One home for your whole Google search:** Interview prep, networking notes, Google NYC & Remote roles, resumes, cover letters, and Google's rolling 30-day application limit all live side by side.
 
-1. Download or clone the repository:
+---
+
+## Inside the App
+
+### 1. Daily Interview Practice & Natural Read Aloud
+Start a balanced **5-Question Warmup** across *Background*, *Behavioral (STAR)*, *HR & People Ops*, *Project & Program Management*, *Situational*, and *Googleyness & Leadership*.
+- **Hear questions read naturally:** Click **Read aloud** and pick from 6 lifelike US voices (*Heart*, *Bella*, *Michael*, *Adam*, *Puck*, *Fenrir*). Audio runs right inside your browser and saves locally so replays are instant — even offline.
+- **Instant Warmup Insights:** As you speak or type, see your word count, estimated speaking time, STAR structure (*Situation*, *Action*, *Result*, *Metrics*), role key terms used, filler words, and repeated words.
+- **Guided prep when you get stuck:** Open **What Google looks for** for talking points or expand a full **Model answer** anytime.
+- **Streak & Freeze Calendar:** Track your daily practice and networking streak on a 7-day strip and full monthly calendar — rest gaps of up to 3 days are automatically protected with a blue streak freeze.
+
+---
+
+### 2. All 160 Q&A Library (Including Workplace Conflict & Tough Conversations)
+Browse, search, and filter **160 curated Google HR & PM interview questions**, including **40+ workplace conflict scenarios** — handling heated disagreements, pushing back on a manager, mediating between colleagues, giving uncomfortable peer feedback, navigating difficult stakeholders, and leading through ambiguity.
+
+- Filter by track (*HR & People Ops* or *Project Manager*) or category.
+- Expand **Why Google asks this**, a grounded **Model answer**, and **Key terms** for any question.
+- Mark questions as **Completed**, hide completed items when you want fresh drills, or jump straight into practicing any single question out loud.
+
+![Manhattan Goog — 160 Q&A Library with workplace conflict model answers](docs/screenshots/qa-library.png)
+
+---
+
+### 3. Google NYC & Remote Roles + Interactive Campus Map
+Explore curated **HR & People Ops** and **Project Manager** roles across Google NYC offices (*Chelsea 111 8th Ave*, *Pier 57*, *St. John's Terminal*, *85 10th Ave*) and *US Remote*.
+
+- Switch seamlessly between **Cards**, **Split** (roles alongside the interactive NYC campus map), and full **Map** view.
+- Paste any active **Google Careers** or **LinkedIn** posting via **Add Google role** to auto-fill it straight into your feed.
+- Open any role to get a dedicated **Application Kit**: tailored resume draft, customizable cover letter, quick-copy form-fill answers, common screening Q&A, and thoughtful questions to ask your interviewer.
+
+![Manhattan Goog — Google NYC & Remote Roles in Split View with Campus Map](docs/screenshots/roles-split.png)
+
+---
+
+### 4. Application Tracker & Rolling 3-per-30-Day Limit
+Google limits candidates to **3 submitted applications within any rolling 30-day window**. Manhattan Goog tracks this automatically so you never waste a slot.
+
+- See how many slots you have used (`0 / 3` to `3 / 3`), how many remain, and the exact calendar date your next slot unlocks.
+- Update statuses (*Saved*, *Applied*, *Screening*, *Interviewing*, *Offered*, *Rejected*, *Withdrawn*), tracks, dates, salaries, and notes right inline.
+- Export your tracker to a spreadsheet (`CSV`) anytime with one click.
+
+![Manhattan Goog — Application Tracker and 3-per-30-day Google quota bar](docs/screenshots/tracker.png)
+
+---
+
+### 5. Connections, Resumes & Mobile-Ready Design
+- **Connections:** Keep track of Google peers and recruiters from *Not started* → *Requested* → *Connected* → *Chatted*, personalize short copy-ready LinkedIn intro notes, and jump into curated LinkedIn searches.
+- **Resumes, Cover Letters & Form-Fill Studio:** Maintain reusable **HR & People Ops** and **Project Manager** base resumes with live preview, inline editing, tailoring styles (*Balanced*, *Impact*, *ATS Keywords*, *Concise*), reusable cover letter templates, saved form-fill answers, and one-click PDF export.
+- **Made for phone and desktop:** Switch between **Light** and **Dark** mode, toggle **English (`EN`)** or **Ukrainian (`UA`)**, and install it to your home screen for quick daily practice on the go.
+
+<p align="center">
+  <img src="docs/screenshots/mobile-warmup.png" alt="Manhattan Goog mobile view" width="320" />
+</p>
+
+---
+
+## Privacy
+
+Your spoken answers, practice history, streaks, resumes, cover letters, contacts, and tracked applications are saved locally in your own browser. Nothing is uploaded to an external account, and you can export or reset your data anytime.
+
+---
+
+<details>
+<summary>Want to run Manhattan Goog on your own computer?</summary>
+
+1. Download or clone this repository and install dependencies (requires Node.js 22+):
    ```bash
    git clone https://github.com/yashrajbharti/manhattan-goog.git
    cd manhattan-goog
-   ```
-2. Install and start the app (requires Node.js 22+):
-   ```bash
    npm install
    npm run dev
    ```
-3. Open [http://localhost:3000](http://localhost:3000) in your browser.
+2. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-*(Optional: to enable the server-side AI Coach and audio transcription, copy `.env.example` to `.env` and add your `GEMINI_API_KEY`. Read Aloud runs 100% in your browser with no API key required.)*
+*(Read Aloud, local Warmup Insights, Streaks, Roles, Resumes, and Tracker all run 100% in your browser with no API key. If you also want optional server-side AI rubric scoring for "Check with AI", copy `.env.example` to `.env` and add a `GEMINI_API_KEY`.)*
+
+</details>
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License — see [LICENSE](LICENSE).
