@@ -44,6 +44,11 @@ import {
   resolveStoredKokoroVoice,
   splitTextForSpeech,
 } from './kokoroTts';
+import {
+  FEATURE_TOUR_STORAGE_KEY,
+  getFeatureTourSteps,
+  shouldAutoStartFeatureTour,
+} from './tour';
 import type { ApplicationRow, InterviewCategory } from '../types';
 
 describe('Google Prep · Base Resumes (Strictly 2 Tracks)', () => {
@@ -435,5 +440,29 @@ describe('Google Prep · Natural Speech Voice Selection', () => {
     assert.equal(isIosDevice({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)' }), true);
     assert.equal(isIosDevice({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 5 }), true);
     assert.equal(isIosDevice({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 0 }), false);
+  });
+});
+
+describe('Google Prep · First-Time Feature Discovery Tour', () => {
+  it('auto-starts only when not yet completed and covers all 7 required highlights in EN & UA', () => {
+    assert.equal(FEATURE_TOUR_STORAGE_KEY, 'gdesk_feature_tour_v1');
+    assert.equal(shouldAutoStartFeatureTour(null), true);
+    assert.equal(shouldAutoStartFeatureTour(undefined), true);
+    assert.equal(shouldAutoStartFeatureTour(''), true);
+    assert.equal(shouldAutoStartFeatureTour('completed'), false);
+
+    const enSteps = getFeatureTourSteps('en');
+    const ukSteps = getFeatureTourSteps('uk');
+    assert.deepEqual(
+      enSteps.map((s) => s.id),
+      ['language', 'theme', 'warmup', 'connections', 'streak', 'bank', 'tabs']
+    );
+    assert.deepEqual(
+      ukSteps.map((s) => s.id),
+      ['language', 'theme', 'warmup', 'connections', 'streak', 'bank', 'tabs']
+    );
+    assert.ok(enSteps.every((s) => s.title.length > 3 && s.description.length > 15));
+    assert.ok(ukSteps.every((s) => s.title.length > 3 && s.description.length > 15));
+    assert.ok(enSteps.find((s) => s.id === 'bank')!.title.includes(String(INTERVIEW_QUESTIONS.length)));
   });
 });

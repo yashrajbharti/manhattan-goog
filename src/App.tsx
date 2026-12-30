@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   CheckCircle2,
+  Compass,
   FileText,
   Flame,
   Languages,
@@ -60,8 +61,13 @@ import {
   STREAK_HISTORY_STORAGE_KEY,
   type StreakHistoryMap,
 } from './utils/streak';
+import {
+  loadFeatureTourCompleted,
+  markFeatureTourCompleted,
+} from './utils/tour';
 import { AppSelect } from './components/AppSelect';
 import { DailyGrindMode } from './components/DailyGrindMode';
+import { FeatureTour } from './components/FeatureTour';
 import { IconTooltip } from './components/IconTooltip';
 import { JobsTab } from './components/JobsTab';
 import { JobDetailView } from './components/JobDetailView';
@@ -186,6 +192,7 @@ export function App() {
   const [focusContactId, setFocusContactId] = useState<string | undefined>(undefined);
   const [showAddJobModal, setShowAddJobModal] = useState(false);
   const [showAddAppModal, setShowAddAppModal] = useState(false);
+  const [showFeatureTour, setShowFeatureTour] = useState(false);
   const [practiceResetSignal, setPracticeResetSignal] = useState(0);
   const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
   const [undoBanner, setUndoBanner] = useState<{ message: string; onUndo: () => void } | null>(
@@ -373,6 +380,27 @@ export function App() {
     const timer = window.setTimeout(() => setProgressToast(null), 4500);
     return () => window.clearTimeout(timer);
   }, [progressToast]);
+
+  // First-time feature discovery tour (persists completion in localStorage)
+  useEffect(() => {
+    if (loadFeatureTourCompleted()) return;
+    const timer = window.setTimeout(() => setShowFeatureTour(true), 350);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleFinishFeatureTour = useCallback(() => {
+    markFeatureTourCompleted();
+    setShowFeatureTour(false);
+  }, []);
+
+  const handleStartFeatureTour = useCallback(() => {
+    setActiveTab('practice');
+    setSelectedJobId(null);
+    setFocusContactId(undefined);
+    setPracticeResetSignal((n) => n + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.setTimeout(() => setShowFeatureTour(true), 90);
+  }, []);
 
   const handleRecordPractice = useCallback(
     (attempt: InterviewPracticeAttempt) => {
@@ -738,14 +766,17 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const toggleTheme = () => {
-    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+  const selectTheme = (next: ThemeMode) => {
     setThemeOverride(next);
     try {
       window.localStorage.setItem(STORAGE_KEYS.theme, next);
     } catch {
       // ignore storage errors
     }
+  };
+
+  const toggleTheme = () => {
+    selectTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
   const handleLanguageChange = (nextLang: AppLanguage) => {
@@ -766,7 +797,7 @@ export function App() {
       <div className="min-h-screen bg-background text-foreground transition-colors duration-150">
         {/* Clean top bar: Brand mark + Language + Theme + Primary action */}
         <header className="sticky top-0 z-30 border-b-2 border-border bg-card/95 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-4 sm:px-6">
+          <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-1.5 px-2.5 sm:h-[68px] sm:gap-4 sm:px-6">
             <button
               type="button"
               data-testid="brand-logo-btn"
@@ -778,37 +809,55 @@ export function App() {
               className="inline-flex min-w-0 items-center gap-1.5 text-left whitespace-nowrap sm:shrink-0 sm:gap-2.5"
             >
               <ManhattanGoogIcon />
-              <span className="truncate font-display text-[15px] font-bold tracking-tight text-foreground sm:text-[18px]">
+              <span className="truncate font-display text-[14px] font-bold tracking-tight text-foreground sm:text-[18px]">
                 <span className="hidden min-[340px]:inline sm:hidden">{t.brandShort}</span>
                 <span className="hidden sm:inline">{t.brandName}</span>
               </span>
             </button>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-              <AppSelect<AppLanguage>
-                value={lang}
-                onValueChange={handleLanguageChange}
-                ariaLabel={t.actions.switchLanguage}
-                size="default"
-                align="end"
-                leadingIcon={<Languages className="h-4 w-4 text-primary" aria-hidden="true" />}
-                triggerLabel={
-                  <>
-                    <span className="sm:hidden">{lang === 'uk' ? 'UA' : 'EN'}</span>
-                    <span className="hidden sm:inline">
-                      {lang === 'uk' ? 'UA · Українська' : 'EN · English'}
-                    </span>
-                  </>
-                }
-                triggerClassName="h-10 gap-1.5 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold sm:px-3"
-                contentClassName="min-w-[150px]"
-                options={[
-                  { value: 'en', label: 'EN · English' },
-                  { value: 'uk', label: 'UA · Українська' },
-                ]}
-              />
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
+              <div data-testid="tour-language" className="shrink-0">
+                <AppSelect<AppLanguage>
+                  value={lang}
+                  onValueChange={handleLanguageChange}
+                  ariaLabel={t.actions.switchLanguage}
+                  size="default"
+                  align="end"
+                  leadingIcon={<Languages className="h-4 w-4 text-primary" aria-hidden="true" />}
+                  triggerLabel={
+                    <>
+                      <span className="sm:hidden">{lang === 'uk' ? 'UA' : 'EN'}</span>
+                      <span className="hidden sm:inline">
+                        {lang === 'uk' ? 'UA · Українська' : 'EN · English'}
+                      </span>
+                    </>
+                  }
+                  triggerClassName="h-9 gap-1 rounded-xl border-2 border-border bg-card px-2 text-xs font-bold sm:h-10 sm:gap-1.5 sm:px-3"
+                  contentClassName="min-w-[150px]"
+                  options={[
+                    { value: 'en', label: 'EN · English' },
+                    { value: 'uk', label: 'UA · Українська' },
+                  ]}
+                />
+              </div>
 
               <PWAInstallButton t={t} />
+
+              <IconTooltip
+                label={lang === 'uk' ? 'Огляд функцій' : 'Quick tour'}
+                side="bottom"
+              >
+                <Button
+                  variant="outline"
+                  size="icon"
+                  data-testid="open-feature-tour-btn"
+                  onClick={handleStartFeatureTour}
+                  aria-label={lang === 'uk' ? 'Огляд функцій' : 'Start feature tour'}
+                  className="h-9 w-9 shrink-0 sm:h-10 sm:w-10"
+                >
+                  <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
+                </Button>
+              </IconTooltip>
 
               <IconTooltip
                 label={theme === 'dark' ? t.actions.switchToLight : t.actions.switchToDark}
@@ -817,9 +866,10 @@ export function App() {
                 <Button
                   variant="outline"
                   size="icon"
+                  data-testid="tour-theme"
                   onClick={toggleTheme}
                   aria-label={theme === 'dark' ? t.actions.switchToLight : t.actions.switchToDark}
-                  className="h-10 w-10 shrink-0"
+                  className="h-9 w-9 shrink-0 sm:h-10 sm:w-10"
                 >
                   {theme === 'dark' ? (
                     <Sun className="h-4 w-4 text-white" aria-hidden="true" />
@@ -839,7 +889,7 @@ export function App() {
                   aria-label={
                     activeTab === 'tracker' ? t.actions.addApplication : t.actions.addListing
                   }
-                  className="h-10 w-10 px-0 text-xs font-bold uppercase tracking-[0.03em] whitespace-nowrap shrink-0 sm:w-auto sm:px-4"
+                  className="h-9 w-9 px-0 text-xs font-bold uppercase tracking-[0.03em] whitespace-nowrap shrink-0 sm:h-10 sm:w-auto sm:px-4"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   <span className="hidden sm:inline">
@@ -967,6 +1017,15 @@ export function App() {
         />
 
         <OfflineIndicator t={t} />
+
+        <FeatureTour
+          open={showFeatureTour}
+          lang={lang}
+          theme={theme}
+          onLanguageChange={handleLanguageChange}
+          onSelectTheme={selectTheme}
+          onFinish={handleFinishFeatureTour}
+        />
 
         {/* Daily progress & streak popup notification for Interview Warmup (0/5) & Connections (0/3) */}
         {progressToast && (

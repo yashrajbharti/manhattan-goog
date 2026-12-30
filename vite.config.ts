@@ -13,14 +13,14 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'og-image.png'],
         manifest: {
           id: './',
-          name: 'Manhattan Project',
-          short_name: 'Manhattan',
+          name: 'Manhattan Goog',
+          short_name: 'Manhattan Goog',
           description:
-            'Manhattan NYC job search workspace across HR, pharmacy, and management with tailored resumes, cover letters, and tracker.',
-          theme_color: '#7C3AED',
+            'Daily interview practice studio and Google NYC & Remote HR/PM job-search workspace with 160 Q&A, neural Read Aloud, streaks, connections, resumes, and a 3-per-30-day tracker.',
+          theme_color: '#E11D48',
           background_color: '#0e1012',
           display: 'standalone',
           start_url: './',
