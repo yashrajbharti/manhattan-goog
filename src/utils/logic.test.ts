@@ -1,0 +1,392 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULT_COVER_LETTER_TEMPLATE, DEFAULT_RESUMES } from '../data/defaultResumes';
+import { INITIAL_APPLICATIONS, INITIAL_JOBS } from '../data/initialJobs';
+import { INTERVIEW_QUESTIONS } from '../data/interviewQuestions';
+import { FEATURED_GOOGLE_CONTACTS, LINKEDIN_DISCOVERY_PRESETS } from '../data/googleNetwork';
+import {
+  analyzeSpokenAnswerLocally,
+  filterInterviewQuestions,
+  pickWarmupSession,
+  toggleCompletedQuestionId,
+} from './interviewCoach';
+import {
+  computeRolling30DayGoogleQuota,
+  normalizeDailyGrindRecord,
+} from './dailyGrind';
+import {
+  buildGoogleCareerBoardLinks,
+  computeApplicationCounts,
+  filterJobs,
+  isRemoteJob,
+} from './filters';
+import {
+  findPlaceholders,
+  generateCommonQA,
+  generateCoverLetter,
+  generateQuestionsToAsk,
+  tailorResumeForJob,
+} from './tailor';
+import { parseLinkedInJobPaste } from './jobParser';
+import {
+  classifySelectedStreakDay,
+  computeStreakStats,
+  normalizeStreakHistory,
+  recordStreakActivity,
+} from './streak';
+import { selectBestNaturalVoice } from './speechVoice';
+import type { ApplicationRow, InterviewCategory } from '../types';
+
+describe('Google Prep · Base Resumes (Strictly 2 Tracks)', () => {
+  it('contains strictly 2 base resumes: hr and pm', () => {
+    const keys = Object.keys(DEFAULT_RESUMES).sort();
+    assert.deepEqual(keys, ['hr', 'pm']);
+  });
+
+  it('has zero placeholders and preserves authentic candidate info', () => {
+    for (const track of ['hr', 'pm'] as const) {
+      const resume = DEFAULT_RESUMES[track];
+      assert.equal(resume.fullName, 'Anastasiia Khalkovska');
+      assert.deepEqual(findPlaceholders(resume), []);
+      assert.ok(resume.experience.length >= 2);
+      assert.ok(resume.skills.length >= 2);
+      const totalSkills = resume.skills.reduce((sum, g) => sum + g.items.length, 0);
+      assert.ok(totalSkills >= 6);
+    }
+  });
+});
+
+describe('Google Prep · 100+ Interview Warmup Question Bank', () => {
+  it('provides at least 100 unique public Google HR & PM questions with model answers', () => {
+    assert.ok(
+      INTERVIEW_QUESTIONS.length >= 100,
+      `Expected >= 100 questions, got ${INTERVIEW_QUESTIONS.length}`
+    );
+
+    const ids = new Set<string>();
+    const categories = new Set<InterviewCategory>();
+    const tracks = new Set<string>();
+
+    for (const q of INTERVIEW_QUESTIONS) {
+      assert.ok(!ids.has(q.id), `Duplicate question ID: ${q.id}`);
+      ids.add(q.id);
+      categories.add(q.category);
+      tracks.add(q.track);
+      assert.ok(q.question.trim().length >= 15, `Short question: ${q.id}`);
+      assert.ok(q.sampleAnswer.trim().length >= 80, `Short sampleAnswer: ${q.id}`);
+      assert.ok(q.keyTerms.length >= 3, `Too few keyTerms: ${q.id}`);
+      assert.ok(q.talkingPoints.length >= 2, `Too few talkingPoints: ${q.id}`);
+    }
+
+    assert.equal(categories.size, 6, 'Should cover all 6 interview categories');
+    assert.ok(tracks.has('hr'));
+    assert.ok(tracks.has('pm'));
+    assert.ok(tracks.has('both'));
+  });
+
+  it('analyzes spoken answers locally for terms, fillers, STAR & metrics', () => {
+    const sampleQ = INTERVIEW_QUESTIONS.find((q) => q.track === 'hr')!;
+    const transcript = `Um, when I led ${sampleQ.keyTerms[0]} and ${sampleQ.keyTerms[1]} at my previous company, I basically built a tracker that reduced turnaround time by 35% across 40 staff members. As a result, managers had clear KPIs and zero missed compliance dates.`;
+    const insights = analyzeSpokenAnswerLocally(transcript, sampleQ.keyTerms);
+
+    assert.ok(insights.wordCount >= 30);
+    assert.ok(insights.fillerCounts.some((f) => f.word === 'um'));
+    assert.ok(insights.fillerCounts.some((f) => f.word === 'basically'));
+    assert.equal(insights.hasQuantifiedMetric, true);
+    assert.equal(insights.hasStarSignals.situation, true);
+    assert.equal(insights.hasStarSignals.action, true);
+    assert.equal(insights.hasStarSignals.result, true);
+    assert.ok(insights.matchedTerms.length >= 2);
+  });
+
+  it('picks a balanced 5-question warmup session prioritizing unpracticed questions', () => {
+    const practiced = ['bg-01', 'hr-01', 'pm-01', 'bh-01', 'gl-01'];
+    const session = pickWarmupSession(INTERVIEW_QUESTIONS, 'all', 5, practiced);
+    assert.equal(session.length, 5);
+    const uniqueIds = new Set(session.map((q) => q.id));
+    assert.equal(uniqueIds.size, 5);
+    assert.ok(
+      session.every((q) => !practiced.includes(q.id)),
+      'Should prefer unpracticed questions when enough remain'
+    );
+  });
+
+  it('toggles explicit completed status and optionally hides completed questions in the 108 Q&A bank', () => {
+    const firstId = INTERVIEW_QUESTIONS[0].id;
+    const marked = toggleCompletedQuestionId([], firstId);
+    assert.deepEqual(marked, [firstId]);
+
+    // By default completed questions stay visible so users can redo them anytime
+    const visibleAll = filterInterviewQuestions(INTERVIEW_QUESTIONS, {
+      track: 'all',
+      category: 'all',
+      query: '',
+      completedIds: marked,
+      hideCompleted: false,
+    });
+    assert.equal(visibleAll.length, INTERVIEW_QUESTIONS.length);
+
+    // When Hide completed is toggled on, completed questions are excluded
+    const hiddenCompleted = filterInterviewQuestions(INTERVIEW_QUESTIONS, {
+      track: 'all',
+      category: 'all',
+      query: '',
+      completedIds: marked,
+      hideCompleted: true,
+    });
+    assert.equal(hiddenCompleted.length, INTERVIEW_QUESTIONS.length - 1);
+    assert.ok(!hiddenCompleted.some((q) => q.id === firstId));
+
+    // Toggling again unmarks completion cleanly
+    assert.deepEqual(toggleCompletedQuestionId(marked, firstId), []);
+  });
+});
+
+describe('Google Prep · Friends & LinkedIn Networking', () => {
+  it('includes all 5 named Google friends with public LinkedIn search URLs', () => {
+    const names = FEATURED_GOOGLE_CONTACTS.map((c) => c.name);
+    for (const expected of [
+      'Lukasz Foretek',
+      'Patricia Bautista Cruz',
+      'Kass Dhillon',
+      'Gabor Mayer',
+      'Dirk Ginader',
+    ]) {
+      assert.ok(names.includes(expected), `Missing featured Google friend: ${expected}`);
+    }
+    for (const c of FEATURED_GOOGLE_CONTACTS) {
+      assert.ok(c.linkedinSearchUrl.startsWith('https://www.linkedin.com/search/results/people/'));
+      assert.ok(c.defaultMessage.length > 30 && c.defaultMessage.length <= 300);
+    }
+    assert.ok(LINKEDIN_DISCOVERY_PRESETS.length >= 4);
+  });
+});
+
+describe('Google Prep · Rolling 30-Day 3-Application Quota', () => {
+  const makeRow = (
+    id: string,
+    status: ApplicationRow['status'],
+    dateApplied: string
+  ): ApplicationRow => ({
+    id,
+    company: 'Google',
+    role: 'Program Manager',
+    track: 'pm',
+    status,
+    dateApplied,
+    resumeUsed: 'Project Manager',
+    source: 'Google Careers',
+    salary: '$140,000–$190,000',
+    neighborhood: 'Google NYC · Chelsea (111 8th Ave)',
+    url: 'https://www.google.com/about/careers/applications/',
+    contact: '',
+    notes: '',
+  });
+
+  it('ignores Saved rows and counts only submitted apps within 30 days', () => {
+    const rows: ApplicationRow[] = [
+      makeRow('1', 'Saved', '2026-05-10'),
+      makeRow('2', 'Applied', '2026-05-01'),
+      makeRow('3', 'Screening', '2026-04-01'), // 40 days old -> outside 30-day window
+    ];
+    const quota = computeRolling30DayGoogleQuota(rows, '2026-05-11');
+    assert.equal(quota.used, 1);
+    assert.equal(quota.remaining, 2);
+    assert.equal(quota.isAtLimit, false);
+    assert.equal(quota.nextSlotUnlockDate, null);
+  });
+
+  it('detects 3/3 limit and calculates exact next slot unlock date', () => {
+    const rows: ApplicationRow[] = [
+      makeRow('1', 'Applied', '2026-04-20'),
+      makeRow('2', 'Interviewing', '2026-05-01'),
+      makeRow('3', 'Applied', '2026-05-08'),
+    ];
+    const quota = computeRolling30DayGoogleQuota(rows, '2026-05-10');
+    assert.equal(quota.used, 3);
+    assert.equal(quota.remaining, 0);
+    assert.equal(quota.isAtLimit, true);
+    // 2026-04-20 + 30 days = 2026-05-20
+    assert.equal(quota.nextSlotUnlockDate, '2026-05-20');
+  });
+
+  it('normalizes Daily Grind record across date rollovers', () => {
+    const stale = normalizeDailyGrindRecord(
+      {
+        date: '2026-01-01',
+        questionsGoal: 6,
+        connectionsGoal: 3,
+        practicedQuestionIdsToday: ['bg-01'],
+        reachedOutContactIdsToday: ['g-lukasz'],
+      },
+      '2026-05-10'
+    );
+    assert.equal(stale.date, '2026-05-10');
+    assert.equal(stale.questionsGoal, 6);
+    assert.equal(stale.connectionsGoal, 3);
+    assert.deepEqual(stale.practicedQuestionIdsToday, []);
+    assert.deepEqual(stale.reachedOutContactIdsToday, []);
+  });
+});
+
+describe('Google Prep · Roles Filtering, Tailoring & Common Q&A', () => {
+  it('contains only Google HR & PM roles across NYC and Remote', () => {
+    assert.ok(INITIAL_JOBS.length >= 10);
+    assert.ok(INITIAL_JOBS.every((j) => j.company === 'Google'));
+    assert.ok(INITIAL_JOBS.every((j) => j.track === 'hr' || j.track === 'pm'));
+    assert.ok(INITIAL_JOBS.some((j) => isRemoteJob(j)));
+    assert.ok(INITIAL_JOBS.some((j) => !isRemoteJob(j)));
+  });
+
+  it('filters by track and NYC vs Remote location scope', () => {
+    const nycHr = filterJobs(INITIAL_JOBS, {
+      track: 'hr',
+      locationScope: 'nyc',
+      query: '',
+      source: 'all',
+      hiddenIds: [],
+      showHidden: false,
+    });
+    assert.ok(nycHr.length >= 1);
+    assert.ok(nycHr.every((j) => j.track === 'hr' && !isRemoteJob(j)));
+
+    const remoteAll = filterJobs(INITIAL_JOBS, {
+      track: 'all',
+      locationScope: 'remote',
+      query: '',
+      source: 'all',
+      hiddenIds: [],
+      showHidden: false,
+    });
+    assert.ok(remoteAll.length >= 1);
+    assert.ok(remoteAll.every((j) => isRemoteJob(j)));
+  });
+
+  it('tailors resumes, cover letters, and Common Q&A cleanly for Google roles', () => {
+    const job = INITIAL_JOBS[0];
+    const base = DEFAULT_RESUMES[job.track];
+    const tailored = tailorResumeForJob(base, job, 'keywords');
+    assert.equal(tailored.fullName, 'Anastasiia Khalkovska');
+
+    const letter = generateCoverLetter(base, job, DEFAULT_COVER_LETTER_TEMPLATE, {
+      tone: 'direct',
+    });
+    assert.ok(letter.includes('Google'));
+    assert.ok(letter.includes(job.title));
+
+    const qa = generateCommonQA(base, job);
+    assert.ok(qa.length >= 5);
+    assert.ok(qa.every((item) => item.question.length > 5 && item.answer.length > 10));
+
+    const hrJob = INITIAL_JOBS.find((j) => j.track === 'hr')!;
+    const pmJob = INITIAL_JOBS.find((j) => j.track === 'pm')!;
+    const hrAsk = generateQuestionsToAsk(hrJob);
+    const pmAsk = generateQuestionsToAsk(pmJob);
+    assert.ok(hrAsk.length >= 8);
+    assert.ok(hrAsk.some((q) => q.question.includes('first 90 days')));
+    assert.ok(hrAsk.some((q) => q.question.includes('measured against')));
+    assert.ok(hrAsk.some((q) => q.question.includes('main challenges')));
+    assert.ok(hrAsk.some((q) => q.question.includes('exceed your expectations')));
+    assert.notEqual(
+      hrAsk.find((q) => q.tag === 'Partners')?.question,
+      pmAsk.find((q) => q.tag === 'Partners')?.question
+    );
+  });
+
+  it('builds Google Careers links and parses pasted Google postings', () => {
+    const links = buildGoogleCareerBoardLinks('hr');
+    assert.ok(links.length >= 2);
+    assert.ok(links.some((l) => l.url.includes('google.com/about/careers')));
+
+    const parsed = parseLinkedInJobPaste(
+      'People Partner, Cloud\nGoogle\nNew York, NY (Hybrid)\n$135,000 - $195,000\nAbout the job\nPartner with leaders on organizational design, talent planning, and performance management.'
+    );
+    assert.equal(parsed.company, 'Google');
+    assert.equal(parsed.track, 'hr');
+    assert.equal(parsed.workMode, 'Hybrid');
+  });
+
+  it('counts initial applications accurately', () => {
+    const counts = computeApplicationCounts(INITIAL_APPLICATIONS);
+    assert.equal(counts.total, INITIAL_APPLICATIONS.length);
+  });
+});
+
+describe('Google Prep · Daily Practice Streak, Freeze Gaps & 7-Day Strip', () => {
+  it('bridges up to 3-day gaps with blue streak freeze and breaks on 4+ day gaps', () => {
+    let history = normalizeStreakHistory({});
+    history = recordStreakActivity(history, '2026-05-01', { questionId: 'bg-01' });
+    // 4-day gap (May 2, 3, 4, 5) -> breaks streak, NOT frozen
+    history = recordStreakActivity(history, '2026-05-06', { questionId: 'bg-02' });
+    // 2-day gap (May 7, 8) -> bridged with blue freeze!
+    history = recordStreakActivity(history, '2026-05-09', { contactId: 'g-lukasz' });
+
+    // On May 10 before practicing today, May 6 + May 9 are bridged (currentStreak = 2, frozen = May 7, 8)
+    const beforeToday = computeStreakStats(history, '2026-05-10');
+    assert.equal(beforeToday.currentStreak, 2);
+    assert.equal(beforeToday.longestStreak, 2);
+    assert.equal(beforeToday.totalActiveDays, 3);
+    assert.equal(beforeToday.practicedToday, false);
+    assert.deepEqual(beforeToday.frozenDateIsos, ['2026-05-07', '2026-05-08']);
+    assert.equal(beforeToday.last7Days.length, 7);
+    assert.equal(beforeToday.last7Days[6].dateIso, '2026-05-10');
+    assert.equal(beforeToday.last7Days[6].status, 'empty');
+    assert.equal(beforeToday.last7Days[5].status, 'active'); // May 9
+    assert.equal(beforeToday.last7Days[4].status, 'frozen'); // May 8
+    assert.equal(beforeToday.last7Days[3].status, 'frozen'); // May 7
+
+    // Practicing on May 10 bumps current streak to 3 and lights up today
+    const afterToday = computeStreakStats(
+      recordStreakActivity(history, '2026-05-10', { questionId: 'gl-01' }),
+      '2026-05-10'
+    );
+    assert.equal(afterToday.currentStreak, 3);
+    assert.equal(afterToday.practicedToday, true);
+    assert.equal(afterToday.last7Days[6].status, 'active');
+
+    // A 3-day gap (May 10 -> May 14; missed 11, 12, 13) is also protected by blue freeze
+    const withThreeDayFreeze = computeStreakStats(
+      recordStreakActivity(
+        recordStreakActivity(history, '2026-05-10', { questionId: 'gl-01' }),
+        '2026-05-14',
+        { questionId: 'hr-02' }
+      ),
+      '2026-05-14'
+    );
+    assert.equal(withThreeDayFreeze.currentStreak, 4);
+    assert.ok(withThreeDayFreeze.frozenDateIsos.includes('2026-05-11'));
+    assert.ok(withThreeDayFreeze.frozenDateIsos.includes('2026-05-12'));
+    assert.ok(withThreeDayFreeze.frozenDateIsos.includes('2026-05-13'));
+  });
+
+  it('classifies future dates separately from past rest days', () => {
+    assert.equal(classifySelectedStreakDay('2026-05-15', '2026-05-14', false, false), 'future');
+    assert.equal(classifySelectedStreakDay('2026-05-14', '2026-05-14', false, false), 'today');
+    assert.equal(classifySelectedStreakDay('2026-05-13', '2026-05-14', false, false), 'past');
+    assert.equal(classifySelectedStreakDay('2026-05-13', '2026-05-14', false, true), 'frozen');
+    assert.equal(classifySelectedStreakDay('2026-05-14', '2026-05-14', true, false), 'active');
+  });
+});
+
+describe('Google Prep · Natural Speech Voice Selection', () => {
+  it('prefers neural/natural US English voices over robotic legacy OS voices', () => {
+    const picked = selectBestNaturalVoice([
+      { name: 'eSpeak English', lang: 'en-US', localService: true, default: true },
+      { name: 'Fred', lang: 'en-US', localService: true },
+      { name: 'Google US English', lang: 'en-US', localService: false },
+      { name: 'Amélie', lang: 'fr-FR', localService: true },
+    ]);
+    assert.equal(picked?.name, 'Google US English');
+
+    const macPicked = selectBestNaturalVoice([
+      { name: 'Albert', lang: 'en-US', localService: true, default: true },
+      { name: 'Samantha (Enhanced)', lang: 'en-US', localService: true },
+    ]);
+    assert.equal(macPicked?.name, 'Samantha (Enhanced)');
+
+    assert.equal(
+      selectBestNaturalVoice([{ name: 'Amélie', lang: 'fr-FR' }], 'en'),
+      null
+    );
+  });
+});

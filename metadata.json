@@ -1,0 +1,8 @@
+{
+  "name": "Remix Anastasiia Google NYC Job Hunter",
+  "description": "A personalized Google job search platform featuring Manhattan listings, tailored resumes, cover letter generators, and an application tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,1052 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Briefcase,
+  CheckCircle2,
+  FileText,
+  Flame,
+  Languages,
+  Mic,
+  Moon,
+  Plus,
+  Sun,
+  Table2,
+  Users,
+  X,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import type {
+  AppTab,
+  ApplicationRow,
+  ConnectionRecord,
+  CoverLetterTemplate,
+  FormFillField,
+  GoogleNetworkContact,
+  InterviewPracticeAttempt,
+  JobListing,
+  JobTrack,
+  JobWorkspaceState,
+  ResumeData,
+} from './types';
+import { DEFAULT_COVER_LETTER_TEMPLATE, DEFAULT_RESUMES } from './data/defaultResumes';
+import { INITIAL_APPLICATIONS, INITIAL_JOBS } from './data/initialJobs';
+import { loadFromStorage, saveToStorage } from './utils/storage';
+import {
+  cloneResume,
+  generateCommonQA,
+  generateCoverLetter,
+  generateQuestionsToAsk,
+} from './utils/tailor';
+import { getTodayIso } from './utils/filters';
+import {
+  type AppLanguage,
+  type ThemeMode,
+  resolveInitialLanguage,
+  resolveInitialTheme,
+  TRANSLATIONS,
+} from './utils/i18n';
+import { DEFAULT_FORM_FILL_FIELDS, mergeFormFillDefaults } from './utils/formFill';
+import { getAccentThemeColor, getTabAccent } from './utils/accent';
+import {
+  computeRolling30DayGoogleQuota,
+  DAILY_GRIND_STORAGE_KEY,
+  normalizeDailyGrindRecord,
+  type DailyGrindRecord,
+} from './utils/dailyGrind';
+import {
+  computeStreakStats,
+  normalizeStreakHistory,
+  recordStreakActivity,
+  STREAK_HISTORY_STORAGE_KEY,
+  type StreakHistoryMap,
+} from './utils/streak';
+import { AppSelect } from './components/AppSelect';
+import { DailyGrindMode } from './components/DailyGrindMode';
+import { IconTooltip } from './components/IconTooltip';
+import { JobsTab } from './components/JobsTab';
+import { JobDetailView } from './components/JobDetailView';
+import { ResumesTab } from './components/ResumesTab';
+import { TrackerTab } from './components/TrackerTab';
+import { AddJobModal } from './components/AddJobModal';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+
+const STORAGE_KEYS = {
+  theme: 'mdesk_theme_v1',
+  accent: 'mdesk_accent_v1',
+  lang: 'mdesk_lang_v1',
+  resumes: 'gdesk_base_resumes_v1',
+  coverTemplate: 'gdesk_cover_template_v1',
+  formFill: 'gdesk_form_fill_v1',
+  customJobs: 'gdesk_custom_jobs_v1',
+  hiddenIds: 'gdesk_hidden_jobs_v1',
+  workspaces: 'gdesk_job_workspaces_v1',
+  applications: 'gdesk_applications_v1',
+  interviewAttempts: 'gdesk_interview_attempts_v1',
+  customContacts: 'gdesk_custom_contacts_v1',
+  connectionRecords: 'gdesk_connection_records_v1',
+};
+
+function formatTimeNow(): string {
+  return new Date().toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
+function mergeDefaultResumes(
+  saved: Partial<Record<JobTrack, ResumeData>>
+): Record<JobTrack, ResumeData> {
+  return {
+    hr: saved.hr ? { ...DEFAULT_RESUMES.hr, ...saved.hr } : cloneResume(DEFAULT_RESUMES.hr),
+    pm: saved.pm ? { ...DEFAULT_RESUMES.pm, ...saved.pm } : cloneResume(DEFAULT_RESUMES.pm),
+  };
+}
+
+function readStoredThemeOverride(): ThemeMode | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.theme);
+    return raw === 'dark' || raw === 'light' ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function readSystemDark(): boolean {
+  try {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } catch {
+    return false;
+  }
+}
+
+function readInitialLanguage(): AppLanguage {
+  let stored: string | null = null;
+  try {
+    stored = window.localStorage.getItem(STORAGE_KEYS.lang);
+  } catch {
+    stored = null;
+  }
+  const sysLangs =
+    typeof navigator !== 'undefined'
+      ? navigator.languages && navigator.languages.length > 0
+        ? navigator.languages
+        : navigator.language
+          ? [navigator.language]
+          : []
+      : [];
+  return resolveInitialLanguage(stored, sysLangs);
+}
+
+const ManhattanGoogIcon: React.FC = () => (
+  <span
+    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs transition-colors duration-200 sm:h-8 sm:w-8"
+    aria-hidden="true"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M12 2.5V6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M9.5 20V8.5L12 6L14.5 8.5V20"
+        fill="currentColor"
+        fillOpacity="0.24"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.5 20V12.5H9.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14.5 11H19.5V20"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M3 20H21" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  </span>
+);
+
+export function App() {
+  const [themeOverride, setThemeOverride] = useState<ThemeMode | null>(readStoredThemeOverride);
+  const [systemDark, setSystemDark] = useState<boolean>(readSystemDark);
+  const [lang, setLang] = useState<AppLanguage>(readInitialLanguage);
+  const [activeTab, setActiveTab] = useState<AppTab>('practice');
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [focusContactId, setFocusContactId] = useState<string | undefined>(undefined);
+  const [showAddJobModal, setShowAddJobModal] = useState(false);
+  const [showAddAppModal, setShowAddAppModal] = useState(false);
+  const [practiceResetSignal, setPracticeResetSignal] = useState(0);
+  const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
+  const [undoBanner, setUndoBanner] = useState<{ message: string; onUndo: () => void } | null>(
+    null
+  );
+  const [progressToast, setProgressToast] = useState<{
+    kind: 'warmup' | 'connections';
+    title: string;
+    detail: string;
+    completed: boolean;
+    streakLit?: boolean;
+  } | null>(null);
+
+  const [dailyGrind, setDailyGrind] = useState<DailyGrindRecord>(() =>
+    normalizeDailyGrindRecord(
+      loadFromStorage<Partial<DailyGrindRecord> | null>(DAILY_GRIND_STORAGE_KEY, null)
+    )
+  );
+
+  const [streakHistory, setStreakHistory] = useState<StreakHistoryMap>(() =>
+    normalizeStreakHistory(
+      loadFromStorage<StreakHistoryMap>(STREAK_HISTORY_STORAGE_KEY, {}),
+      normalizeDailyGrindRecord(
+        loadFromStorage<Partial<DailyGrindRecord> | null>(DAILY_GRIND_STORAGE_KEY, null)
+      )
+    )
+  );
+
+  const [interviewAttempts, setInterviewAttempts] = useState<
+    Record<string, InterviewPracticeAttempt>
+  >(() => loadFromStorage(STORAGE_KEYS.interviewAttempts, {}));
+
+  const [customContacts, setCustomContacts] = useState<GoogleNetworkContact[]>(() =>
+    loadFromStorage(STORAGE_KEYS.customContacts, [])
+  );
+
+  const [connectionRecords, setConnectionRecords] = useState<Record<string, ConnectionRecord>>(() =>
+    loadFromStorage(STORAGE_KEYS.connectionRecords, {})
+  );
+
+  const [resumes, setResumes] = useState<Record<JobTrack, ResumeData>>(() =>
+    mergeDefaultResumes(loadFromStorage(STORAGE_KEYS.resumes, {}))
+  );
+
+  const [coverLetterTemplate, setCoverLetterTemplate] = useState<CoverLetterTemplate>(() =>
+    loadFromStorage(STORAGE_KEYS.coverTemplate, DEFAULT_COVER_LETTER_TEMPLATE)
+  );
+
+  const [formFillFields, setFormFillFields] = useState<FormFillField[]>(() =>
+    mergeFormFillDefaults(loadFromStorage(STORAGE_KEYS.formFill, DEFAULT_FORM_FILL_FIELDS))
+  );
+
+  const [customJobs, setCustomJobs] = useState<JobListing[]>(() =>
+    loadFromStorage(STORAGE_KEYS.customJobs, [])
+  );
+
+  const [hiddenIds, setHiddenIds] = useState<string[]>(() =>
+    loadFromStorage(STORAGE_KEYS.hiddenIds, [])
+  );
+
+  const [workspaces, setWorkspaces] = useState<Record<string, JobWorkspaceState>>(() =>
+    loadFromStorage(STORAGE_KEYS.workspaces, {})
+  );
+
+  const [applications, setApplications] = useState<ApplicationRow[]>(() =>
+    loadFromStorage(STORAGE_KEYS.applications, INITIAL_APPLICATIONS)
+  );
+
+  const theme: ThemeMode = resolveInitialTheme(themeOverride, systemDark);
+  const t = TRANSLATIONS[lang];
+
+  const allJobs = useMemo(() => {
+    const seen = new Set<string>();
+    const merged: JobListing[] = [];
+    for (const j of [...customJobs, ...INITIAL_JOBS]) {
+      const key = `${j.company.toLowerCase()}::${j.title.toLowerCase()}`;
+      if (seen.has(j.id) || seen.has(key)) continue;
+      seen.add(j.id);
+      seen.add(key);
+      merged.push(j);
+    }
+    return merged;
+  }, [customJobs]);
+
+  const googleQuota = useMemo(
+    () => computeRolling30DayGoogleQuota(applications),
+    [applications]
+  );
+
+  // Listen to OS color scheme changes so default system theme stays reactive until overridden
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    media.addEventListener('change', handler);
+    return () => media.removeEventListener('change', handler);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const activeAccent = getTabAccent(activeTab);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-accent', activeAccent);
+    const themeColorHex = getAccentThemeColor(activeAccent, theme);
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+    }
+    meta.content = themeColorHex;
+  }, [activeAccent, theme]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.resumes, resumes);
+  }, [resumes]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.coverTemplate, coverLetterTemplate);
+  }, [coverLetterTemplate]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.formFill, formFillFields);
+  }, [formFillFields]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.customJobs, customJobs);
+  }, [customJobs]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.hiddenIds, hiddenIds);
+  }, [hiddenIds]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.workspaces, workspaces);
+  }, [workspaces]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.applications, applications);
+  }, [applications]);
+
+  useEffect(() => {
+    saveToStorage(DAILY_GRIND_STORAGE_KEY, dailyGrind);
+  }, [dailyGrind]);
+
+  useEffect(() => {
+    saveToStorage(STREAK_HISTORY_STORAGE_KEY, streakHistory);
+  }, [streakHistory]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.interviewAttempts, interviewAttempts);
+  }, [interviewAttempts]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.customContacts, customContacts);
+  }, [customContacts]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.connectionRecords, connectionRecords);
+  }, [connectionRecords]);
+
+  const showToastWithUndo = useCallback((message: string, onUndo: () => void) => {
+    setUndoBanner({ message, onUndo });
+  }, []);
+
+  useEffect(() => {
+    if (!undoBanner) return;
+    const timer = window.setTimeout(() => setUndoBanner(null), 6500);
+    return () => window.clearTimeout(timer);
+  }, [undoBanner]);
+
+  useEffect(() => {
+    if (!progressToast) return;
+    const timer = window.setTimeout(() => setProgressToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [progressToast]);
+
+  const handleRecordPractice = useCallback(
+    (attempt: InterviewPracticeAttempt) => {
+      setInterviewAttempts((prev) => ({
+        ...prev,
+        [attempt.questionId]: attempt,
+      }));
+      const normalized = normalizeDailyGrindRecord(dailyGrind);
+      const nextIds = normalized.practicedQuestionIdsToday.includes(attempt.questionId)
+        ? normalized.practicedQuestionIdsToday
+        : [...normalized.practicedQuestionIdsToday, attempt.questionId];
+      const done = nextIds.length;
+      const goal = normalized.questionsGoal;
+      const wasTodayActive = computeStreakStats(streakHistory, normalized.date).practicedToday;
+      const nextStreakHistory = recordStreakActivity(streakHistory, normalized.date, {
+        questionId: attempt.questionId,
+      });
+      const nextStreakDays = computeStreakStats(nextStreakHistory, normalized.date).currentStreak;
+      const streakWord =
+        lang === 'uk'
+          ? `${nextStreakDays} дн. серія`
+          : nextStreakDays === 1
+            ? '1 day streak'
+            : `${nextStreakDays} day streak`;
+
+      setDailyGrind({ ...normalized, practicedQuestionIdsToday: nextIds });
+      setStreakHistory(nextStreakHistory);
+      setProgressToast({
+        kind: 'warmup',
+        title:
+          done >= goal
+            ? lang === 'uk'
+              ? 'Щоденну розминку виконано!'
+              : 'Daily warmup complete!'
+            : !wasTodayActive
+              ? lang === 'uk'
+                ? `Серію запалено · ${streakWord}!`
+                : `${streakWord} lit up!`
+              : t.grind.tabWarmup,
+        detail:
+          done >= goal
+            ? `${t.grind.questionsToday(done, goal)} · ${streakWord}`
+            : t.grind.questionsToday(done, goal),
+        completed: done >= goal,
+        streakLit: !wasTodayActive || done >= goal,
+      });
+    },
+    [dailyGrind, streakHistory, lang, t]
+  );
+
+  const handleUpdateConnection = useCallback(
+    (contactId: string, patch: Partial<ConnectionRecord>) => {
+      setConnectionRecords((prev) => {
+        const current: ConnectionRecord = prev[contactId] ?? {
+          status: 'not_started',
+          updatedAt: new Date().toISOString(),
+        };
+        return {
+          ...prev,
+          [contactId]: {
+            ...current,
+            ...patch,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+
+      if (patch.status && patch.status !== 'not_started') {
+        const normalized = normalizeDailyGrindRecord(dailyGrind);
+        const nextIds = normalized.reachedOutContactIdsToday.includes(contactId)
+          ? normalized.reachedOutContactIdsToday
+          : [...normalized.reachedOutContactIdsToday, contactId];
+        const done = nextIds.length;
+        const goal = normalized.connectionsGoal;
+        const wasTodayActive = computeStreakStats(streakHistory, normalized.date).practicedToday;
+        const nextStreakHistory = recordStreakActivity(streakHistory, normalized.date, {
+          contactId,
+        });
+        const nextStreakDays = computeStreakStats(nextStreakHistory, normalized.date).currentStreak;
+        const streakWord =
+          lang === 'uk'
+            ? `${nextStreakDays} дн. серія`
+            : nextStreakDays === 1
+              ? '1 day streak'
+              : `${nextStreakDays} day streak`;
+
+        setDailyGrind({ ...normalized, reachedOutContactIdsToday: nextIds });
+        setStreakHistory(nextStreakHistory);
+        setProgressToast({
+          kind: 'connections',
+          title:
+            done >= goal
+              ? lang === 'uk'
+                ? 'Ціль контактів виконано!'
+                : 'Connections goal complete!'
+              : !wasTodayActive
+                ? lang === 'uk'
+                  ? `Серію запалено · ${streakWord}!`
+                  : `${streakWord} lit up!`
+                : t.grind.tabConnections,
+          detail:
+            done >= goal
+              ? `${t.grind.connectionsToday(done, goal)} · ${streakWord}`
+              : t.grind.connectionsToday(done, goal),
+          completed: done >= goal,
+          streakLit: !wasTodayActive || done >= goal,
+        });
+      }
+    },
+    [dailyGrind, streakHistory, lang, t]
+  );
+
+  const handleAddCustomContact = useCallback((contact: GoogleNetworkContact) => {
+    setCustomContacts((prev) => [contact, ...prev]);
+  }, []);
+
+  const handleDeleteCustomContact = useCallback((contactId: string) => {
+    setCustomContacts((prev) => prev.filter((c) => c.id !== contactId));
+  }, []);
+
+  const ensureWorkspace = useCallback(
+    (job: JobListing): JobWorkspaceState => {
+      const existing = workspaces[job.id];
+      if (existing) return existing;
+      const base = resumes[job.track];
+      return {
+        selectedTrack: job.track,
+        tailoredResume: cloneResume(base),
+        isTailored: false,
+        coverLetter: generateCoverLetter(base, job, coverLetterTemplate, { tone: 'direct' }),
+        coverLetterTone: 'direct',
+        hiringManager: '',
+        qa: generateCommonQA(base, job),
+        questionsToAsk: generateQuestionsToAsk(job),
+        contactedIds: [],
+        customContacts: [],
+        updatedAt: new Date().toISOString(),
+      };
+    },
+    [workspaces, resumes, coverLetterTemplate]
+  );
+
+  const handleOpenJob = (jobId: string, contactId?: string) => {
+    const job = allJobs.find((j) => j.id === jobId);
+    if (!job) return;
+    if (!workspaces[jobId]) {
+      const created = ensureWorkspace(job);
+      setWorkspaces((prev) => ({ ...prev, [jobId]: created }));
+    }
+    setFocusContactId(contactId);
+    setSelectedJobId(jobId);
+    setActiveTab('jobs');
+  };
+
+  const handleUpdateWorkspace = (jobId: string, next: JobWorkspaceState) => {
+    setWorkspaces((prev) => ({ ...prev, [jobId]: next }));
+  };
+
+  const handleToggleHide = (jobId: string) => {
+    const job = allJobs.find((j) => j.id === jobId);
+    const wasHidden = hiddenIds.includes(jobId);
+    setHiddenIds((prev) =>
+      wasHidden ? prev.filter((id) => id !== jobId) : [...prev, jobId]
+    );
+    if (!wasHidden && job) {
+      showToastWithUndo(t.toasts.hidden(job.company), () => {
+        setHiddenIds((prev) => prev.filter((id) => id !== jobId));
+        setUndoBanner(null);
+      });
+    }
+  };
+
+  const handleMarkApplied = (job: JobListing, resumeUsed: string) => {
+    const existingRow = applications.find((r) => r.jobId === job.id);
+    const today = getTodayIso();
+
+    if (existingRow) {
+      const snapshot = { ...existingRow };
+      setApplications((prev) =>
+        prev.map((r) =>
+          r.id === existingRow.id
+            ? { ...r, status: 'Applied', dateApplied: today, resumeUsed }
+            : r
+        )
+      );
+      setHiddenIds((prev) => (prev.includes(job.id) ? prev : [...prev, job.id]));
+      setSelectedJobId(null);
+
+      showToastWithUndo(t.toasts.markedApplied(job.company), () => {
+        setApplications((prev) => prev.map((r) => (r.id === snapshot.id ? snapshot : r)));
+        setHiddenIds((prev) => prev.filter((id) => id !== job.id));
+        setUndoBanner(null);
+      });
+      return;
+    }
+
+    const newRow: ApplicationRow = {
+      id: `app-${Date.now()}`,
+      jobId: job.id,
+      company: job.company,
+      role: job.title,
+      track: job.track,
+      status: 'Applied',
+      dateApplied: today,
+      resumeUsed,
+      source: job.source,
+      salary: job.salaryRange,
+      neighborhood: job.neighborhood,
+      url: job.applyUrl,
+      contact: '',
+      notes: '',
+    };
+
+    setApplications((prev) => [newRow, ...prev]);
+    setHiddenIds((prev) => (prev.includes(job.id) ? prev : [...prev, job.id]));
+    setSelectedJobId(null);
+
+    showToastWithUndo(t.toasts.loggedApplied(job.company), () => {
+      setApplications((prev) => prev.filter((r) => r.id !== newRow.id));
+      setHiddenIds((prev) => prev.filter((id) => id !== job.id));
+      setUndoBanner(null);
+    });
+  };
+
+  const handleAddJob = (job: JobListing) => {
+    const created = ensureWorkspace(job);
+    setCustomJobs((prev) => [job, ...prev]);
+    setWorkspaces((prev) => ({ ...prev, [job.id]: created }));
+    setApplications((prev) => {
+      if (prev.some((r) => r.jobId === job.id)) return prev;
+      const savedRow: ApplicationRow = {
+        id: `app-${Date.now()}`,
+        jobId: job.id,
+        company: job.company,
+        role: job.title,
+        track: job.track,
+        status: 'Saved',
+        dateApplied: getTodayIso(),
+        resumeUsed: resumes[job.track].label,
+        source: job.source,
+        salary: job.salaryRange,
+        neighborhood: job.neighborhood,
+        url: job.applyUrl,
+        contact: '',
+        notes: '',
+      };
+      return [savedRow, ...prev];
+    });
+    setShowAddJobModal(false);
+    setFocusContactId(undefined);
+    setSelectedJobId(job.id);
+    setActiveTab('jobs');
+  };
+
+  const handleUpdateResume = (track: JobTrack, next: ResumeData) => {
+    setResumes((prev) => ({
+      ...prev,
+      [track]: { ...next, updatedAt: new Date().toISOString() },
+    }));
+    setLastSavedTime(formatTimeNow());
+  };
+
+  const handleUpdateCoverTemplate = (next: CoverLetterTemplate) => {
+    setCoverLetterTemplate({ ...next, updatedAt: new Date().toISOString() });
+    setLastSavedTime(formatTimeNow());
+  };
+
+  const handleUpdateFormFillFields = (next: FormFillField[]) => {
+    setFormFillFields(next);
+    setLastSavedTime(formatTimeNow());
+  };
+
+  const handleUpdateAppRow = (id: string, patch: Partial<ApplicationRow>) => {
+    setApplications((prev) =>
+      prev.map((r) => {
+        if (r.id !== id) return r;
+        const nextStatus = patch.status ?? r.status;
+        const needsDate =
+          patch.status !== undefined &&
+          nextStatus !== 'Saved' &&
+          !r.dateApplied &&
+          !patch.dateApplied;
+        return {
+          ...r,
+          ...patch,
+          ...(needsDate ? { dateApplied: getTodayIso() } : {}),
+        };
+      })
+    );
+  };
+
+  const handleAddAppRow = (row: Omit<ApplicationRow, 'id'>) => {
+    setApplications((prev) => [{ ...row, id: `app-${Date.now()}` }, ...prev]);
+  };
+
+  const handleDeleteAppRow = (id: string) => {
+    const removed = applications.find((r) => r.id === id);
+    if (!removed) return;
+    setApplications((prev) => prev.filter((r) => r.id !== id));
+    showToastWithUndo(t.toasts.removedRow(removed.company), () => {
+      setApplications((prev) => [removed, ...prev]);
+      setUndoBanner(null);
+    });
+  };
+
+  const selectedJob = selectedJobId
+    ? allJobs.find((j) => j.id === selectedJobId) ?? null
+    : null;
+
+  const selectedJobTrackerStatus = selectedJob
+    ? applications.find((a) => a.jobId === selectedJob.id)?.status
+    : undefined;
+
+  const navItems: Array<{
+    id: AppTab;
+    label: string;
+    mobileLabel: string;
+    icon: React.ReactNode;
+    inactiveTint: string;
+  }> = [
+    {
+      id: 'practice',
+      label: t.nav.practice,
+      mobileLabel: t.nav.practice,
+      icon: <Mic className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />,
+      inactiveTint: 'hover:text-rose-600 dark:hover:text-rose-400',
+    },
+    {
+      id: 'jobs',
+      label: t.nav.jobs,
+      mobileLabel: lang === 'uk' ? 'Ролі' : 'Roles',
+      icon: <Briefcase className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />,
+      inactiveTint: 'hover:text-amber-600 dark:hover:text-amber-400',
+    },
+    {
+      id: 'resumes',
+      label: t.nav.resumes,
+      mobileLabel: t.nav.resumes,
+      icon: <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />,
+      inactiveTint: 'hover:text-blue-600 dark:hover:text-blue-400',
+    },
+    {
+      id: 'tracker',
+      label: t.nav.tracker,
+      mobileLabel: t.nav.tracker,
+      icon: <Table2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />,
+      inactiveTint: 'hover:text-emerald-600 dark:hover:text-emerald-400',
+    },
+  ];
+
+  const handleHeaderPrimaryAction = () => {
+    if (activeTab === 'tracker') {
+      setShowAddAppModal(true);
+    } else {
+      setShowAddJobModal(true);
+    }
+  };
+
+  const switchTab = (tab: AppTab) => {
+    setActiveTab(tab);
+    setSelectedJobId(null);
+    setFocusContactId(undefined);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    setThemeOverride(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.theme, next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleLanguageChange = (nextLang: AppLanguage) => {
+    setLang(nextLang);
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.lang, nextLang);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const lastSavedLabel = lastSavedTime
+    ? `${t.resumes.savedLocally} · ${lastSavedTime}`
+    : t.resumes.savedLocally;
+
+  return (
+    <TooltipProvider delay={180}>
+      <div className="min-h-screen bg-background text-foreground transition-colors duration-150">
+        {/* Clean top bar: Brand mark + Language + Theme + Primary action */}
+        <header className="sticky top-0 z-30 border-b-2 border-border bg-card/95 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-4 sm:px-6">
+            <button
+              type="button"
+              data-testid="brand-logo-btn"
+              onClick={() => {
+                switchTab('practice');
+                setPracticeResetSignal((n) => n + 1);
+              }}
+              aria-label={t.brandName}
+              className="inline-flex min-w-0 items-center gap-1.5 text-left whitespace-nowrap sm:shrink-0 sm:gap-2.5"
+            >
+              <ManhattanGoogIcon />
+              <span className="truncate font-display text-[15px] font-bold tracking-tight text-foreground sm:text-[18px]">
+                <span className="hidden min-[340px]:inline sm:hidden">{t.brandShort}</span>
+                <span className="hidden sm:inline">{t.brandName}</span>
+              </span>
+            </button>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+              <AppSelect<AppLanguage>
+                value={lang}
+                onValueChange={handleLanguageChange}
+                ariaLabel={t.actions.switchLanguage}
+                size="default"
+                align="end"
+                leadingIcon={<Languages className="h-4 w-4 text-primary" aria-hidden="true" />}
+                triggerLabel={
+                  <>
+                    <span className="sm:hidden">{lang === 'uk' ? 'UA' : 'EN'}</span>
+                    <span className="hidden sm:inline">
+                      {lang === 'uk' ? 'UA · Українська' : 'EN · English'}
+                    </span>
+                  </>
+                }
+                triggerClassName="h-10 gap-1.5 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold sm:px-3"
+                contentClassName="min-w-[150px]"
+                options={[
+                  { value: 'en', label: 'EN · English' },
+                  { value: 'uk', label: 'UA · Українська' },
+                ]}
+              />
+
+              <PWAInstallButton t={t} />
+
+              <IconTooltip
+                label={theme === 'dark' ? t.actions.switchToLight : t.actions.switchToDark}
+                side="bottom"
+              >
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={toggleTheme}
+                  aria-label={theme === 'dark' ? t.actions.switchToLight : t.actions.switchToDark}
+                  className="h-10 w-10 shrink-0"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="h-4 w-4 text-white" aria-hidden="true" />
+                  ) : (
+                    <Moon className="h-4 w-4 text-primary" aria-hidden="true" />
+                  )}
+                </Button>
+              </IconTooltip>
+
+              <IconTooltip
+                label={activeTab === 'tracker' ? t.actions.addApplication : t.actions.addListing}
+                side="bottom"
+              >
+                <Button
+                  size="default"
+                  onClick={handleHeaderPrimaryAction}
+                  aria-label={
+                    activeTab === 'tracker' ? t.actions.addApplication : t.actions.addListing
+                  }
+                  className="h-10 w-10 px-0 text-xs font-bold uppercase tracking-[0.03em] whitespace-nowrap shrink-0 sm:w-auto sm:px-4"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    {activeTab === 'tracker' ? t.actions.addApplication : t.actions.addListing}
+                  </span>
+                </Button>
+              </IconTooltip>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-[1280px] px-4 pt-4 pb-24 sm:px-6 sm:pt-5 sm:pb-28">
+          {activeTab === 'practice' ? (
+            <DailyGrindMode
+              dailyGrind={dailyGrind}
+              streakHistory={streakHistory}
+              attempts={interviewAttempts}
+              customContacts={customContacts}
+              connectionRecords={connectionRecords}
+              lang={lang}
+              t={t}
+              resetToWarmupSignal={practiceResetSignal}
+              onRecordPractice={handleRecordPractice}
+              onUpdateConnection={handleUpdateConnection}
+              onAddCustomContact={handleAddCustomContact}
+              onDeleteCustomContact={handleDeleteCustomContact}
+            />
+          ) : activeTab === 'jobs' && selectedJob ? (
+            <JobDetailView
+              job={selectedJob}
+              baseResumes={resumes}
+              coverLetterTemplate={coverLetterTemplate}
+              baseFormFillFields={formFillFields}
+              workspace={workspaces[selectedJob.id] ?? ensureWorkspace(selectedJob)}
+              trackerStatus={selectedJobTrackerStatus}
+              quota={googleQuota}
+              isHidden={hiddenIds.includes(selectedJob.id)}
+              focusContactId={focusContactId}
+              lang={lang}
+              t={t}
+              onUpdateWorkspace={handleUpdateWorkspace}
+              onUpdateBaseFormFillFields={handleUpdateFormFillFields}
+              onMarkApplied={handleMarkApplied}
+              onToggleHide={handleToggleHide}
+              onBack={() => {
+                setSelectedJobId(null);
+                setFocusContactId(undefined);
+              }}
+            />
+          ) : activeTab === 'jobs' ? (
+            <JobsTab
+              jobs={allJobs}
+              hiddenIds={hiddenIds}
+              workspaces={workspaces}
+              applications={applications}
+              lang={lang}
+              t={t}
+              onOpenJob={handleOpenJob}
+              onToggleHide={handleToggleHide}
+              onOpenAddJob={() => setShowAddJobModal(true)}
+            />
+          ) : activeTab === 'resumes' ? (
+            <ResumesTab
+              resumes={resumes}
+              coverLetterTemplate={coverLetterTemplate}
+              formFillFields={formFillFields}
+              lastSavedLabel={lastSavedLabel}
+              t={t}
+              onUpdateResume={handleUpdateResume}
+              onUpdateCoverTemplate={handleUpdateCoverTemplate}
+              onUpdateFormFillFields={handleUpdateFormFillFields}
+            />
+          ) : (
+            <TrackerTab
+              applications={applications}
+              quota={googleQuota}
+              t={t}
+              onUpdateRow={handleUpdateAppRow}
+              onAddRow={handleAddAppRow}
+              onDeleteRow={handleDeleteAppRow}
+              onOpenLinkedJob={(jobId) => handleOpenJob(jobId)}
+              onBrowseJobs={() => switchTab('jobs')}
+              showAddModal={showAddAppModal}
+              onSetShowAddModal={setShowAddAppModal}
+            />
+          )}
+        </main>
+
+        {/* Floating 4-item bottom navigation dock — Tactile Brutalist with horizontal scroll on small screens */}
+        <nav
+          aria-label="Primary sections"
+          role="tablist"
+          data-testid="floating-bottom-nav"
+          className="fixed bottom-3.5 left-1/2 z-40 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl border-2 border-border bg-card/95 px-1 pt-1 pb-1.5 shadow-[0_5px_0_var(--surface-ledge)] backdrop-blur-md transition-all [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:bottom-4 sm:gap-1.5 sm:px-1.5 sm:pt-1.5 sm:pb-2"
+        >
+          {navItems.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                data-testid={`nav-tab-${tab.id}`}
+                aria-selected={isActive}
+                onClick={() => switchTab(tab.id)}
+                className={`relative z-10 inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-[11.5px] font-bold whitespace-nowrap shrink-0 transition-[transform,box-shadow,background-color,color] duration-100 sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[13px] ${
+                  isActive
+                    ? 'bg-primary text-primary-foreground shadow-[0_3px_0_var(--primary-ledge)] active:translate-y-[3px] active:shadow-none'
+                    : `text-muted-foreground hover:bg-muted/80 hover:text-foreground active:translate-y-px ${tab.inactiveTint}`
+                }`}
+              >
+                {tab.icon}
+                <span className="sm:hidden">{tab.mobileLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <AddJobModal
+          open={showAddJobModal}
+          t={t}
+          onClose={() => setShowAddJobModal(false)}
+          onAdd={handleAddJob}
+        />
+
+        <OfflineIndicator t={t} />
+
+        {/* Daily progress & streak popup notification for Interview Warmup (0/5) & Connections (0/3) */}
+        {progressToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="progress-toast"
+            className={`fixed bottom-20 right-4 z-50 flex items-center gap-3 rounded-2xl border-2 bg-card/95 px-4 py-3 text-xs backdrop-blur-md sm:bottom-5 sm:right-6 ${
+              progressToast.completed
+                ? 'border-emerald-500 shadow-[0_4px_0_#047857]'
+                : progressToast.streakLit
+                  ? 'border-orange-500 shadow-[0_4px_0_#c2410c]'
+                  : 'border-border shadow-[0_4px_0_var(--surface-ledge)]'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 ${
+                progressToast.completed
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : progressToast.streakLit
+                    ? 'border-orange-500 bg-orange-500 text-white'
+                    : 'border-primary/30 bg-primary/12 text-primary'
+              }`}
+            >
+              {progressToast.completed ? (
+                <CheckCircle2 className="h-4 w-4" />
+              ) : progressToast.streakLit ? (
+                <Flame className="h-4 w-4 fill-current" />
+              ) : progressToast.kind === 'warmup' ? (
+                <Mic className="h-4 w-4" />
+              ) : (
+                <Users className="h-4 w-4" />
+              )}
+            </span>
+            <div className="leading-tight">
+              <p className="text-[13px] font-bold text-foreground">{progressToast.title}</p>
+              <p
+                className={`mt-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+                  progressToast.completed
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : progressToast.streakLit
+                      ? 'text-orange-600 dark:text-orange-400'
+                      : 'text-primary'
+                }`}
+              >
+                {progressToast.detail}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setProgressToast(null)}
+              aria-label={t.actions.close}
+              className="ml-1 rounded-lg border-2 border-transparent p-1 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {/* Quiet undo banner positioned above the floating dock */}
+        {undoBanner && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-20 right-5 z-50 flex items-center gap-3 rounded-lg border border-border bg-foreground px-4 py-2.5 text-xs text-background shadow-lg"
+          >
+            <span>{undoBanner.message}</span>
+            <button
+              type="button"
+              onClick={undoBanner.onUndo}
+              className="font-semibold underline underline-offset-2 opacity-90 hover:opacity-100"
+            >
+              {t.actions.undo}
+            </button>
+          </div>
+        )}
+      </div>
+    </TooltipProvider>
+  );
+}
+
+export default App;
