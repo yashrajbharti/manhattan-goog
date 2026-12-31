@@ -446,13 +446,14 @@ export async function aiRefineCoverLetter(params: {
 export async function aiGenerateCoverTemplate(params: {
   currentTemplate: CoverLetterTemplate;
   instruction: string;
+  candidateName?: string;
 }): Promise<CoverLetterTemplate> {
+  const who = params.candidateName?.trim() || 'the candidate';
   const raw = await runInBrowserWorker(
     [
       {
         role: 'system',
-        content:
-          'Rewrite Anastasiia Khalkovska’s cover letter opening and closing paragraphs for Google NYC & Remote HR and Project Management roles (Brooklyn NY, Google NYC hybrid or remote, U.S. work authorized, no sponsorship). If the user gave a specific company/role, mention them naturally; otherwise keep {{role}} and {{company}} placeholders. Reply strictly in this format:\nOPENING: <1-2 sentences>\nCLOSING: <1-2 sentences>\nSIGNOFF: <e.g. Warm regards,>',
+        content: `Rewrite ${who}’s cover letter opening and closing paragraphs for Google NYC & Remote HR and Project Management roles (New York hybrid or remote, U.S. work authorized, no sponsorship). If the user gave a specific company/role, mention them naturally; otherwise keep {{role}} and {{company}} placeholders. Reply strictly in this format:\nOPENING: <1-2 sentences>\nCLOSING: <1-2 sentences>\nSIGNOFF: <e.g. Warm regards,>`,
       },
       {
         role: 'user',
@@ -494,6 +495,72 @@ export function parseInterviewPolishOutput(raw: string): {
   };
 }
 
+export interface SemanticRelevanceResult {
+  maxSimilarity: number;
+  meanSimilarity: number;
+  similarities: number[];
+}
+
+export async function aiComputeAnswerRelevance(params: {
+  answer: string;
+  references: string[];
+  timeoutMs?: number;
+}): Promise<SemanticRelevanceResult> {
+  const worker = ensureWorker();
+  const requestId = `req-${++requestCounter}`;
+  const timeoutMs = params.timeoutMs ?? 20_000;
+
+  if (snapshot.workerState === 'idle' || snapshot.workerState === 'error') {
+    updateSnapshot({
+      workerState: 'loading',
+      workerProgress: 2,
+      workerStatusText: 'Loading relevance model in background worker...',
+    });
+  } else {
+    updateSnapshot({
+      workerState: 'generating',
+      workerStatusText: 'Checking answer relevance...',
+    });
+  }
+
+  const raw = await new Promise<string>((resolve, reject) => {
+    const timer =
+      typeof window !== 'undefined' && timeoutMs > 0
+        ? window.setTimeout(() => {
+            if (pendingRequests.has(requestId)) {
+              pendingRequests.delete(requestId);
+              reject(new Error('In-browser relevance check timed out.'));
+            }
+          }, timeoutMs)
+        : null;
+
+    pendingRequests.set(requestId, {
+      resolve: (text) => {
+        if (timer !== null) window.clearTimeout(timer);
+        resolve(text);
+      },
+      reject: (err) => {
+        if (timer !== null) window.clearTimeout(timer);
+        reject(err);
+      },
+    });
+
+    worker.postMessage({
+      type: 'embed-similarity',
+      requestId,
+      answer: params.answer.slice(0, 1800),
+      references: params.references.map((r) => r.slice(0, 1200)).filter(Boolean),
+    });
+  });
+
+  const parsed = JSON.parse(raw) as Partial<SemanticRelevanceResult>;
+  return {
+    maxSimilarity: typeof parsed.maxSimilarity === 'number' ? parsed.maxSimilarity : 0,
+    meanSimilarity: typeof parsed.meanSimilarity === 'number' ? parsed.meanSimilarity : 0,
+    similarities: Array.isArray(parsed.similarities) ? parsed.similarities : [],
+  };
+}
+
 export async function aiPolishInterviewAnswer(params: {
   question: string;
   answer: string;
@@ -505,7 +572,7 @@ export async function aiPolishInterviewAnswer(params: {
       {
         role: 'system',
         content:
-          'You are a concise, honest Google interview coach. Keep only the candidate truthful facts—never invent employers, numbers, or achievements. Reply strictly in this format:\nSUMMARY: <2 crisp coaching sentences evaluating clarity, STAR structure, and impact>\nPOLISHED: <3-4 tight, natural spoken sentences upgrading the candidate own answer in crisp English>',
+          'You are a concise, honest Google interview coach. Keep only the candidate truthful facts—never invent employers, numbers, or achievements. If the candidate answer does not actually address the interview question, state that plainly instead of praising it. Reply strictly in this format:\nSUMMARY: <2 crisp coaching sentences evaluating relevance, clarity, STAR structure, and impact>\nPOLISHED: <3-4 tight, natural spoken sentences upgrading the candidate own answer in crisp English>',
       },
       {
         role: 'user',

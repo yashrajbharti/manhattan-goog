@@ -689,7 +689,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       locationAll: 'All',
       locationNyc: 'Google NYC',
       locationRemote: 'Remote',
-      searchPlaceholder: 'Search Google HR, People Ops, PM, remote...',
+      searchPlaceholder: 'Search roles, teams, skills...',
       filterByCareerTrack: 'Filter by career track',
       filterByLocation: 'Filter by location',
       filterBySource: 'Filter by job source',
@@ -1024,15 +1024,15 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     formFillFields: {
       'ff-full-name': { label: 'Full legal name', placeholder: 'Full legal name' },
       'ff-email': { label: 'Email address', placeholder: 'you@example.com' },
-      'ff-phone': { label: 'Phone number', placeholder: '347-000-0000' },
+      'ff-phone': { label: 'Phone number', placeholder: '(555) 000-0000' },
       'ff-street': {
         label: 'Street address',
         placeholder: 'Add your street & apartment (saved locally)',
       },
-      'ff-city-state': { label: 'City & State', placeholder: 'Brooklyn, NY' },
+      'ff-city-state': { label: 'City & State', placeholder: 'New York, NY' },
       'ff-zip': {
         label: 'ZIP / Postal code',
-        placeholder: 'Add Brooklyn ZIP code (e.g. 11225)',
+        placeholder: 'Add ZIP code (e.g. 10011)',
       },
       'ff-linkedin': { label: 'LinkedIn URL', placeholder: 'https://linkedin.com/in/...' },
       'ff-work-auth': {
@@ -1300,7 +1300,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       locationAll: 'Усі',
       locationNyc: 'Google Нью-Йорк',
       locationRemote: 'Віддалено',
-      searchPlaceholder: 'Пошук Google HR, People Ops, PM, remote...',
+      searchPlaceholder: 'Пошук ролей, команд, навичок...',
       filterByCareerTrack: 'Фільтр за напрямом кар’єри',
       filterByLocation: 'Фільтр за локацією',
       filterBySource: 'Фільтр за джерелом вакансії',
@@ -1633,15 +1633,15 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     formFillFields: {
       'ff-full-name': { label: 'Повне офіційне ім’я', placeholder: 'Повне офіційне ім’я' },
       'ff-email': { label: 'Електронна пошта', placeholder: 'you@example.com' },
-      'ff-phone': { label: 'Номер телефону', placeholder: '347-000-0000' },
+      'ff-phone': { label: 'Номер телефону', placeholder: '(555) 000-0000' },
       'ff-street': {
         label: 'Адреса',
         placeholder: 'Вкажіть вулицю та номер квартири (зберігається локально)',
       },
-      'ff-city-state': { label: 'Місто та штат', placeholder: 'Brooklyn, NY' },
+      'ff-city-state': { label: 'Місто та штат', placeholder: 'New York, NY' },
       'ff-zip': {
         label: 'Поштовий індекс',
-        placeholder: 'Вкажіть ZIP-код Брукліна (напр., 11225)',
+        placeholder: 'Вкажіть ZIP-код (напр., 10011)',
       },
       'ff-linkedin': { label: 'Посилання LinkedIn', placeholder: 'https://linkedin.com/in/...' },
       'ff-work-auth': {

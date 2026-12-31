@@ -11,6 +11,7 @@ import {
   Plus,
   Sun,
   Table2,
+  User,
   Users,
   X,
 } from 'lucide-react';
@@ -29,8 +30,7 @@ import type {
   JobWorkspaceState,
   ResumeData,
 } from './types';
-import { DEFAULT_COVER_LETTER_TEMPLATE, DEFAULT_RESUMES } from './data/defaultResumes';
-import { INITIAL_APPLICATIONS, INITIAL_JOBS } from './data/initialJobs';
+import { INITIAL_APPLICATIONS } from './data/initialJobs';
 import { loadFromStorage, saveToStorage } from './utils/storage';
 import {
   cloneResume,
@@ -46,7 +46,7 @@ import {
   resolveInitialTheme,
   TRANSLATIONS,
 } from './utils/i18n';
-import { DEFAULT_FORM_FILL_FIELDS, mergeFormFillDefaults } from './utils/formFill';
+import { mergeFormFillDefaults } from './utils/formFill';
 import { getAccentThemeColor, getTabAccent } from './utils/accent';
 import {
   computeRolling30DayGoogleQuota,
@@ -65,12 +65,27 @@ import {
   loadFeatureTourCompleted,
   markFeatureTourCompleted,
 } from './utils/tour';
+import {
+  buildDefaultCoverTemplateForProfile,
+  buildDefaultFormFillFieldsForProfile,
+  buildDefaultResumesForProfile,
+  buildInitialJobsForProfile,
+  buildProfileEmail,
+  DEFAULT_GENERAL_NAME,
+  getFirstName,
+  loadStoredUserProfile,
+  profileStorageKey,
+  resolveUserProfile,
+  saveStoredUserProfile,
+  type UserProfile,
+} from './utils/profile';
 import { AppSelect } from './components/AppSelect';
 import { DailyGrindMode } from './components/DailyGrindMode';
 import { FeatureTour } from './components/FeatureTour';
 import { IconTooltip } from './components/IconTooltip';
 import { JobsTab } from './components/JobsTab';
 import { JobDetailView } from './components/JobDetailView';
+import { ProfileGateModal } from './components/ProfileGateModal';
 import { ResumesTab } from './components/ResumesTab';
 import { TrackerTab } from './components/TrackerTab';
 import { AddJobModal } from './components/AddJobModal';
@@ -101,11 +116,147 @@ function formatTimeNow(): string {
 }
 
 function mergeDefaultResumes(
-  saved: Partial<Record<JobTrack, ResumeData>>
+  saved: Partial<Record<JobTrack, ResumeData>>,
+  defaults: Record<JobTrack, ResumeData>
 ): Record<JobTrack, ResumeData> {
   return {
-    hr: saved.hr ? { ...DEFAULT_RESUMES.hr, ...saved.hr } : cloneResume(DEFAULT_RESUMES.hr),
-    pm: saved.pm ? { ...DEFAULT_RESUMES.pm, ...saved.pm } : cloneResume(DEFAULT_RESUMES.pm),
+    hr: saved.hr ? { ...defaults.hr, ...saved.hr } : cloneResume(defaults.hr),
+    pm: saved.pm ? { ...defaults.pm, ...saved.pm } : cloneResume(defaults.pm),
+  };
+}
+
+interface ProfileWorkspaceSnapshot {
+  dailyGrind: DailyGrindRecord;
+  streakHistory: StreakHistoryMap;
+  interviewAttempts: Record<string, InterviewPracticeAttempt>;
+  customContacts: GoogleNetworkContact[];
+  connectionRecords: Record<string, ConnectionRecord>;
+  resumes: Record<JobTrack, ResumeData>;
+  coverLetterTemplate: CoverLetterTemplate;
+  formFillFields: FormFillField[];
+  customJobs: JobListing[];
+  hiddenIds: string[];
+  workspaces: Record<string, JobWorkspaceState>;
+  applications: ApplicationRow[];
+}
+
+function loadProfileWorkspaceSnapshot(profile: UserProfile): ProfileWorkspaceSnapshot {
+  const mode = profile.mode;
+  const defaultResumes = buildDefaultResumesForProfile(profile);
+  const defaultCover = buildDefaultCoverTemplateForProfile(profile);
+  const defaultFormFill = buildDefaultFormFillFieldsForProfile(profile);
+
+  const dailyGrind = normalizeDailyGrindRecord(
+    loadFromStorage<Partial<DailyGrindRecord> | null>(
+      profileStorageKey(DAILY_GRIND_STORAGE_KEY, mode),
+      null
+    )
+  );
+  const streakHistory = normalizeStreakHistory(
+    loadFromStorage<StreakHistoryMap>(
+      profileStorageKey(STREAK_HISTORY_STORAGE_KEY, mode),
+      {}
+    ),
+    dailyGrind
+  );
+
+  return {
+    dailyGrind,
+    streakHistory,
+    interviewAttempts: loadFromStorage<Record<string, InterviewPracticeAttempt>>(
+      profileStorageKey(STORAGE_KEYS.interviewAttempts, mode),
+      {}
+    ),
+    customContacts: loadFromStorage<GoogleNetworkContact[]>(
+      profileStorageKey(STORAGE_KEYS.customContacts, mode),
+      []
+    ),
+    connectionRecords: loadFromStorage<Record<string, ConnectionRecord>>(
+      profileStorageKey(STORAGE_KEYS.connectionRecords, mode),
+      {}
+    ),
+    resumes: mergeDefaultResumes(
+      loadFromStorage<Partial<Record<JobTrack, ResumeData>>>(
+        profileStorageKey(STORAGE_KEYS.resumes, mode),
+        {}
+      ),
+      defaultResumes
+    ),
+    coverLetterTemplate: loadFromStorage<CoverLetterTemplate>(
+      profileStorageKey(STORAGE_KEYS.coverTemplate, mode),
+      defaultCover
+    ),
+    formFillFields: mergeFormFillDefaults(
+      loadFromStorage<FormFillField[]>(
+        profileStorageKey(STORAGE_KEYS.formFill, mode),
+        defaultFormFill
+      ),
+      defaultFormFill
+    ),
+    customJobs: loadFromStorage<JobListing[]>(
+      profileStorageKey(STORAGE_KEYS.customJobs, mode),
+      []
+    ),
+    hiddenIds: loadFromStorage<string[]>(
+      profileStorageKey(STORAGE_KEYS.hiddenIds, mode),
+      []
+    ),
+    workspaces: loadFromStorage<Record<string, JobWorkspaceState>>(
+      profileStorageKey(STORAGE_KEYS.workspaces, mode),
+      {}
+    ),
+    applications: loadFromStorage<ApplicationRow[]>(
+      profileStorageKey(STORAGE_KEYS.applications, mode),
+      INITIAL_APPLICATIONS
+    ),
+  };
+}
+
+function personalizeGeneralSnapshot(
+  snapshot: ProfileWorkspaceSnapshot,
+  prevProfile: UserProfile | null,
+  nextProfile: UserProfile
+): ProfileWorkspaceSnapshot {
+  if (nextProfile.mode !== 'general') return snapshot;
+  const replaceableNames = new Set<string>([DEFAULT_GENERAL_NAME]);
+  const replaceableEmails = new Set<string>([buildProfileEmail(DEFAULT_GENERAL_NAME)]);
+  if (prevProfile && prevProfile.mode === 'general') {
+    replaceableNames.add(prevProfile.fullName);
+    replaceableEmails.add(buildProfileEmail(prevProfile.fullName));
+  }
+  const nextName = nextProfile.fullName;
+  const nextEmail = buildProfileEmail(nextName);
+
+  const patchResume = (resume: ResumeData): ResumeData => ({
+    ...resume,
+    fullName: replaceableNames.has(resume.fullName) ? nextName : resume.fullName,
+    email: replaceableEmails.has(resume.email) ? nextEmail : resume.email,
+  });
+
+  const nextWorkspaces: Record<string, JobWorkspaceState> = {};
+  for (const [id, ws] of Object.entries(snapshot.workspaces)) {
+    nextWorkspaces[id] = {
+      ...ws,
+      tailoredResume: patchResume(ws.tailoredResume),
+    };
+  }
+
+  return {
+    ...snapshot,
+    resumes: {
+      hr: patchResume(snapshot.resumes.hr),
+      pm: patchResume(snapshot.resumes.pm),
+    },
+    formFillFields: snapshot.formFillFields.map((f) => {
+      if (f.id === 'ff-full-name' && replaceableNames.has(f.value)) {
+        return { ...f, value: nextName };
+      }
+      if (f.id === 'ff-email' && replaceableEmails.has(f.value)) {
+        return { ...f, value: nextEmail };
+      }
+      return f;
+    }),
+    workspaces: nextWorkspaces,
   };
 }
 
@@ -207,59 +358,46 @@ export function App() {
     streakLit?: boolean;
   } | null>(null);
 
-  const [dailyGrind, setDailyGrind] = useState<DailyGrindRecord>(() =>
-    normalizeDailyGrindRecord(
-      loadFromStorage<Partial<DailyGrindRecord> | null>(DAILY_GRIND_STORAGE_KEY, null)
+  const [storedProfile, setStoredProfile] = useState<UserProfile | null>(loadStoredUserProfile);
+  const activeProfile = useMemo<UserProfile>(
+    () => storedProfile ?? { fullName: DEFAULT_GENERAL_NAME, mode: 'general' },
+    [storedProfile]
+  );
+  const [showProfileSwitcher, setShowProfileSwitcher] = useState(false);
+
+  const [initialSnapshot] = useState<ProfileWorkspaceSnapshot>(() =>
+    loadProfileWorkspaceSnapshot(
+      loadStoredUserProfile() ?? { fullName: DEFAULT_GENERAL_NAME, mode: 'general' }
     )
   );
 
-  const [streakHistory, setStreakHistory] = useState<StreakHistoryMap>(() =>
-    normalizeStreakHistory(
-      loadFromStorage<StreakHistoryMap>(STREAK_HISTORY_STORAGE_KEY, {}),
-      normalizeDailyGrindRecord(
-        loadFromStorage<Partial<DailyGrindRecord> | null>(DAILY_GRIND_STORAGE_KEY, null)
-      )
-    )
+  const [dailyGrind, setDailyGrind] = useState<DailyGrindRecord>(initialSnapshot.dailyGrind);
+  const [streakHistory, setStreakHistory] = useState<StreakHistoryMap>(
+    initialSnapshot.streakHistory
   );
-
   const [interviewAttempts, setInterviewAttempts] = useState<
     Record<string, InterviewPracticeAttempt>
-  >(() => loadFromStorage(STORAGE_KEYS.interviewAttempts, {}));
-
-  const [customContacts, setCustomContacts] = useState<GoogleNetworkContact[]>(() =>
-    loadFromStorage(STORAGE_KEYS.customContacts, [])
+  >(initialSnapshot.interviewAttempts);
+  const [customContacts, setCustomContacts] = useState<GoogleNetworkContact[]>(
+    initialSnapshot.customContacts
   );
-
-  const [connectionRecords, setConnectionRecords] = useState<Record<string, ConnectionRecord>>(() =>
-    loadFromStorage(STORAGE_KEYS.connectionRecords, {})
+  const [connectionRecords, setConnectionRecords] = useState<Record<string, ConnectionRecord>>(
+    initialSnapshot.connectionRecords
   );
-
-  const [resumes, setResumes] = useState<Record<JobTrack, ResumeData>>(() =>
-    mergeDefaultResumes(loadFromStorage(STORAGE_KEYS.resumes, {}))
+  const [resumes, setResumes] = useState<Record<JobTrack, ResumeData>>(initialSnapshot.resumes);
+  const [coverLetterTemplate, setCoverLetterTemplate] = useState<CoverLetterTemplate>(
+    initialSnapshot.coverLetterTemplate
   );
-
-  const [coverLetterTemplate, setCoverLetterTemplate] = useState<CoverLetterTemplate>(() =>
-    loadFromStorage(STORAGE_KEYS.coverTemplate, DEFAULT_COVER_LETTER_TEMPLATE)
+  const [formFillFields, setFormFillFields] = useState<FormFillField[]>(
+    initialSnapshot.formFillFields
   );
-
-  const [formFillFields, setFormFillFields] = useState<FormFillField[]>(() =>
-    mergeFormFillDefaults(loadFromStorage(STORAGE_KEYS.formFill, DEFAULT_FORM_FILL_FIELDS))
+  const [customJobs, setCustomJobs] = useState<JobListing[]>(initialSnapshot.customJobs);
+  const [hiddenIds, setHiddenIds] = useState<string[]>(initialSnapshot.hiddenIds);
+  const [workspaces, setWorkspaces] = useState<Record<string, JobWorkspaceState>>(
+    initialSnapshot.workspaces
   );
-
-  const [customJobs, setCustomJobs] = useState<JobListing[]>(() =>
-    loadFromStorage(STORAGE_KEYS.customJobs, [])
-  );
-
-  const [hiddenIds, setHiddenIds] = useState<string[]>(() =>
-    loadFromStorage(STORAGE_KEYS.hiddenIds, [])
-  );
-
-  const [workspaces, setWorkspaces] = useState<Record<string, JobWorkspaceState>>(() =>
-    loadFromStorage(STORAGE_KEYS.workspaces, {})
-  );
-
-  const [applications, setApplications] = useState<ApplicationRow[]>(() =>
-    loadFromStorage(STORAGE_KEYS.applications, INITIAL_APPLICATIONS)
+  const [applications, setApplications] = useState<ApplicationRow[]>(
+    initialSnapshot.applications
   );
 
   const theme: ThemeMode = resolveInitialTheme(themeOverride, systemDark);
@@ -268,7 +406,7 @@ export function App() {
   const allJobs = useMemo(() => {
     const seen = new Set<string>();
     const merged: JobListing[] = [];
-    for (const j of [...customJobs, ...INITIAL_JOBS]) {
+    for (const j of [...customJobs, ...buildInitialJobsForProfile(activeProfile)]) {
       const key = `${j.company.toLowerCase()}::${j.title.toLowerCase()}`;
       if (seen.has(j.id) || seen.has(key)) continue;
       seen.add(j.id);
@@ -276,7 +414,7 @@ export function App() {
       merged.push(j);
     }
     return merged;
-  }, [customJobs]);
+  }, [customJobs, activeProfile]);
 
   const googleQuota = useMemo(
     () => computeRolling30DayGoogleQuota(applications),
@@ -319,52 +457,111 @@ export function App() {
   }, [activeAccent, theme]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.resumes, resumes);
-  }, [resumes]);
+    if (!storedProfile) return;
+    saveToStorage(profileStorageKey(STORAGE_KEYS.resumes, storedProfile.mode), resumes);
+  }, [resumes, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.coverTemplate, coverLetterTemplate);
-  }, [coverLetterTemplate]);
+    if (!storedProfile) return;
+    saveToStorage(
+      profileStorageKey(STORAGE_KEYS.coverTemplate, storedProfile.mode),
+      coverLetterTemplate
+    );
+  }, [coverLetterTemplate, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.formFill, formFillFields);
-  }, [formFillFields]);
+    if (!storedProfile) return;
+    saveToStorage(profileStorageKey(STORAGE_KEYS.formFill, storedProfile.mode), formFillFields);
+  }, [formFillFields, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.customJobs, customJobs);
-  }, [customJobs]);
+    if (!storedProfile) return;
+    saveToStorage(profileStorageKey(STORAGE_KEYS.customJobs, storedProfile.mode), customJobs);
+  }, [customJobs, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.hiddenIds, hiddenIds);
-  }, [hiddenIds]);
+    if (!storedProfile) return;
+    saveToStorage(profileStorageKey(STORAGE_KEYS.hiddenIds, storedProfile.mode), hiddenIds);
+  }, [hiddenIds, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.workspaces, workspaces);
-  }, [workspaces]);
+    if (!storedProfile) return;
+    saveToStorage(profileStorageKey(STORAGE_KEYS.workspaces, storedProfile.mode), workspaces);
+  }, [workspaces, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.applications, applications);
-  }, [applications]);
+    if (!storedProfile) return;
+    saveToStorage(profileStorageKey(STORAGE_KEYS.applications, storedProfile.mode), applications);
+  }, [applications, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(DAILY_GRIND_STORAGE_KEY, dailyGrind);
-  }, [dailyGrind]);
+    if (!storedProfile) return;
+    saveToStorage(profileStorageKey(DAILY_GRIND_STORAGE_KEY, storedProfile.mode), dailyGrind);
+  }, [dailyGrind, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STREAK_HISTORY_STORAGE_KEY, streakHistory);
-  }, [streakHistory]);
+    if (!storedProfile) return;
+    saveToStorage(
+      profileStorageKey(STREAK_HISTORY_STORAGE_KEY, storedProfile.mode),
+      streakHistory
+    );
+  }, [streakHistory, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.interviewAttempts, interviewAttempts);
-  }, [interviewAttempts]);
+    if (!storedProfile) return;
+    saveToStorage(
+      profileStorageKey(STORAGE_KEYS.interviewAttempts, storedProfile.mode),
+      interviewAttempts
+    );
+  }, [interviewAttempts, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.customContacts, customContacts);
-  }, [customContacts]);
+    if (!storedProfile) return;
+    saveToStorage(
+      profileStorageKey(STORAGE_KEYS.customContacts, storedProfile.mode),
+      customContacts
+    );
+  }, [customContacts, storedProfile]);
 
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.connectionRecords, connectionRecords);
-  }, [connectionRecords]);
+    if (!storedProfile) return;
+    saveToStorage(
+      profileStorageKey(STORAGE_KEYS.connectionRecords, storedProfile.mode),
+      connectionRecords
+    );
+  }, [connectionRecords, storedProfile]);
+
+  const handleSelectProfileName = useCallback(
+    (rawName: string) => {
+      const nextProfile = resolveUserProfile(rawName);
+      saveStoredUserProfile(nextProfile);
+      const loaded = loadProfileWorkspaceSnapshot(nextProfile);
+      const personalized = personalizeGeneralSnapshot(loaded, storedProfile, nextProfile);
+
+      setDailyGrind(personalized.dailyGrind);
+      setStreakHistory(personalized.streakHistory);
+      setInterviewAttempts(personalized.interviewAttempts);
+      setCustomContacts(personalized.customContacts);
+      setConnectionRecords(personalized.connectionRecords);
+      setResumes(personalized.resumes);
+      setCoverLetterTemplate(personalized.coverLetterTemplate);
+      setFormFillFields(personalized.formFillFields);
+      setCustomJobs(personalized.customJobs);
+      setHiddenIds(personalized.hiddenIds);
+      setWorkspaces(personalized.workspaces);
+      setApplications(personalized.applications);
+      setStoredProfile(nextProfile);
+      setShowProfileSwitcher(false);
+      setLastSavedTime(null);
+      if (storedProfile && storedProfile.mode !== nextProfile.mode) {
+        setSelectedJobId(null);
+        setFocusContactId(undefined);
+        setUndoBanner(null);
+        setProgressToast(null);
+      }
+    },
+    [storedProfile]
+  );
 
   const showToastWithUndo = useCallback((message: string, onUndo: () => void) => {
     setUndoBanner({
@@ -397,12 +594,12 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // First-time feature discovery tour (persists completion in localStorage)
+  // First-time feature discovery tour (waits until pre-screen profile is chosen, persists in localStorage)
   useEffect(() => {
-    if (loadFeatureTourCompleted()) return;
+    if (!storedProfile || loadFeatureTourCompleted()) return;
     const timer = window.setTimeout(() => setShowFeatureTour(true), 350);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [storedProfile]);
 
   const handleFinishFeatureTour = useCallback(() => {
     markFeatureTourCompleted();
@@ -872,6 +1069,33 @@ export function App() {
               <PWAInstallButton t={t} />
 
               <IconTooltip
+                label={
+                  lang === 'uk'
+                    ? `${activeProfile.fullName} · Змінити профіль`
+                    : `${activeProfile.fullName} · Switch profile`
+                }
+                side="bottom"
+              >
+                <Button
+                  variant="outline"
+                  size="default"
+                  data-testid="open-profile-switcher-btn"
+                  onClick={() => setShowProfileSwitcher(true)}
+                  aria-label={
+                    lang === 'uk'
+                      ? `Змінити профіль (${activeProfile.fullName})`
+                      : `Switch profile (${activeProfile.fullName})`
+                  }
+                  className="h-9 w-9 shrink-0 gap-1.5 px-0 text-xs font-bold sm:h-10 sm:w-10 lg:w-auto lg:max-w-[160px] lg:px-3"
+                >
+                  <User className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="hidden truncate lg:inline">
+                    {getFirstName(activeProfile.fullName)}
+                  </span>
+                </Button>
+              </IconTooltip>
+
+              <IconTooltip
                 label={lang === 'uk' ? 'Огляд функцій' : 'Quick tour'}
                 side="bottom"
               >
@@ -932,6 +1156,7 @@ export function App() {
         <main className="mx-auto max-w-[1280px] px-4 pt-3.5 pb-28 sm:px-6 sm:pt-5 sm:pb-32">
           {activeTab === 'practice' ? (
             <DailyGrindMode
+              profile={activeProfile}
               dailyGrind={dailyGrind}
               streakHistory={streakHistory}
               attempts={interviewAttempts}
@@ -983,6 +1208,8 @@ export function App() {
             />
           ) : activeTab === 'resumes' ? (
             <ResumesTab
+              key={activeProfile.mode}
+              profile={activeProfile}
               resumes={resumes}
               coverLetterTemplate={coverLetterTemplate}
               formFillFields={formFillFields}
@@ -995,6 +1222,7 @@ export function App() {
             />
           ) : (
             <TrackerTab
+              profile={activeProfile}
               applications={applications}
               quota={googleQuota}
               t={t}
@@ -1056,6 +1284,18 @@ export function App() {
           onLanguageChange={handleLanguageChange}
           onSelectTheme={selectTheme}
           onFinish={handleFinishFeatureTour}
+        />
+
+        <ProfileGateModal
+          open={!storedProfile || showProfileSwitcher}
+          dismissible={Boolean(storedProfile)}
+          initialName={storedProfile?.fullName ?? ''}
+          lang={lang}
+          theme={theme}
+          onLanguageChange={handleLanguageChange}
+          onToggleTheme={toggleTheme}
+          onSubmitName={handleSelectProfileName}
+          onClose={() => setShowProfileSwitcher(false)}
         />
 
         {/* Neo-brutalist floating toast stack positioned above the floating dock */}

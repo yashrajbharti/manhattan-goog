@@ -77,7 +77,7 @@ export interface InterviewRubricScores {
 
 export interface InterviewJudgeFeedback {
   overallScore: number;
-  verdict: 'Strong Hire Signal' | 'Hire Signal' | 'Needs Polish' | 'Too Brief';
+  verdict: 'Strong Hire Signal' | 'Hire Signal' | 'Needs Polish' | 'Too Brief' | 'Off-Topic';
   summary: string;
   rubricScores: InterviewRubricScores;
   strengths: string[];
@@ -86,6 +86,11 @@ export interface InterviewJudgeFeedback {
   missingPoints: string[];
   polishedSample: string;
   followUpQuestion: string;
+  relevance?: {
+    onTopic: boolean;
+    score: number;
+    method: 'semantic' | 'lexical';
+  };
 }
 
 export interface InterviewPracticeAttempt {

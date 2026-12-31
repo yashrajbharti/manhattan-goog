@@ -237,28 +237,54 @@ export function generateCoverLetter(
     .replace(/\{\{role\}\}/g, job.title)
     .replace(/\{\{company\}\}/g, job.company);
 
+  const isAnastasiia = base.fullName.trim().toLowerCase() === 'anastasiia khalkovska';
+  const latestExp = base.experience[0];
+  const earlierExp = base.experience[base.experience.length - 1];
+  const city = base.location?.trim() || 'New York, NY';
+
   let opening = openingBase;
   if (options.tone === 'warm') {
     opening = `I was excited to see the ${job.title} track at ${job.company} (${job.neighborhood}). ${openingBase}`;
   } else if (options.tone === 'executive') {
-    opening = `${openingBase} Combining U.S. HR compliance operations across 140+ staff with cross-functional project delivery for global enterprise clients, I am ready to contribute structured, people-first execution to ${job.company}.`;
+    opening = isAnastasiia
+      ? `${openingBase} Combining U.S. HR compliance operations across 140+ staff with cross-functional project delivery for global enterprise clients, I am ready to contribute structured, people-first execution to ${job.company}.`
+      : `${openingBase} Combining U.S. HR compliance operations with cross-functional project delivery, I am ready to contribute structured, people-first execution to ${job.company}.`;
   }
 
-  const bodyByTrack: Record<JobListing['track'], string[]> = {
-    hr: [
-      `At Astra True Care and Nurturing Angels, I owned day-to-day HR operations and compliance for 140+ employees—including HRIS records, I-9, W-4, E-Verify, background checks, benefits support, and certification tracking—with zero audit lapses and 99% on-time renewals. I also trained and onboarded 65+ new hires, cutting onboarding turnaround time by 28% while serving as a calm first point of contact for 45+ weekly inquiries.`,
-      `Earlier, as a Project Manager at Morion, I coordinated 18 stakeholders to deliver 12 digital and publication projects on time. That mix of operational rigor, structured communication, and genuine care for people aligns directly with ${job.company}'s People Operations standards.`,
-    ],
-    pm: [
-      `As a Project Manager at Morion, I delivered a medication-dosage calculator app end to end for Abbott, Servier, and Sandoz with a 6-person team—reaching 14,500+ professionals—and coordinated 18 stakeholders across 12 on-time projects. Those launches built strong habits in scoping, QA coordination, stakeholder alignment, and risk tracking.`,
-      `In New York, I applied that same structured execution to high-compliance U.S. workforce operations at Astra True Care and Nurturing Angels, keeping 140+ staff 99% compliant with zero audit lapses and cutting onboarding turnaround time by 28%. I would love to bring that calm, cross-functional delivery discipline to ${job.company}.`,
-    ],
-  };
+  const bodyByTrack: Record<JobListing['track'], string[]> = isAnastasiia
+    ? {
+        hr: [
+          `At Astra True Care and Nurturing Angels, I owned day-to-day HR operations and compliance for 140+ employees—including HRIS records, I-9, W-4, E-Verify, background checks, benefits support, and certification tracking—with zero audit lapses and 99% on-time renewals. I also trained and onboarded 65+ new hires, cutting onboarding turnaround time by 28% while serving as a calm first point of contact for 45+ weekly inquiries.`,
+          `Earlier, as a Project Manager at Morion, I coordinated 18 stakeholders to deliver 12 digital and publication projects on time. That mix of operational rigor, structured communication, and genuine care for people aligns directly with ${job.company}'s People Operations standards.`,
+        ],
+        pm: [
+          `As a Project Manager at Morion, I delivered a medication-dosage calculator app end to end for Abbott, Servier, and Sandoz with a 6-person team—reaching 14,500+ professionals—and coordinated 18 stakeholders across 12 on-time projects. Those launches built strong habits in scoping, QA coordination, stakeholder alignment, and risk tracking.`,
+          `In New York, I applied that same structured execution to high-compliance U.S. workforce operations at Astra True Care and Nurturing Angels, keeping 140+ staff 99% compliant with zero audit lapses and cutting onboarding turnaround time by 28%. I would love to bring that calm, cross-functional delivery discipline to ${job.company}.`,
+        ],
+      }
+    : {
+        hr: [
+          latestExp
+            ? `Most recently as ${latestExp.role} at ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I owned day-to-day HR operations, onboarding, and compliance workflows.'} ${base.summary[1] || ''}`.trim()
+            : `In my recent HR operations work, I managed HRIS records, compliance audits, benefits support, and structured onboarding programs with high accuracy and responsive employee support.`,
+          earlierExp && earlierExp !== latestExp
+            ? `Earlier as ${earlierExp.role} at ${earlierExp.company}, I partnered across cross-functional teams to deliver structured initiatives on schedule. That mix of operational rigor, clear communication, and genuine care for people aligns directly with ${job.company}'s People Operations standards.`
+            : `That mix of operational rigor, structured communication, and genuine care for people aligns directly with ${job.company}'s People Operations standards.`,
+        ],
+        pm: [
+          earlierExp
+            ? `As ${earlierExp.role} at ${earlierExp.company}, ${earlierExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I led cross-functional projects from scoping through launch and stakeholder alignment.'} Those launches built strong habits in scoping, QA coordination, stakeholder alignment, and risk tracking.`
+            : `Across my project management work, I led cross-functional digital and operational launches from scoping and QA coordination through stakeholder alignment and risk tracking.`,
+          latestExp && latestExp !== earlierExp
+            ? `Most recently at ${latestExp.company}, I applied that same structured execution to high-compliance workforce operations, keeping processes reliable while streamlining turnaround time. I would love to bring that calm, cross-functional delivery discipline to ${job.company}.`
+            : `I would love to bring that calm, structured cross-functional delivery discipline to ${job.company}.`,
+        ],
+      };
 
   const [para1, para2] = bodyByTrack[job.track];
   const closing =
     template.closingLine ||
-    'I am based in Brooklyn, NY with an easy commute to Google NYC offices—and equally effective in remote or hybrid collaboration—authorized to work in the U.S. without sponsorship, and would love to discuss how my background can support your team.';
+    `I am based in ${city} with an easy commute to Google NYC offices—and equally effective in remote or hybrid collaboration—authorized to work in the U.S. without sponsorship, and would love to discuss how my background can support your team.`;
   const extra = template.customNote?.trim() ? `\n\n${template.customNote.trim()}` : '';
 
   const signOff =
@@ -292,16 +318,33 @@ export function generateCommonQA(base: ResumeData, job: JobListing): QAItem[] {
   const langs = base.languages.map((l) => `${l.language} (${l.level})`).join(', ');
   const primarySkill = base.skills[0]?.items ?? '';
   const tools = base.skills[1]?.items ?? '';
+  const isAnastasiia = base.fullName.trim().toLowerCase() === 'anastasiia khalkovska';
+  const latestExp = base.experience[0];
+  const earlierExp = base.experience[base.experience.length - 1];
 
-  const whyRoleByTrack: Record<JobListing['track'], string> = {
-    hr: `I have 2+ years of hands-on U.S. HR operations and compliance experience in New York (HRIS, I-9, W-4, E-Verify, background checks, benefits, and onboarding for 140+ staff with zero audit lapses), plus earlier Project Management experience coordinating 18 stakeholders. Google's data-informed, human-centered People Operations approach aligns directly with how I work.`,
-    pm: `I love turning ambiguous, compliance-heavy initiatives into calm, predictable launches. At Morion I delivered 12 cross-functional projects—including a clinician dosage-calculator app for Abbott, Servier, and Sandoz reaching 14,500+ users—and in NYC I streamlined workforce operations to cut onboarding turnaround by 28%. I want to bring that structured execution to ${job.company}'s ${job.title} team.`,
-  };
+  const whyRoleByTrack: Record<JobListing['track'], string> = isAnastasiia
+    ? {
+        hr: `I have 2+ years of hands-on U.S. HR operations and compliance experience in New York (HRIS, I-9, W-4, E-Verify, background checks, benefits, and onboarding for 140+ staff with zero audit lapses), plus earlier Project Management experience coordinating 18 stakeholders. Google's data-informed, human-centered People Operations approach aligns directly with how I work.`,
+        pm: `I love turning ambiguous, compliance-heavy initiatives into calm, predictable launches. At Morion I delivered 12 cross-functional projects—including a clinician dosage-calculator app for Abbott, Servier, and Sandoz reaching 14,500+ users—and in NYC I streamlined workforce operations to cut onboarding turnaround by 28%. I want to bring that structured execution to ${job.company}'s ${job.title} team.`,
+      }
+    : {
+        hr: `I bring hands-on U.S. HR operations and compliance experience (${primarySkill.slice(0, 120)}), paired with cross-functional project coordination. ${job.company}'s data-informed, human-centered People Operations approach aligns directly with how I work.`,
+        pm: `I enjoy turning ambiguous, cross-functional initiatives into predictable, high-quality launches. ${base.summary[0] || base.about} I want to bring that structured execution to ${job.company}'s ${job.title} team.`,
+      };
 
-  const challengeByTrack: Record<JobListing['track'], string> = {
-    hr: `At Astra True Care, I guided 65+ employees through the CDPAP-to-PCA transition while maintaining 99% on-time compliance across 140+ records. By building a structured orientation guide and serving as a calm first point of contact for 45+ weekly requests, we cut onboarding turnaround time by 28% with zero audit lapses.`,
-    pm: `At Morion, I coordinated 18 stakeholders across medical, engineering, and marketing teams to deliver a medication-dosage calculator app for Abbott, Servier, and Sandoz from scoping and QA testing through ongoing maintenance, hitting every release milestone cleanly.`,
-  };
+  const challengeByTrack: Record<JobListing['track'], string> = isAnastasiia
+    ? {
+        hr: `At Astra True Care, I guided 65+ employees through the CDPAP-to-PCA transition while maintaining 99% on-time compliance across 140+ records. By building a structured orientation guide and serving as a calm first point of contact for 45+ weekly requests, we cut onboarding turnaround time by 28% with zero audit lapses.`,
+        pm: `At Morion, I coordinated 18 stakeholders across medical, engineering, and marketing teams to deliver a medication-dosage calculator app for Abbott, Servier, and Sandoz from scoping and QA testing through ongoing maintenance, hitting every release milestone cleanly.`,
+      }
+    : {
+        hr: latestExp
+          ? `At ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I led structured onboarding and compliance improvements across the workforce.'} ${latestExp.bullets[1] || ''}`.trim()
+          : `I redesigned onboarding and compliance tracking workflows to reduce turnaround time while keeping audit readiness high and supporting employees calmly.`,
+        pm: earlierExp
+          ? `At ${earlierExp.company}, ${earlierExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I aligned cross-functional stakeholders to ship complex milestones on schedule.'} ${earlierExp.bullets[1] || ''}`.trim()
+          : `I aligned cross-functional partners around clear milestones, RACI ownership, and launch-readiness checklists to deliver on time and within scope.`,
+      };
 
   const locationAnswer =
     job.workMode === 'Remote'
@@ -422,7 +465,7 @@ export function generateQuickOutreachMessage(
   candidateName: string,
   recipientFirstName?: string
 ): string {
-  const senderFirst = (candidateName || 'Anastasiia').trim().split(/\s+/)[0] || 'Anastasiia';
+  const senderFirst = (candidateName || 'John').trim().split(/\s+/)[0] || 'John';
   const greeting = recipientFirstName ? `Hi ${recipientFirstName},` : 'Hi!';
   const pitch = getTrackRolePitch(job.track);
   const full = `${greeting} I'm ${senderFirst}, ${pitch}. I'm preparing for ${job.company} ${job.track === 'hr' ? 'HR/People Ops' : 'PM'} roles (NYC or Remote) and would love to connect and hear about your experience at ${job.company}!`;

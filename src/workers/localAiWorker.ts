@@ -8,6 +8,7 @@ env.useBrowserCache = true;
 
 const MODEL_ID = 'HuggingFaceTB/SmolLM2-360M-Instruct';
 const WHISPER_MODEL_ID = 'Xenova/whisper-tiny.en';
+const EMBEDDING_MODEL_ID = 'Xenova/all-MiniLM-L6-v2';
 
 type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
@@ -23,12 +24,20 @@ type WorkerRequest =
       type: 'transcribe';
       requestId: string;
       audio: Float32Array;
+    }
+  | {
+      type: 'embed-similarity';
+      requestId: string;
+      answer: string;
+      references: string[];
     };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let generatorPromise: Promise<any> | null = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let transcriberPromise: Promise<any> | null = null;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let embedderPromise: Promise<any> | null = null;
 let loadedDevice: 'webgpu' | 'wasm' = 'wasm';
 
 async function detectDevice(): Promise<'webgpu' | 'wasm'> {
@@ -144,6 +153,66 @@ async function getTranscriber() {
   return transcriberPromise;
 }
 
+async function getEmbedder() {
+  if (!embedderPromise) {
+    embedderPromise = (async () => {
+      self.postMessage({
+        type: 'progress',
+        percent: 2,
+        status: 'Loading relevance model (WASM)...',
+      });
+
+      const pipe = await pipeline('feature-extraction', EMBEDDING_MODEL_ID, {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback: createProgressReporter('relevance model'),
+      });
+
+      self.postMessage({
+        type: 'ready',
+        model: EMBEDDING_MODEL_ID,
+        device: 'wasm',
+      });
+      return pipe;
+    })().catch((err) => {
+      embedderPromise = null;
+      throw err;
+    });
+  }
+  return embedderPromise;
+}
+
+function dotProduct(a: number[], b: number[]): number {
+  const len = Math.min(a.length, b.length);
+  let sum = 0;
+  for (let i = 0; i < len; i++) {
+    sum += a[i] * b[i];
+  }
+  return sum;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function tensorToRows(output: any): number[][] {
+  if (!output) return [];
+  if (typeof output.tolist === 'function') {
+    const raw = output.tolist();
+    if (Array.isArray(raw) && raw.length > 0) {
+      if (typeof raw[0] === 'number') return [raw as number[]];
+      if (Array.isArray(raw[0])) return raw as number[][];
+    }
+  }
+  if (output.data && Array.isArray(output.dims) && output.dims.length === 2) {
+    const [rows, cols] = output.dims as [number, number];
+    const flat = Array.from(output.data as ArrayLike<number>);
+    const matrix: number[][] = [];
+    for (let r = 0; r < rows; r++) {
+      matrix.push(flat.slice(r * cols, (r + 1) * cols));
+    }
+    return matrix;
+  }
+  return [];
+}
+
 self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
   const msg = event.data;
   if (!msg) return;
@@ -231,6 +300,61 @@ self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
         type: 'error',
         requestId: msg.requestId,
         error: err instanceof Error ? err.message : 'In-browser speech transcription failed.',
+      });
+    }
+    return;
+  }
+
+  if (msg.type === 'embed-similarity') {
+    try {
+      const refs = msg.references.map((r) => r.trim()).filter(Boolean);
+      const answer = msg.answer.trim();
+      if (!answer || refs.length === 0) {
+        self.postMessage({
+          type: 'result',
+          requestId: msg.requestId,
+          text: JSON.stringify({ maxSimilarity: 0, meanSimilarity: 0, similarities: [] }),
+        });
+        return;
+      }
+
+      const pipe = await getEmbedder();
+      self.postMessage({
+        type: 'generating',
+        requestId: msg.requestId,
+      });
+
+      const output = await pipe([answer, ...refs], {
+        pooling: 'mean',
+        normalize: true,
+      });
+      const rows = tensorToRows(output);
+      if (rows.length < 2) {
+        throw new Error('Embedding model returned unexpected shape.');
+      }
+      const answerVec = rows[0];
+      const similarities = rows.slice(1).map((refVec) => {
+        const sim = dotProduct(answerVec, refVec);
+        return Number.isFinite(sim) ? Math.max(-1, Math.min(1, sim)) : 0;
+      });
+      const maxSimilarity = Math.max(...similarities);
+      const meanSimilarity =
+        similarities.reduce((acc, v) => acc + v, 0) / Math.max(1, similarities.length);
+
+      self.postMessage({
+        type: 'result',
+        requestId: msg.requestId,
+        text: JSON.stringify({
+          maxSimilarity: Math.round(maxSimilarity * 1000) / 1000,
+          meanSimilarity: Math.round(meanSimilarity * 1000) / 1000,
+          similarities: similarities.map((s) => Math.round(s * 1000) / 1000),
+        }),
+      });
+    } catch (err) {
+      self.postMessage({
+        type: 'error',
+        requestId: msg.requestId,
+        error: err instanceof Error ? err.message : 'In-browser relevance check failed.',
       });
     }
   }

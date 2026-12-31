@@ -9,12 +9,14 @@ import type { DailyGrindRecord } from '../utils/dailyGrind';
 import { getTodayIso } from '../utils/filters';
 import { computeStreakStats, type StreakHistoryMap } from '../utils/streak';
 import type { AppLanguage, Dictionary } from '../utils/i18n';
+import type { UserProfile } from '../utils/profile';
 import { CircularProgressRing } from './CircularProgressRing';
 import { InterviewWarmupPanel } from './InterviewWarmupPanel';
 import { GoogleNetworkPanel } from './GoogleNetworkPanel';
 import { StreakPanel } from './StreakPanel';
 
 interface DailyGrindModeProps {
+  profile: UserProfile;
   dailyGrind: DailyGrindRecord;
   streakHistory: StreakHistoryMap;
   attempts: Record<string, InterviewPracticeAttempt>;
@@ -33,6 +35,7 @@ interface DailyGrindModeProps {
 type GrindModeTab = 'warmup' | 'connections' | 'streak';
 
 export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
+  profile,
   dailyGrind,
   streakHistory,
   attempts,
@@ -285,6 +288,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
         />
       ) : mode === 'connections' ? (
         <GoogleNetworkPanel
+          profile={profile}
           customContacts={customContacts}
           connectionRecords={connectionRecords}
           connectionsDone={connectionsDone}

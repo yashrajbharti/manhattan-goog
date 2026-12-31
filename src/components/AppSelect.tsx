@@ -67,16 +67,13 @@ export function AppSelect<T extends string = string>({
       <SelectContent
         align={align}
         alignItemWithTrigger={false}
-        className={cn(
-          'min-w-[140px] border border-border bg-popover p-1 text-popover-foreground shadow-lg ring-0',
-          contentClassName
-        )}
+        className={cn('min-w-[140px] ring-0', contentClassName)}
       >
         {options.map((opt) => (
           <SelectItem
             key={opt.value}
             value={opt.value}
-            className="cursor-pointer rounded-md px-2 py-1.5 text-xs focus:bg-accent focus:text-accent-foreground"
+            className="cursor-pointer rounded-md px-2 py-1.5 text-xs font-medium focus:bg-accent focus:text-accent-foreground"
           >
             {opt.label}
           </SelectItem>

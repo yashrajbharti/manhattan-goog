@@ -516,7 +516,7 @@ export const INTERVIEW_QUESTIONS: InterviewQuestion[] = [
     track: 'hr',
     category: 'hr_role',
     question: 'Describe how you would audit an HR compliance workflow (e.g., I-9 / work authorization or mandatory training).',
-    whyAsked: 'Directly highlights Anastasiia compliance and documentation strengths.',
+    whyAsked: 'Directly highlights compliance and documentation strengths.',
     keyTerms: ['compliance', 'audit', 'remediation', 'access control', 'deadlines', 'root cause'],
     talkingPoints: ['Verify completeness, timeliness, and proper storage/privacy', 'Flag and remediate gaps immediately with clear owners', 'Automate reminders so future cycles stay 100% compliant'],
     sampleAnswer: 'I start by defining the exact compliance standard and sampling or reviewing the full population against required fields and due dates. Any missing or expiring records get logged into a secure remediation tracker with clear owners and short follow-up windows. Finally, I trace why the gap occurred—such as a missed onboarding handoff—and build automated reminders or validation checks so the audit stays clean going forward.',

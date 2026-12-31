@@ -51,6 +51,19 @@ import {
   getFeatureTourSteps,
   shouldAutoStartFeatureTour,
 } from './tour';
+import {
+  ANASTASIIA_CANONICAL_NAME,
+  buildDefaultCoverTemplateForProfile,
+  buildDefaultFormFillFieldsForProfile,
+  buildDefaultResumesForProfile,
+  buildDiscoveryPresetsForProfile,
+  buildFeaturedContactsForProfile,
+  buildInitialJobsForProfile,
+  DEFAULT_GENERAL_NAME,
+  isAnastasiiaProfileName,
+  profileStorageKey,
+  resolveUserProfile,
+} from './profile';
 import type { ApplicationRow, InterviewCategory } from '../types';
 
 describe('Google Prep · Base Resumes (Strictly 2 Tracks)', () => {
@@ -158,6 +171,69 @@ describe('Google Prep · 160+ Interview Warmup Question Bank', () => {
     assert.equal(brief.verdict, 'Too Brief');
     assert.ok(brief.overallScore < strong.overallScore);
     assert.ok(/[А-Яа-яІіЇїЄє]/.test(brief.summary));
+
+    // Fluent off-topic story containing STAR verbs + numbers must be flagged Off-Topic
+    const pastaOffTopic = evaluateInterviewAnswerLocally({
+      question: sampleQ.question,
+      whyAsked: sampleQ.whyAsked,
+      category: sampleQ.category,
+      track: sampleQ.track,
+      answer:
+        'When I made pasta for my family last Sunday, I built a really nice tomato sauce with 3 cloves of garlic and 2 cans of San Marzano tomatoes. I partnered with my brother in the kitchen and set up the table so that dinner was ready on time within 45 minutes. Everyone loved the result and we saved 50 dollars compared to eating out.',
+      keyTerms: sampleQ.keyTerms,
+      talkingPoints: sampleQ.talkingPoints,
+      sampleAnswer: sampleQ.sampleAnswer,
+      lang: 'en',
+    });
+    assert.equal(pastaOffTopic.verdict, 'Off-Topic');
+    assert.ok(
+      pastaOffTopic.overallScore <= 3.0,
+      `Expected off-topic score <= 3.0, got ${pastaOffTopic.overallScore}`
+    );
+    assert.equal(pastaOffTopic.rubricScores.roleKnowledge, 1);
+    assert.equal(pastaOffTopic.rubricScores.googleyness, 1);
+    assert.equal(pastaOffTopic.relevance?.onTopic, false);
+    assert.equal(pastaOffTopic.relevance?.method, 'lexical');
+    assert.ok(!pastaOffTopic.strengths.some((s) => /Strong STAR|stays focused/i.test(s)));
+
+    // Semantic embedding similarity < 0.24 flags wrong-topic answers even with some workplace words
+    const semanticOffTopic = evaluateInterviewAnswerLocally({
+      question: sampleQ.question,
+      whyAsked: sampleQ.whyAsked,
+      category: sampleQ.category,
+      track: sampleQ.track,
+      answer:
+        'I enjoy organizing my home desk and testing different mechanical keyboards every quarter because typing comfortably makes my mornings feel more productive and calm.',
+      keyTerms: sampleQ.keyTerms,
+      talkingPoints: sampleQ.talkingPoints,
+      sampleAnswer: sampleQ.sampleAnswer,
+      semanticSimilarity: 0.14,
+      lang: 'uk',
+    });
+    assert.equal(semanticOffTopic.verdict, 'Off-Topic');
+    assert.equal(semanticOffTopic.relevance?.onTopic, false);
+    assert.equal(semanticOffTopic.relevance?.method, 'semantic');
+    assert.ok(semanticOffTopic.overallScore <= 3.0);
+    assert.ok(/[А-Яа-яІіЇїЄє]/.test(semanticOffTopic.summary));
+
+    // Plain-English on-topic answer with strong semantic similarity is NOT flagged Off-Topic
+    const plainOnTopic = evaluateInterviewAnswerLocally({
+      question: sampleQ.question,
+      whyAsked: sampleQ.whyAsked,
+      category: sampleQ.category,
+      track: sampleQ.track,
+      answer:
+        'Last quarter two leads on my team strongly disagreed about delaying our release for extra testing. I met with each of them privately to listen to their concerns, mapped out customer risks on a shared doc, and proposed a phased rollout where core workflows shipped on time while lower-risk items got an extra week. Both aligned and we launched with zero severe bugs.',
+      keyTerms: sampleQ.keyTerms,
+      talkingPoints: sampleQ.talkingPoints,
+      sampleAnswer: sampleQ.sampleAnswer,
+      semanticSimilarity: 0.56,
+      lang: 'en',
+    });
+    assert.notEqual(plainOnTopic.verdict, 'Off-Topic');
+    assert.equal(plainOnTopic.relevance?.onTopic, true);
+    assert.equal(plainOnTopic.relevance?.method, 'semantic');
+    assert.ok(plainOnTopic.overallScore >= 7.0);
 
     const parsed = parseInterviewPolishOutput(
       'SUMMARY: Clear STAR narrative with strong de-escalation and measurable impact.\nPOLISHED: During a critical compliance launch, I de-escalated a heated disagreement privately and co-created a 5-point checklist that cut rework by 45%.'
@@ -507,5 +583,85 @@ describe('Google Prep · First-Time Feature Discovery Tour', () => {
     assert.ok(enSteps.every((s) => s.title.length > 3 && s.description.length > 15));
     assert.ok(ukSteps.every((s) => s.title.length > 3 && s.description.length > 15));
     assert.ok(enSteps.find((s) => s.id === 'bank')!.title.includes(String(INTERVIEW_QUESTIONS.length)));
+  });
+});
+
+describe('Google Prep · User Profile Generalization (John Doe) & Anastasiia Match', () => {
+  it('defaults blank names to John Doe, personalizes arbitrary names, and matches Anastasiia Khalkovska case-insensitively', () => {
+    assert.deepEqual(resolveUserProfile(''), { fullName: DEFAULT_GENERAL_NAME, mode: 'general' });
+    assert.deepEqual(resolveUserProfile('   '), { fullName: DEFAULT_GENERAL_NAME, mode: 'general' });
+    assert.deepEqual(resolveUserProfile('  Jane   Smith '), {
+      fullName: 'Jane Smith',
+      mode: 'general',
+    });
+    assert.deepEqual(resolveUserProfile('  anastasiia   khalkovska '), {
+      fullName: ANASTASIIA_CANONICAL_NAME,
+      mode: 'anastasiia',
+    });
+    assert.equal(isAnastasiiaProfileName('ANASTASIIA KHALKOVSKA'), true);
+    assert.equal(isAnastasiiaProfileName('John Doe'), false);
+
+    // Storage isolation preserves Anastasiia original keys and namespaces general users
+    assert.equal(profileStorageKey('gdesk_base_resumes_v1', 'anastasiia'), 'gdesk_base_resumes_v1');
+    assert.equal(
+      profileStorageKey('gdesk_base_resumes_v1', 'general'),
+      'general_gdesk_base_resumes_v1'
+    );
+  });
+
+  it('builds completely generalized John Doe / custom resumes, form fill, cover letters, Q&A, jobs, and connections with zero personal leakage', () => {
+    const john = resolveUserProfile('');
+    const resumes = buildDefaultResumesForProfile(john);
+    const coverTpl = buildDefaultCoverTemplateForProfile(john);
+    const formFill = buildDefaultFormFillFieldsForProfile(john);
+    const contacts = buildFeaturedContactsForProfile(john);
+    const presets = buildDiscoveryPresetsForProfile(john);
+    const jobs = buildInitialJobsForProfile(john);
+
+    for (const track of ['hr', 'pm'] as const) {
+      assert.equal(resumes[track].fullName, 'John Doe');
+      assert.equal(resumes[track].email, 'john.doe@example.com');
+      assert.equal(resumes[track].location, 'New York, NY');
+      assert.equal(resumes[track].originalPdfPath, '');
+      assert.deepEqual(findPlaceholders(resumes[track]), []);
+      const blob = JSON.stringify(resumes[track]);
+      assert.ok(!/anastasiia|khalkovska|brooklyn|astra true care|morion|nurturing angels/i.test(blob));
+    }
+
+    assert.equal(formFill.find((f) => f.id === 'ff-full-name')?.value, 'John Doe');
+    assert.equal(formFill.find((f) => f.id === 'ff-email')?.value, 'john.doe@example.com');
+    assert.ok(!/anastasiia|khalkovska|brooklyn|astra true care/i.test(JSON.stringify(formFill)));
+
+    // Cover letter and Common Q&A generated for John Doe contain zero Anastasiia companies
+    const sampleHrJob = jobs.find((j) => j.track === 'hr')!;
+    const samplePmJob = jobs.find((j) => j.track === 'pm')!;
+    const johnHrLetter = generateCoverLetter(resumes.hr, sampleHrJob, coverTpl, { tone: 'direct' });
+    const johnPmQa = generateCommonQA(resumes.pm, samplePmJob);
+    assert.ok(johnHrLetter.includes('John Doe'));
+    assert.ok(!/anastasiia|khalkovska|brooklyn|astra true care|morion|abbott/i.test(johnHrLetter));
+    assert.ok(!/anastasiia|khalkovska|brooklyn|astra true care|morion|abbott/i.test(JSON.stringify(johnPmQa)));
+
+    // General connections & jobs omit Anastasiia's 5 personal friends and Ukrainian community preset
+    assert.ok(contacts.length >= 3);
+    assert.ok(!contacts.some((c) => /lukasz|patricia|kass|gabor|dirk/i.test(c.name)));
+    assert.ok(!presets.some((p) => p.id === 'disc-ukraine'));
+    assert.ok(!/anastasiia|lukasz|patricia|kass dhillon|gabor|dirk/i.test(JSON.stringify(jobs)));
+  });
+
+  it('preserves 100% of Anastasiia Khalkovska original experience when her name is entered', () => {
+    const anastasiia = resolveUserProfile('Anastasiia Khalkovska');
+    const resumes = buildDefaultResumesForProfile(anastasiia);
+    const contacts = buildFeaturedContactsForProfile(anastasiia);
+    const presets = buildDiscoveryPresetsForProfile(anastasiia);
+    const jobs = buildInitialJobsForProfile(anastasiia);
+
+    assert.equal(resumes.hr.fullName, 'Anastasiia Khalkovska');
+    assert.equal(resumes.hr.email, 'khalkovska2497@gmail.com');
+    assert.equal(resumes.hr.location, 'Brooklyn, NY');
+    assert.ok(resumes.hr.originalPdfPath.includes('Khalkovska_Anastasiia_HR'));
+    assert.ok(contacts.some((c) => c.name === 'Lukasz Foretek'));
+    assert.equal(contacts.length, 5);
+    assert.ok(presets.some((p) => p.id === 'disc-ukraine'));
+    assert.ok(jobs.some((j) => j.contacts.some((c) => c.name === 'Lukasz Foretek')));
   });
 });

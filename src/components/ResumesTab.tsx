@@ -11,8 +11,13 @@ import type {
   ResumeData,
   ResumeTailorStyle,
 } from '../types';
-import { DEFAULT_COVER_LETTER_TEMPLATE, DEFAULT_RESUMES } from '../data/defaultResumes';
-import { DEFAULT_FORM_FILL_FIELDS } from '../utils/formFill';
+import {
+  buildDefaultCoverTemplateForProfile,
+  buildDefaultFormFillFieldsForProfile,
+  buildDefaultResumesForProfile,
+  formatProfileFileSlug,
+  type UserProfile,
+} from '../utils/profile';
 import { applyResumeStyleToBase, findPlaceholders } from '../utils/tailor';
 import {
   buildCoverLetterTemplateText,
@@ -35,6 +40,7 @@ import { ResumePreview } from './ResumePreview';
 import { WorkerProgressBar } from './WorkerProgressBar';
 
 interface ResumesTabProps {
+  profile: UserProfile;
   resumes: Record<JobTrack, ResumeData>;
   coverLetterTemplate: CoverLetterTemplate;
   formFillFields: FormFillField[];
@@ -50,6 +56,7 @@ type StudioSection = JobTrack | 'cover-template' | 'form-fill';
 type ResumeViewMode = 'preview' | 'split' | 'edit';
 
 export const ResumesTab: React.FC<ResumesTabProps> = ({
+  profile,
   resumes,
   coverLetterTemplate,
   formFillFields,
@@ -121,6 +128,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
       const nextTemplate = await aiGenerateCoverTemplate({
         currentTemplate: coverLetterTemplate,
         instruction: tplPrompt.trim(),
+        candidateName: resumes.hr.fullName || profile.fullName,
       });
       onUpdateCoverTemplate(nextTemplate);
       setTplReveal(true);
@@ -138,12 +146,13 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
 
   const handleReset = () => {
     if (active === 'cover-template') {
-      onUpdateCoverTemplate({ ...DEFAULT_COVER_LETTER_TEMPLATE });
+      onUpdateCoverTemplate(buildDefaultCoverTemplateForProfile(profile));
       setTplError('');
     } else if (active === 'form-fill') {
-      onUpdateFormFillFields(DEFAULT_FORM_FILL_FIELDS.map((f) => ({ ...f })));
+      onUpdateFormFillFields(buildDefaultFormFillFieldsForProfile(profile));
     } else {
-      onUpdateResume(active, { ...DEFAULT_RESUMES[active] });
+      const defaults = buildDefaultResumesForProfile(profile);
+      onUpdateResume(active, defaults[active]);
     }
     setConfirmReset(false);
   };
@@ -284,20 +293,27 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           </div>
 
           {isResumeTrack && (
-            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center xl:flex-nowrap">
-              <IconTooltip label={t.actions.originalPdf}>
-                <a
-                  href={activeResume.originalPdfPath}
-                  download={activeResume.originalPdfName}
-                  className={cn(
-                    buttonVariants({ variant: 'outline', size: 'sm' }),
-                    'w-full shrink-0 text-xs whitespace-nowrap sm:w-auto'
-                  )}
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t.actions.originalPdf}
-                </a>
-              </IconTooltip>
+            <div
+              className={cn(
+                'grid w-full gap-2 sm:flex sm:w-auto sm:items-center xl:flex-nowrap',
+                activeResume.originalPdfPath ? 'grid-cols-2' : 'grid-cols-1'
+              )}
+            >
+              {activeResume.originalPdfPath && (
+                <IconTooltip label={t.actions.originalPdf}>
+                  <a
+                    href={activeResume.originalPdfPath}
+                    download={activeResume.originalPdfName}
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'sm' }),
+                      'w-full shrink-0 text-xs whitespace-nowrap sm:w-auto'
+                    )}
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.actions.originalPdf}
+                  </a>
+                </IconTooltip>
+              )}
               <IconTooltip label={t.actions.downloadPdf}>
                 <Button
                   size="sm"
@@ -322,7 +338,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   onClick={() =>
                     downloadTextFile(
                       buildCoverLetterTemplateText(coverLetterTemplate, resumes.hr),
-                      'anastasiia_khalkovska_cover_letter_template.txt'
+                      `${formatProfileFileSlug(resumes.hr.fullName || profile.fullName)}_cover_letter_template.txt`
                     )
                   }
                   className="w-full shrink-0 text-xs whitespace-nowrap sm:w-auto"

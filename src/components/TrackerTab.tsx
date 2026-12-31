@@ -53,8 +53,10 @@ import { DatePickerField } from './DatePickerField';
 import { EmptyState } from './EmptyState';
 import { IconTooltip } from './IconTooltip';
 import { loadFromStorage, saveToStorage } from '../utils/storage';
+import { formatProfileFileSlug, type UserProfile } from '../utils/profile';
 
 interface TrackerTabProps {
+  profile: UserProfile;
   applications: ApplicationRow[];
   quota: MonthlyQuotaStatus;
   t: Dictionary;
@@ -95,7 +97,7 @@ const TRACK_DOT_CLS: Record<JobTrack, string> = {
   pm: 'bg-[#EA580C]',
 };
 
-const TRACKER_COLUMNS_STORAGE_KEY = 'gdesk_tracker_columns_v1';
+const TRACKER_COLUMNS_STORAGE_KEY = 'gdesk_tracker_columns_v2';
 const TRACKER_COLUMNS = [
   'company',
   'role',
@@ -107,6 +109,11 @@ const TRACKER_COLUMNS = [
   'notes',
 ] as const;
 type TrackerColumn = (typeof TRACKER_COLUMNS)[number];
+
+interface StoredTrackerColumnPrefs {
+  desktop: TrackerColumn[] | null;
+  mobile: TrackerColumn[] | null;
+}
 
 const DEFAULT_PHONE_COLUMNS: TrackerColumn[] = [
   'role',
@@ -121,6 +128,12 @@ function isTrackerColumn(value: unknown): value is TrackerColumn {
   return typeof value === 'string' && TRACKER_COLUMNS.some((column) => column === value);
 }
 
+function sanitizeColumnList(value: unknown): TrackerColumn[] | null {
+  if (!Array.isArray(value) || !value.every(isTrackerColumn)) return null;
+  const ordered = TRACKER_COLUMNS.filter((column) => value.includes(column));
+  return ordered.length > 0 ? ordered : null;
+}
+
 function localizeJobSource(source: string, t: Dictionary): string {
   const canonicalSource = JOB_SOURCES.find((knownSource) => knownSource === source);
   return canonicalSource ? t.jobSources[canonicalSource] : source;
@@ -133,13 +146,20 @@ function normalizeJobSource(source: string, t: Dictionary): string {
   return canonicalSource ?? source;
 }
 
-function readStoredTrackerColumns(): TrackerColumn[] | null {
+function readStoredTrackerColumns(): StoredTrackerColumnPrefs {
   const stored = loadFromStorage<unknown>(TRACKER_COLUMNS_STORAGE_KEY, null);
-  if (!Array.isArray(stored) || !stored.every(isTrackerColumn)) return null;
-  return TRACKER_COLUMNS.filter((column) => stored.includes(column));
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+    const obj = stored as { desktop?: unknown; mobile?: unknown };
+    return {
+      desktop: sanitizeColumnList(obj.desktop),
+      mobile: sanitizeColumnList(obj.mobile),
+    };
+  }
+  return { desktop: null, mobile: null };
 }
 
 export const TrackerTab: React.FC<TrackerTabProps> = ({
+  profile,
   applications,
   quota,
   t,
@@ -154,7 +174,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all');
   const [trackFilter, setTrackFilter] = useState<JobTrack | 'all'>('all');
   const [query, setQuery] = useState('');
-  const [selectedColumns, setSelectedColumns] = useState<TrackerColumn[] | null>(
+  const [columnPrefs, setColumnPrefs] = useState<StoredTrackerColumnPrefs>(
     readStoredTrackerColumns
   );
   const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
@@ -163,13 +183,19 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
     window.matchMedia('(min-width: 768px)').matches
   );
   const [columnPreferencesError, setColumnPreferencesError] = useState(false);
-  const columnCheckboxRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const columnsTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const columnOptionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(min-width: 768px)');
-    const handleChange = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
+    const sync = () => setIsDesktop(mediaQuery.matches);
+    sync();
+    mediaQuery.addEventListener('change', sync);
+    window.addEventListener('resize', sync);
+    return () => {
+      mediaQuery.removeEventListener('change', sync);
+      window.removeEventListener('resize', sync);
+    };
   }, []);
 
   // Add-row modal state
@@ -225,20 +251,37 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
     [t.tracker.allTracks, trackFullOptions]
   );
 
-  const defaultColumnsForViewport = () =>
-    isDesktop ? [...TRACKER_COLUMNS] : [...DEFAULT_PHONE_COLUMNS];
-  const isColumnVisible = (column: TrackerColumn) =>
-    selectedColumns === null || selectedColumns.includes(column);
-  const checkboxColumns = selectedColumns ?? (isDesktop ? TRACKER_COLUMNS : DEFAULT_PHONE_COLUMNS);
+  const getLiveViewportKey = (): keyof StoredTrackerColumnPrefs =>
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
+      ? 'desktop'
+      : 'mobile';
+
+  const viewportKey: keyof StoredTrackerColumnPrefs = isDesktop ? 'desktop' : 'mobile';
+  const defaultColumnsForKey = (key: keyof StoredTrackerColumnPrefs) =>
+    key === 'desktop' ? [...TRACKER_COLUMNS] : [...DEFAULT_PHONE_COLUMNS];
+  const activeSelectedColumns = columnPrefs[viewportKey];
+  const visibleColumns = activeSelectedColumns ?? defaultColumnsForKey(viewportKey);
+  const isColumnVisible = (column: TrackerColumn) => visibleColumns.includes(column);
 
   const handleToggleColumn = (column: TrackerColumn) => {
-    const current = selectedColumns ?? defaultColumnsForViewport();
-    const next = current.includes(column)
+    const liveKey = getLiveViewportKey();
+    const current = columnPrefs[liveKey] ?? defaultColumnsForKey(liveKey);
+    const isChecked = current.includes(column);
+    // Guard: never allow collapsing the table down to 0 visible columns
+    if (isChecked && current.length <= 1) {
+      return;
+    }
+    const next = isChecked
       ? current.filter((item) => item !== column)
       : [...current, column];
     const ordered = TRACKER_COLUMNS.filter((item) => next.includes(item));
-    if (saveToStorage(TRACKER_COLUMNS_STORAGE_KEY, ordered)) {
-      setSelectedColumns(ordered);
+    const nextPrefs: StoredTrackerColumnPrefs = {
+      ...columnPrefs,
+      [liveKey]: ordered,
+    };
+    if (saveToStorage(TRACKER_COLUMNS_STORAGE_KEY, nextPrefs)) {
+      setColumnPrefs(nextPrefs);
+      setIsDesktop(liveKey === 'desktop');
       setColumnPreferencesError(false);
     } else {
       setColumnPreferencesError(true);
@@ -248,11 +291,16 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   const focusColumnOption = (index: number) => {
     setActiveColumnIndex(index);
     if (!columnsMenuOpen) setColumnsMenuOpen(true);
-    window.setTimeout(() => columnCheckboxRefs.current[index]?.focus(), 0);
+    window.setTimeout(() => columnOptionRefs.current[index]?.focus(), 0);
+  };
+
+  const closeColumnsMenuAndFocusTrigger = () => {
+    setColumnsMenuOpen(false);
+    window.setTimeout(() => columnsTriggerRef.current?.focus(), 0);
   };
 
   const handleColumnOptionKeyDown = (
-    event: React.KeyboardEvent<HTMLInputElement>,
+    event: React.KeyboardEvent<HTMLButtonElement>,
     index: number
   ) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -260,14 +308,38 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
       const direction = event.key === 'ArrowDown' ? 1 : -1;
       const nextIndex = (index + direction + TRACKER_COLUMNS.length) % TRACKER_COLUMNS.length;
       setActiveColumnIndex(nextIndex);
-      columnCheckboxRefs.current[nextIndex]?.focus();
+      columnOptionRefs.current[nextIndex]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setActiveColumnIndex(0);
+      columnOptionRefs.current[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      const last = TRACKER_COLUMNS.length - 1;
+      setActiveColumnIndex(last);
+      columnOptionRefs.current[last]?.focus();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closeColumnsMenuAndFocusTrigger();
     }
   };
 
   const handleResetColumns = () => {
+    const liveKey = getLiveViewportKey();
+    const nextPrefs: StoredTrackerColumnPrefs = {
+      ...columnPrefs,
+      [liveKey]: null,
+    };
     try {
-      window.localStorage.removeItem(TRACKER_COLUMNS_STORAGE_KEY);
-      setSelectedColumns(null);
+      if (nextPrefs.desktop === null && nextPrefs.mobile === null) {
+        window.localStorage.removeItem(TRACKER_COLUMNS_STORAGE_KEY);
+      } else {
+        if (!saveToStorage(TRACKER_COLUMNS_STORAGE_KEY, nextPrefs)) {
+          setColumnPreferencesError(true);
+          return;
+        }
+      }
+      setColumnPrefs(nextPrefs);
       setColumnPreferencesError(false);
     } catch (error) {
       console.error('Unable to reset tracker column preferences.', error);
@@ -325,7 +397,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
     const csv = applicationsToCsv(filteredRows);
     downloadTextFile(
       csv,
-      `anastasiia_google_applications_${getTodayIso()}.csv`,
+      `${formatProfileFileSlug(profile.fullName)}_google_applications_${getTodayIso()}.csv`,
       'text/csv;charset=utf-8'
     );
   };
@@ -455,7 +527,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
 
       {/* Filters toolbar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:gap-2.5">
           <div className="relative w-full sm:w-64">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -476,7 +548,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             onValueChange={setStatusFilter}
             ariaLabel={t.tracker.filterByStatus}
             size="default"
-            triggerClassName="h-10 px-3 text-xs"
+            triggerClassName="h-10 gap-1 px-2 text-xs sm:gap-2 sm:px-3"
             options={statusFilterOptions}
           />
 
@@ -485,7 +557,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             onValueChange={setTrackFilter}
             ariaLabel={t.tracker.filterByTrack}
             size="default"
-            triggerClassName="h-10 px-3 text-xs"
+            triggerClassName="h-10 gap-1 px-2 text-xs sm:gap-2 sm:px-3"
             options={trackFilterOptions}
           />
 
@@ -493,9 +565,10 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             <PopoverTrigger
               render={
                 <Button
+                  ref={columnsTriggerRef}
                   type="button"
                   variant="outline"
-                  aria-label={t.tracker.columns}
+                  aria-label={`${t.tracker.columns} (${visibleColumns.length}/${TRACKER_COLUMNS.length})`}
                   data-testid="tracker-columns-trigger"
                   onKeyDown={(event) => {
                     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -505,56 +578,83 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                       );
                     }
                   }}
-                  className="h-10 gap-2 px-3 text-xs font-semibold bg-card text-foreground border-border hover:bg-muted/50 dark:bg-card dark:hover:bg-muted/60 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 aria-expanded:bg-card dark:aria-expanded:bg-card aria-expanded:hover:bg-muted/50 dark:aria-expanded:hover:bg-muted/60 active:translate-y-[2px] active:shadow-[0_1px_0_var(--surface-ledge)]"
+                  className="h-10 gap-1 px-2 text-xs font-semibold sm:gap-1.5 sm:px-3 bg-card text-foreground border-border hover:bg-muted/50 dark:bg-card dark:hover:bg-muted/60 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 aria-expanded:bg-card dark:aria-expanded:bg-card aria-expanded:hover:bg-muted/50 dark:aria-expanded:hover:bg-muted/60 active:translate-y-[2px] active:shadow-[0_1px_0_var(--surface-ledge)]"
                 >
-                  {t.tracker.columns}
+                  <span>{t.tracker.columns}</span>
+                  <span
+                    data-testid="tracker-columns-count"
+                    className="rounded-md border border-border bg-muted/80 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-foreground tabular-nums"
+                  >
+                    {visibleColumns.length}/{TRACKER_COLUMNS.length}
+                  </span>
                   <ChevronDown className="h-4 w-4 text-current" aria-hidden="true" />
                 </Button>
               }
             />
             <PopoverContent
               align="start"
-              className="w-56 gap-1 rounded-xl border-2 border-border bg-popover p-1 pb-2 text-popover-foreground shadow-[0_5px_0_var(--surface-ledge)] ring-0"
+              sideOffset={6}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  closeColumnsMenuAndFocusTrigger();
+                }
+              }}
+              className="w-56 gap-0 rounded-xl border-2 border-border bg-popover p-1.5 text-popover-foreground shadow-[0_5px_0_var(--surface-ledge)] ring-0"
             >
-              <div role="group" aria-label={t.tracker.columns} className="space-y-0.5">
-                {TRACKER_COLUMNS.map((column, index) => (
-                  <label
-                    key={column}
-                    className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-popover-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-within:bg-accent focus-within:text-accent-foreground"
-                  >
-                    <input
-                      type="checkbox"
+              <div role="menu" aria-label={t.tracker.columns} className="space-y-1">
+                {TRACKER_COLUMNS.map((column, index) => {
+                  const isChecked = visibleColumns.includes(column);
+                  const isLastSelected = isChecked && visibleColumns.length <= 1;
+                  return (
+                    <button
+                      key={column}
+                      type="button"
+                      role="menuitemcheckbox"
+                      aria-checked={isChecked}
+                      aria-disabled={isLastSelected || undefined}
                       data-testid={`tracker-column-${column}`}
-                      checked={checkboxColumns.includes(column)}
                       tabIndex={activeColumnIndex === index ? 0 : -1}
-                      onChange={() => handleToggleColumn(column)}
+                      onClick={() => handleToggleColumn(column)}
                       onKeyDown={(event) => handleColumnOptionKeyDown(event, index)}
                       onFocus={() => setActiveColumnIndex(index)}
                       ref={(element) => {
-                        columnCheckboxRefs.current[index] = element;
+                        columnOptionRefs.current[index] = element;
                       }}
-                      className="peer sr-only"
-                    />
-                    <span>{t.tracker.cols[column]}</span>
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center text-accent-foreground">
-                      {checkboxColumns.includes(column) && (
-                        <Check className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </span>
-                  </label>
-                ))}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/55 ${
+                        isChecked
+                          ? isLastSelected
+                            ? 'cursor-not-allowed bg-accent/80 font-semibold text-accent-foreground opacity-75'
+                            : 'cursor-pointer bg-accent font-semibold text-accent-foreground hover:bg-primary/15'
+                          : 'cursor-pointer bg-transparent font-medium text-muted-foreground hover:bg-muted/75 hover:text-foreground'
+                      }`}
+                    >
+                      <span>{t.tracker.cols[column]}</span>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-4 w-4 shrink-0 items-center justify-center text-primary"
+                      >
+                        {isChecked && <Check className="h-4 w-4 stroke-[2.25]" />}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleResetColumns}
-                className="h-9 w-full text-xs"
-              >
-                {t.tracker.resetColumns}
-              </Button>
+              <div className="mt-1.5 border-t-2 border-border/75 pt-2 pb-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="tracker-columns-reset"
+                  onClick={handleResetColumns}
+                  disabled={activeSelectedColumns === null}
+                  className="h-9 w-full text-xs"
+                >
+                  {t.tracker.resetColumns}
+                </Button>
+              </div>
               {columnPreferencesError && (
-                <p role="alert" className="px-1 text-[11px] text-destructive">
+                <p role="alert" className="px-1 pt-1 text-[11px] text-destructive">
                   {t.tracker.columnPreferencesError}
                 </p>
               )}
@@ -622,9 +722,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
               <TableHeader>
                 <TableRow className="border-b-2 border-border bg-muted/70 hover:bg-muted/70">
                   {isColumnVisible('company') && (
-                    <TableHead
-                      className={`${selectedColumns === null ? 'hidden md:table-cell' : ''} h-9 w-[120px] px-0.5 text-[11px] font-medium text-muted-foreground md:w-[130px] md:px-1.5`}
-                    >
+                    <TableHead className="h-9 w-[120px] px-0.5 text-[11px] font-medium text-muted-foreground md:w-[130px] md:px-1.5">
                       {t.tracker.cols.company}
                     </TableHead>
                   )}
@@ -649,9 +747,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                     </TableHead>
                   )}
                   {isColumnVisible('source') && (
-                    <TableHead
-                      className={`${selectedColumns === null ? 'hidden md:table-cell' : ''} h-9 w-[130px] px-0.5 text-[11px] font-medium text-muted-foreground md:px-1.5`}
-                    >
+                    <TableHead className="h-9 w-[130px] px-0.5 text-[11px] font-medium text-muted-foreground md:px-1.5">
                       {t.tracker.cols.source}
                     </TableHead>
                   )}
@@ -688,9 +784,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                       } ${isFirstClosedDivider ? 'border-t-2 border-t-border' : ''}`}
                     >
                       {isColumnVisible('company') && (
-                        <TableCell
-                          className={`${selectedColumns === null ? 'hidden md:table-cell' : ''} px-0.5 py-1.5 md:px-1`}
-                        >
+                        <TableCell className="px-0.5 py-1.5 md:px-1">
                           <input
                             type="text"
                             title={row.company}
@@ -783,9 +877,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                       )}
 
                       {isColumnVisible('source') && (
-                        <TableCell
-                          className={`${selectedColumns === null ? 'hidden md:table-cell' : ''} px-0.5 py-1.5 md:px-1`}
-                        >
+                        <TableCell className="px-0.5 py-1.5 md:px-1">
                           <input
                             type="text"
                             title={localizeJobSource(row.source, t)}

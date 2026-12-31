@@ -3,7 +3,11 @@ import type {
   InterviewQuestion,
   JobTrack,
 } from '../types';
-import { aiPolishInterviewAnswer, aiTranscribeAudioInBrowser } from './aiClient';
+import {
+  aiComputeAnswerRelevance,
+  aiPolishInterviewAnswer,
+  aiTranscribeAudioInBrowser,
+} from './aiClient';
 import type { AppLanguage } from './i18n';
 
 export interface LocalSpeechAnalysis {
@@ -246,6 +250,256 @@ const GOOGLEYNESS_OWNER_RE =
   /\b(owned|ownership|initiated|proactive\w*|stepped up|accountab\w*|proposed|volunteered|transparent\w*|trade-off\w*|ambigu\w*|iterat\w*|retrospective|blameless|learned|data-driven)\b/gi;
 const FILLER_STRIP_RE = /\b(um+|uh+|basically|literally|you know|sort of|kind of)\b,?\s*/gi;
 
+const WORKPLACE_CONTEXT_RE =
+  /\b(team\w*|manager\w*|stakeholder\w*|client\w*|customer\w*|employee\w*|candidate\w*|recruiter\w*|hiring|hire[ds]?|onboard\w*|project\w*|program\w*|roadmap\w*|deadline\w*|deliverable\w*|milestone\w*|sprint\w*|launch\w*|process\w*|workflow\w*|polic(?:y|ies)|compliance|audit\w*|metric\w*|kpi\w*|okr\w*|sla\w*|dashboard\w*|spreadsheet\w*|hris|budget\w*|scope|risk\w*|escalat\w*|conflict\w*|disagree\w*|feedback|colleague\w*|coworker\w*|leadership|exec\w*|cross-functional|engineer\w*|product\w*|operations?|quarter\w*|q[1-4]|organization\w*|company|role\w*|career\w*|interview\w*|google|promotion\w*|train(?:ing|ed)|mentor\w*|coach\w*|priorit\w*|trade-?off\w*|ambigu\w*|root cause|retrospective\w*|automat\w*|data|report\w*|sql|python|excel|jira|asana|slack|doc\w*|ticket\w*|queue\w*|backlog|intake|rework|handoff\w*|vendor\w*|legal|hr|pm|payroll|benefit\w*|review\w*|release\w*|bug\w*|qa)\b/gi;
+
+const RELEVANCE_STOP_WORDS = new Set([
+  ...STOP_WORDS,
+  'time', 'times', 'tell', 'describe', 'share', 'example', 'walk', 'through',
+  'situation', 'something', 'things', 'thing', 'really', 'nice', 'good', 'great',
+  'best', 'better', 'everyone', 'loved', 'love', 'like', 'enjoy', 'happy', 'always',
+  'never', 'around', 'because', 'last', 'next', 'past', 'year', 'week', 'weeks',
+  'month', 'months', 'days', 'hours', 'minutes', 'seconds', 'dollars', 'money',
+  'started', 'finished', 'ready', 'helped', 'worked', 'working', 'partnered',
+  'built', 'build', 'result', 'results', 'saved', 'save', 'within', 'going',
+  'went', 'came', 'come', 'give', 'gave', 'take', 'took', 'keep', 'kept',
+  'used', 'using', 'think', 'thought', 'know', 'knew', 'want', 'wanted',
+  'need', 'needed', 'feel', 'felt', 'look', 'looked', 'find', 'found',
+  'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday',
+  'weekend', 'weekends', 'morning', 'evening', 'night', 'today', 'yesterday',
+  'talk', 'talked', 'said', 'saying', 'told', 'asked', 'person', 'people',
+  'handle', 'handled', 'approach', 'different', 'important', 'specific',
+]);
+
+const SHORT_DOMAIN_TOKENS = new Set([
+  'hr', 'pm', 'qa', 'ui', 'ux', 'ai', 'ml', 'sql', 'kpi', 'okr', 'sla', 'roi',
+  'ats', 'pii', 'ada', 'eeo', 'i-9', 'w-4', 'e-verify', 'q1', 'q2', 'q3', 'q4',
+]);
+
+function stemToken(raw: string): string {
+  const token = raw.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
+  if (!token) return '';
+  if (SHORT_DOMAIN_TOKENS.has(token)) return token;
+  if (token.length < 4 || RELEVANCE_STOP_WORDS.has(token)) return '';
+  if (/^\d+$/.test(token)) return '';
+  if (token.length >= 7) {
+    const stripped = token.replace(
+      /(ingly|ation|ments|ment|ities|ness|ings|ing|ied|ies|ers|ed|es|s)$/,
+      ''
+    );
+    if (stripped.length >= 4) return stripped;
+  } else if (token.length >= 5) {
+    const stripped = token.replace(/(ing|ed|es|s)$/, '');
+    if (stripped.length >= 4) return stripped;
+  }
+  return token;
+}
+
+export function extractContentStems(text: string): Set<string> {
+  const out = new Set<string>();
+  if (!text) return out;
+  const parts = text.toLowerCase().split(/[^a-z0-9-]+/);
+  for (const part of parts) {
+    if (!part) continue;
+    const stemmed = stemToken(part);
+    if (stemmed) out.add(stemmed);
+  }
+  return out;
+}
+
+export interface AnswerRelevanceAssessment {
+  onTopic: boolean;
+  score: number;
+  method: 'semantic' | 'lexical';
+  lexicalScore: number;
+  workplaceHits: number;
+  questionOverlap: number;
+  talkingPointOverlap: number;
+  sampleOverlap: number;
+}
+
+export function assessAnswerRelevance(
+  payload: {
+    question: string;
+    whyAsked?: string;
+    answer: string;
+    keyTerms: string[];
+    talkingPoints: string[];
+    sampleAnswer?: string;
+    semanticSimilarity?: number;
+  },
+  analysis: LocalSpeechAnalysis
+): AnswerRelevanceAssessment {
+  const answerStems = extractContentStems(payload.answer);
+  const questionStems = extractContentStems(`${payload.question} ${payload.whyAsked ?? ''}`);
+  const sampleStems = extractContentStems(payload.sampleAnswer ?? '');
+
+  let questionOverlap = 0;
+  for (const stem of questionStems) {
+    if (answerStems.has(stem)) questionOverlap += 1;
+  }
+
+  let sampleOverlap = 0;
+  for (const stem of sampleStems) {
+    if (answerStems.has(stem)) sampleOverlap += 1;
+  }
+
+  let talkingPointOverlap = 0;
+  for (const tp of payload.talkingPoints) {
+    const tpStems = extractContentStems(tp);
+    let hit = false;
+    for (const stem of tpStems) {
+      if (answerStems.has(stem)) {
+        hit = true;
+        break;
+      }
+    }
+    if (hit) talkingPointOverlap += 1;
+  }
+
+  const keyTermHits = analysis.matchedTerms.length;
+  const workplaceHits = new Set(
+    (payload.answer.match(WORKPLACE_CONTEXT_RE) ?? []).map((w) => w.toLowerCase())
+  ).size;
+
+  const termComponent = Math.min(1, keyTermHits / 3) * 0.34;
+  const tpComponent =
+    payload.talkingPoints.length > 0
+      ? Math.min(1, talkingPointOverlap / Math.min(3, payload.talkingPoints.length)) * 0.24
+      : 0;
+  const qComponent =
+    questionStems.size > 0
+      ? Math.min(1, questionOverlap / Math.min(3, questionStems.size)) * 0.22
+      : 0;
+  const sampleComponent =
+    sampleStems.size > 0
+      ? Math.min(1, sampleOverlap / Math.min(5, sampleStems.size)) * 0.1
+      : 0;
+  const workComponent = Math.min(1, workplaceHits / 3) * 0.2;
+
+  const lexicalScore = clampScore(
+    Math.round(
+      (termComponent + tpComponent + qComponent + sampleComponent + workComponent) * 1000
+    ) / 1000,
+    0,
+    1
+  );
+
+  // Short fragments (< 14 words) are judged as "Too Brief" rather than "Off-Topic"
+  // unless an embedding model explicitly confirms severe semantic mismatch.
+  const hasSemantic =
+    typeof payload.semanticSimilarity === 'number' && Number.isFinite(payload.semanticSimilarity);
+
+  if (hasSemantic) {
+    const sim = clampScore(Math.round(payload.semanticSimilarity! * 1000) / 1000, 0, 1);
+    if (analysis.wordCount < 14) {
+      const clearlyUnrelated =
+        sim < 0.18 && keyTermHits === 0 && questionOverlap === 0 && workplaceHits === 0;
+      return {
+        onTopic: !clearlyUnrelated,
+        score: sim,
+        method: 'semantic',
+        lexicalScore,
+        workplaceHits,
+        questionOverlap,
+        talkingPointOverlap,
+        sampleOverlap,
+      };
+    }
+
+    let onTopic: boolean;
+    if (sim >= 0.34) {
+      onTopic = true;
+    } else if (sim < 0.24) {
+      onTopic = keyTermHits >= 2 && workplaceHits >= 2;
+    } else {
+      onTopic =
+        keyTermHits >= 1 ||
+        talkingPointOverlap >= 1 ||
+        (questionOverlap >= 1 && workplaceHits >= 1) ||
+        workplaceHits >= 3;
+    }
+
+    return {
+      onTopic,
+      score: sim,
+      method: 'semantic',
+      lexicalScore,
+      workplaceHits,
+      questionOverlap,
+      talkingPointOverlap,
+      sampleOverlap,
+    };
+  }
+
+  if (analysis.wordCount < 14) {
+    return {
+      onTopic: true,
+      score: lexicalScore,
+      method: 'lexical',
+      lexicalScore,
+      workplaceHits,
+      questionOverlap,
+      talkingPointOverlap,
+      sampleOverlap,
+    };
+  }
+
+  const hasDirectPromptSignal =
+    keyTermHits >= 1 ||
+    talkingPointOverlap >= 1 ||
+    questionOverlap >= 1 ||
+    sampleOverlap >= 2;
+  const onTopic = hasDirectPromptSignal
+    ? workplaceHits >= 1 || keyTermHits >= 1 || questionOverlap >= 1 || talkingPointOverlap >= 2
+    : workplaceHits >= 3;
+
+  return {
+    onTopic,
+    score: lexicalScore,
+    method: 'lexical',
+    lexicalScore,
+    workplaceHits,
+    questionOverlap,
+    talkingPointOverlap,
+    sampleOverlap,
+  };
+}
+
+function buildOffTopicStarterSample(
+  question: string,
+  talkingPoints: string[],
+  keyTerms: string[],
+  lang: AppLanguage
+): string {
+  const cleanPoints = talkingPoints
+    .slice(0, 2)
+    .map((tp) => tp.trim().replace(/\.$/, ''))
+    .filter(Boolean);
+  if (lang === 'uk') {
+    const guide =
+      cleanPoints.length > 0
+        ? `Орієнтуйтеся на ці акценти: ${cleanPoints.join('; ')}.`
+        : keyTerms.length > 0
+          ? `Прив’яжіть приклад до: ${keyTerms.slice(0, 3).join(', ')}.`
+          : '';
+    return `Поверніться безпосередньо до запитання («${question}»): коротко опишіть реальний робочий контекст (Situation), ваші конкретні кроки (Action) та вимірюваний результат у цифрах (Result). ${guide}`.trim();
+  }
+  const guide =
+    cleanPoints.length > 0
+      ? `Focus directly on these angles: ${cleanPoints.join('; ')}.`
+      : keyTerms.length > 0
+        ? `Anchor your story around: ${keyTerms.slice(0, 3).join(', ')}.`
+        : '';
+  return `Pivot directly back to "${question}": open with a real work or project context (Situation), walk through the exact steps you owned (Action), and close with a measurable outcome (Result). ${guide}`.trim();
+}
+
+function buildOffTopicFollowUp(question: string, lang: AppLanguage): string {
+  return lang === 'uk'
+    ? `Повернімося безпосередньо до запитання: який реальний робочий або проєктний приклад ви можете навести у відповідь на «${question}»?`
+    : `Let's reset and answer the interviewer's prompt directly: what specific work or project example best answers "${question}"?`;
+}
+
 function clampScore(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
@@ -331,14 +585,18 @@ function buildTailoredFollowUp(
  */
 export function evaluateInterviewAnswerLocally(payload: {
   question: string;
+  whyAsked?: string;
   category: string;
   track: string;
   answer: string;
   keyTerms: string[];
   talkingPoints: string[];
+  sampleAnswer?: string;
+  semanticSimilarity?: number;
   lang: AppLanguage;
 }): InterviewJudgeFeedback {
   const analysis = analyzeSpokenAnswerLocally(payload.answer, payload.keyTerms);
+  const relevance = assessAnswerRelevance(payload, analysis);
   const uk = payload.lang === 'uk';
 
   // 1. Clarity (1-5): pacing sweet spot (40-190 words), low filler ratio, concise delivery
@@ -362,20 +620,23 @@ export function evaluateInterviewAnswerLocally(payload: {
   if (analysis.wordCount < 20) structure = Math.min(structure, 2);
   structure = clampScore(Math.round(structure), 1, 5);
 
-  // 3. Role-Related Knowledge (1-5): keyTerms hit rate + talkingPoints overlap
+  // 3. Role-Related Knowledge (1-5): keyTerms hit rate + talkingPoints overlap + semantic relevance
   const termRatio =
     payload.keyTerms.length > 0
       ? analysis.matchedTerms.length / Math.min(payload.keyTerms.length, 6)
       : 0.5;
-  const answerLower = payload.answer.toLowerCase();
+  const answerStems = extractContentStems(payload.answer);
   const addressedTalkingPoints: string[] = [];
   const unaddressedTalkingPoints: string[] = [];
   for (const tp of payload.talkingPoints) {
-    const tokens = tp
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .filter((w) => w.length >= 5 && !STOP_WORDS.has(w));
-    const hit = tokens.some((tok) => answerLower.includes(tok.slice(0, Math.max(5, tok.length - 1))));
+    const tpStems = extractContentStems(tp);
+    let hit = false;
+    for (const stem of tpStems) {
+      if (answerStems.has(stem)) {
+        hit = true;
+        break;
+      }
+    }
     if (hit) addressedTalkingPoints.push(tp);
     else unaddressedTalkingPoints.push(tp);
   }
@@ -385,6 +646,9 @@ export function evaluateInterviewAnswerLocally(payload: {
       : 0.5;
 
   let roleKnowledge = 1.5 + termRatio * 2.2 + tpRatio * 1.4;
+  if (relevance.method === 'semantic' && relevance.score >= 0.48) {
+    roleKnowledge += 0.5;
+  }
   if (analysis.hasQuantifiedMetric) roleKnowledge += 0.3;
   if (analysis.wordCount < 20) roleKnowledge = Math.min(roleKnowledge, 2);
   roleKnowledge = clampScore(Math.round(roleKnowledge), 1, 5);
@@ -403,6 +667,97 @@ export function evaluateInterviewAnswerLocally(payload: {
     (analysis.hasStarSignals.action ? 0.3 : 0);
   if (analysis.wordCount < 20) googleyness = Math.min(googleyness, 2);
   googleyness = clampScore(Math.round(googleyness), 1, 5);
+
+  // Hard off-topic gate: never award Hire/Strong Hire or false praise for off-topic speech
+  if (!relevance.onTopic) {
+    const cappedClarity = clampScore(Math.min(clarity, 2), 1, 2);
+    const cappedStructure = clampScore(Math.min(structure, 2), 1, 2);
+    const cappedRole = 1;
+    const cappedGoogleyness = 1;
+    const cappedOverall = clampScore(
+      Math.round(((cappedClarity + cappedStructure + cappedRole + cappedGoogleyness) / 4) * 2 * 10) /
+        10,
+      1,
+      3
+    );
+
+    const shortPrompt =
+      payload.question.length > 96
+        ? `${payload.question.slice(0, 93).trim()}...`
+        : payload.question;
+
+    const offTopicStrengths: string[] = [];
+    if (analysis.totalFillers === 0 && analysis.wordCount >= 25) {
+      offTopicStrengths.push(
+        uk
+          ? `Вільна подача без слів-паразитів (~${analysis.estimatedSeconds} с) — тепер спрямуйте цю ж впевненість у релевантний робочий приклад.`
+          : `Smooth delivery with zero filler words (~${analysis.estimatedSeconds}s)—now channel that same poise into an example that directly answers the question.`
+      );
+    } else {
+      offTopicStrengths.push(
+        uk
+          ? 'Ви швидко сформулювали думку — тепер сфокусуйтеся саме на суті інтерв’ю-запитання.'
+          : 'You spoke freely without freezing—now refocus your next attempt directly on what the interviewer asked.'
+      );
+    }
+
+    const offTopicImprovements: string[] = [
+      uk
+        ? `Відповідайте безпосередньо на поставлене запитання («${shortPrompt}»), спираючись на реальний робочий або проєктний досвід.`
+        : `Answer the actual question asked ("${shortPrompt}") using a concrete work, internship, or project example.`,
+    ];
+    if (payload.talkingPoints.length > 0) {
+      offTopicImprovements.push(
+        uk
+          ? `Орієнтуйтеся на ключові акценти, які шукає інтерв’юер: ${payload.talkingPoints.slice(0, 2).join(' · ')}.`
+          : `Anchor on what Google interviewers look for here: ${payload.talkingPoints.slice(0, 2).join(' · ')}.`
+      );
+    }
+    if (payload.keyTerms.length > 0) {
+      offTopicImprovements.push(
+        uk
+          ? `Якщо це відповідає вашому досвіду, зачепіть релевантні поняття ролі: ${payload.keyTerms.slice(0, 4).join(', ')}.`
+          : `Ground your answer in role-relevant concepts where truthful: ${payload.keyTerms.slice(0, 4).join(', ')}.`
+      );
+    }
+
+    const offTopicSummary = uk
+      ? `Ця відповідь виглядає не по темі запитання («${shortPrompt}», ${cappedOverall}/10). Навіть із плавною подачею інтерв’юер Google оцінить нерелевантну розповідь як No Hire — перебудуйте відповідь навколо реального робочого прикладу за структурою STAR.`
+      : `This response appears off-topic for "${shortPrompt}" (${cappedOverall}/10). Even with smooth pacing, a Google interviewer cannot award credit when the story doesn't address the prompt—pivot to a concrete work or project example that directly answers the question.`;
+
+    return {
+      overallScore: cappedOverall,
+      verdict: 'Off-Topic',
+      summary: offTopicSummary,
+      rubricScores: {
+        clarity: cappedClarity,
+        structure: cappedStructure,
+        roleKnowledge: cappedRole,
+        googleyness: cappedGoogleyness,
+      },
+      strengths: offTopicStrengths,
+      improvements: offTopicImprovements.slice(0, 3),
+      matchedTerms: analysis.matchedTerms,
+      missingPoints:
+        payload.talkingPoints.length > 0
+          ? payload.talkingPoints.slice(0, 3)
+          : payload.keyTerms.slice(0, 3).map((term) =>
+              uk ? `Розкрити аспект: ${term}` : `Address directly: ${term}`
+            ),
+      polishedSample: buildOffTopicStarterSample(
+        payload.question,
+        payload.talkingPoints,
+        payload.keyTerms,
+        payload.lang
+      ),
+      followUpQuestion: buildOffTopicFollowUp(payload.question, payload.lang),
+      relevance: {
+        onTopic: false,
+        score: relevance.score,
+        method: relevance.method,
+      },
+    };
+  }
 
   const avgFive = (clarity + structure + roleKnowledge + googleyness) / 4;
   const overallScore = clampScore(Math.round(avgFive * 2 * 10) / 10, 1, 10);
@@ -556,28 +911,68 @@ export function evaluateInterviewAnswerLocally(payload: {
     missingPoints,
     polishedSample: buildLocalPolishedSample(payload.answer, analysis, payload.talkingPoints),
     followUpQuestion: buildTailoredFollowUp(payload.category, analysis, payload.lang),
+    relevance: {
+      onTopic: true,
+      score: relevance.score,
+      method: relevance.method,
+    },
   };
 }
 
 /**
  * 100% in-browser AI Interview Coach:
- * 1. Scores all 4 Google rubrics deterministically from the candidate's actual words.
- * 2. Refines the coaching summary and spoken upgrade via the in-browser
- *    Transformers Web Worker (SmolLM2-360M-Instruct), with instant local fallback.
+ * 1. Measures true semantic relevance via Xenova/all-MiniLM-L6-v2 embeddings in the
+ *    Web Worker (falling back cleanly to the lexical/domain relevance gate offline).
+ * 2. Scores all 4 Google rubrics deterministically and flags off-topic answers honestly.
+ * 3. For on-topic answers, refines the coaching summary and spoken upgrade via
+ *    SmolLM2-360M-Instruct in the Web Worker with instant local fallback.
  */
 export async function judgeInterviewAnswer(payload: {
   question: string;
+  whyAsked?: string;
   category: string;
   track: string;
   answer: string;
   keyTerms: string[];
   talkingPoints: string[];
+  sampleAnswer?: string;
   lang: AppLanguage;
 }): Promise<InterviewJudgeFeedback> {
-  const base = evaluateInterviewAnswerLocally(payload);
+  const canUseWorker =
+    typeof window !== 'undefined' &&
+    typeof Worker !== 'undefined' &&
+    payload.answer.trim().length >= 20;
 
-  // Skip LLM polish for ultra-short inputs or non-browser environments (unit tests)
-  if (typeof window === 'undefined' || typeof Worker === 'undefined' || payload.answer.trim().length < 25) {
+  let semanticSimilarity: number | undefined;
+  if (canUseWorker) {
+    const references = [
+      [payload.question, payload.whyAsked].filter(Boolean).join(' '),
+      payload.talkingPoints.length > 0
+        ? `${payload.question} ${payload.talkingPoints.join('. ')} ${payload.keyTerms.join(', ')}`
+        : '',
+      payload.sampleAnswer ?? '',
+    ].filter((ref) => ref.trim().length > 0);
+
+    try {
+      const rel = await aiComputeAnswerRelevance({
+        answer: payload.answer,
+        references,
+      });
+      if (Number.isFinite(rel.maxSimilarity)) {
+        semanticSimilarity = rel.maxSimilarity;
+      }
+    } catch {
+      // Offline or model unavailable -> fall back cleanly to deterministic lexical gate
+    }
+  }
+
+  const base = evaluateInterviewAnswerLocally({
+    ...payload,
+    semanticSimilarity,
+  });
+
+  // Never polish or praise off-topic answers, or ultra-short / non-browser inputs
+  if (!canUseWorker || payload.answer.trim().length < 25 || base.verdict === 'Off-Topic') {
     return base;
   }
 

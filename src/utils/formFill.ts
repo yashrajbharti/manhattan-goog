@@ -152,7 +152,7 @@ export function computeJobAutoValue(
       return job.title;
     case 'commute_answer': {
       const city =
-        allFields.find((f) => f.id === 'ff-city-state')?.value.trim() || 'Brooklyn, NY';
+        allFields.find((f) => f.id === 'ff-city-state')?.value.trim() || 'New York, NY';
       if (job.workMode === 'Remote') {
         return `Yes — based in ${city} (ET) and ready for a Remote US schedule`;
       }
@@ -219,16 +219,19 @@ export function resolveFormFillFields(
   });
 }
 
-export function mergeFormFillDefaults(saved: FormFillField[]): FormFillField[] {
+export function mergeFormFillDefaults(
+  saved: FormFillField[],
+  defaults: FormFillField[] = DEFAULT_FORM_FILL_FIELDS
+): FormFillField[] {
   if (!Array.isArray(saved) || saved.length === 0) {
-    return DEFAULT_FORM_FILL_FIELDS.map((f) => ({ ...f }));
+    return defaults.map((f) => ({ ...f }));
   }
   const byId = new Map(saved.map((f) => [f.id, f]));
-  const mergedDefaults = DEFAULT_FORM_FILL_FIELDS.map((def) => {
+  const mergedDefaults = defaults.map((def) => {
     const existing = byId.get(def.id);
     return existing ? { ...def, ...existing } : { ...def };
   });
-  const defaultIds = new Set(DEFAULT_FORM_FILL_FIELDS.map((d) => d.id));
+  const defaultIds = new Set(defaults.map((d) => d.id));
   const customFields = saved.filter((f) => !defaultIds.has(f.id));
   return [...mergedDefaults, ...customFields];
 }

@@ -1212,17 +1212,19 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                         </>
                       )}
                     </Button>
-                    <a
-                      href={baseOriginal.originalPdfPath}
-                      download={baseOriginal.originalPdfName}
-                      className={cn(
-                        buttonVariants({ variant: 'outline', size: 'sm' }),
-                        'text-xs'
-                      )}
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      {t.actions.originalPdf}
-                    </a>
+                    {baseOriginal.originalPdfPath && (
+                      <a
+                        href={baseOriginal.originalPdfPath}
+                        download={baseOriginal.originalPdfName}
+                        className={cn(
+                          buttonVariants({ variant: 'outline', size: 'sm' }),
+                          'text-xs'
+                        )}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {t.actions.originalPdf}
+                      </a>
+                    )}
                     <Button
                       size="sm"
                       onClick={() =>

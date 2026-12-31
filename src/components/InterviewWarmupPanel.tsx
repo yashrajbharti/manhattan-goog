@@ -529,11 +529,13 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
     try {
       const result = await judgeInterviewAnswer({
         question: activeQuestion.question,
+        whyAsked: activeQuestion.whyAsked,
         category: activeQuestion.category,
         track: activeQuestion.track,
         answer: cleaned,
         keyTerms: activeQuestion.keyTerms,
         talkingPoints: activeQuestion.talkingPoints,
+        sampleAnswer: activeQuestion.sampleAnswer,
         lang,
       });
       setFeedback(result);
@@ -644,8 +646,26 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
         return 'border-primary/35 bg-primary/12 text-primary';
       case 'Needs Polish':
         return 'border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300';
+      case 'Off-Topic':
+        return 'border-destructive/45 bg-destructive/12 text-destructive';
       default:
         return 'border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300';
+    }
+  };
+
+  const verdictLabel = (verdict: InterviewJudgeFeedback['verdict']) => {
+    if (lang !== 'uk') return verdict;
+    switch (verdict) {
+      case 'Strong Hire Signal':
+        return 'Сильний сигнал (Strong Hire)';
+      case 'Hire Signal':
+        return 'Позитивний сигнал (Hire)';
+      case 'Needs Polish':
+        return 'Потребує доопрацювання';
+      case 'Off-Topic':
+        return 'Не по темі';
+      default:
+        return 'Занадто коротко';
     }
   };
 
@@ -1265,7 +1285,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                       feedback.verdict
                     )}`}
                   >
-                    {feedback.verdict} · {feedback.overallScore}/10
+                    {verdictLabel(feedback.verdict)} · {feedback.overallScore}/10
                   </span>
                 </div>
 
@@ -1322,11 +1342,27 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                     </div>
                   </div>
 
-                  {/* Polished Sample */}
+                  {/* Polished Sample / On-topic Starter */}
                   {feedback.polishedSample && (
-                    <div className="rounded-xl border border-primary/25 bg-primary/5 p-3.5">
+                    <div
+                      className={`rounded-xl border p-3.5 ${
+                        feedback.verdict === 'Off-Topic'
+                          ? 'border-destructive/30 bg-destructive/[0.04]'
+                          : 'border-primary/25 bg-primary/5'
+                      }`}
+                    >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-semibold text-primary">{g.polishedSample}</p>
+                        <p
+                          className={`font-semibold ${
+                            feedback.verdict === 'Off-Topic' ? 'text-destructive' : 'text-primary'
+                          }`}
+                        >
+                          {feedback.verdict === 'Off-Topic'
+                            ? lang === 'uk'
+                              ? 'Як повернутися до теми запитання'
+                              : 'How to pivot back on-topic'
+                            : g.polishedSample}
+                        </p>
                         <button
                           type="button"
                           onClick={() => void handleCopyPolished()}
