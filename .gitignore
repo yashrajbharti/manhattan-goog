@@ -10,3 +10,4 @@ dev-dist/
 .playwright-cli/
 .aistudio/
 public/assets/aistudio/
+package-lock.json
