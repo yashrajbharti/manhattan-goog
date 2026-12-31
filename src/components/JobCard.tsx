@@ -40,14 +40,20 @@ function buildGeneralLinkedInSearches(job: JobListing, t: Dictionary): Array<{
   const remote = isRemoteJob(job);
   const locTerm = remote ? 'United States' : 'New York';
   const locLabel = remote ? 'Remote US' : 'NYC';
-  const teamKeyword =
-    job.track === 'hr'
-      ? 'People Operations HR'
-      : 'Program Manager Project Manager';
-  const recruiterKeyword =
-    job.track === 'hr'
-      ? 'Recruiter People Operations'
-      : 'Recruiter Program Manager';
+  const teamKeywordMap: Record<JobListing['track'], string> = {
+    hr: 'People Operations HR',
+    pm: 'Program Manager Project Manager',
+    eng: 'Software Engineer',
+    design: 'Product Designer UX Designer',
+  };
+  const recruiterKeywordMap: Record<JobListing['track'], string> = {
+    hr: 'Recruiter People Operations',
+    pm: 'Recruiter Program Manager',
+    eng: 'Technical Recruiter Software Engineer',
+    design: 'Recruiter UX Design Product Design',
+  };
+  const teamKeyword = teamKeywordMap[job.track];
+  const recruiterKeyword = recruiterKeywordMap[job.track];
 
   const makeUrl = (query: string) =>
     `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(query)}`;

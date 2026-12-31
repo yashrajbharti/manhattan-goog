@@ -5,6 +5,7 @@ export const FEATURE_TOUR_STORAGE_KEY = 'gdesk_feature_tour_v1';
 
 export type FeatureTourStepId =
   | 'language'
+  | 'profile'
   | 'theme'
   | 'warmup'
   | 'connections'
@@ -59,6 +60,14 @@ export function getFeatureTourSteps(
           'Миттєво перемикайте інтерфейс між англійською та українською мовами у будь-який момент.',
       },
       {
+        id: 'profile',
+        targetSelector: '[data-testid="open-profile-switcher-btn"]',
+        placement: 'bottom',
+        title: 'Профіль та напрями',
+        description:
+          'Змінюйте ім’я або обирайте будь-які 2 напрями — HR, PM, інженерія ПЗ чи продуктовий дизайн — у будь-який момент.',
+      },
+      {
         id: 'theme',
         targetSelector: '[data-testid="tour-theme"]',
         placement: 'bottom',
@@ -72,7 +81,7 @@ export function getFeatureTourSteps(
         placement: 'bottom',
         title: 'Interview Warmup',
         description:
-          'Проходьте щоденну розминку з 5 питань Google HR і PM, слухайте озвучення природним голосом у браузері та отримуйте миттєвий аналіз STAR.',
+          'Проходьте щоденну розминку з 5 питань за обраними напрямами, слухайте озвучення природним голосом у браузері та отримуйте миттєвий аналіз STAR.',
       },
       {
         id: 'connections',
@@ -95,7 +104,7 @@ export function getFeatureTourSteps(
         targetSelector: '[data-testid="open-question-bank-btn"]',
         placement: 'bottom',
         title: `Усі ${totalQuestions} питань і відповідей`,
-        description: `Шукайте серед ${totalQuestions} питань Google HR, PM, STAR та конфліктних ситуацій на роботі, переглядайте зразки відповідей і позначайте пройдені.`,
+        description: `Шукайте серед ${totalQuestions} питань Google (HR, PM, інженерія, дизайн, STAR та конфліктні ситуації), переглядайте зразки відповідей і позначайте пройдені.`,
       },
       {
         id: 'tabs',
@@ -118,6 +127,14 @@ export function getFeatureTourSteps(
         'Toggle the entire workspace between English and Ukrainian anytime right from the top bar.',
     },
     {
+      id: 'profile',
+      targetSelector: '[data-testid="open-profile-switcher-btn"]',
+      placement: 'bottom',
+      title: 'Profile & Target Tracks',
+      description:
+        'Update your name or swap between any 2 tracks — HR, PM, Software Engineer, or Product Designer — anytime.',
+    },
+    {
       id: 'theme',
       targetSelector: '[data-testid="tour-theme"]',
       placement: 'bottom',
@@ -131,7 +148,7 @@ export function getFeatureTourSteps(
       placement: 'bottom',
       title: 'Interview Warmup',
       description:
-        'Practice 5 balanced Google HR & PM questions out loud with lifelike in-browser Read Aloud voices and instant STAR insights.',
+        'Practice 5 balanced Google questions for your selected tracks out loud with lifelike in-browser Read Aloud voices and instant STAR insights.',
     },
     {
       id: 'connections',
@@ -154,7 +171,7 @@ export function getFeatureTourSteps(
       targetSelector: '[data-testid="open-question-bank-btn"]',
       placement: 'bottom',
       title: `All ${totalQuestions} Q&A Bank`,
-      description: `Search ${totalQuestions} HR, PM, STAR, and workplace conflict questions with model answers, key terms, and completion checkboxes.`,
+      description: `Search ${totalQuestions} role, STAR, and workplace conflict questions with model answers, key terms, and completion checkboxes.`,
     },
     {
       id: 'tabs',

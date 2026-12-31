@@ -18,6 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type {
+  ActiveTracksPair,
   AppTab,
   ApplicationRow,
   ConnectionRecord,
@@ -30,6 +31,7 @@ import type {
   JobWorkspaceState,
   ResumeData,
 } from './types';
+import { DEFAULT_ACTIVE_TRACKS } from './types';
 import { INITIAL_APPLICATIONS } from './data/initialJobs';
 import { loadFromStorage, saveToStorage } from './utils/storage';
 import {
@@ -79,6 +81,11 @@ import {
   saveStoredUserProfile,
   type UserProfile,
 } from './utils/profile';
+import {
+  ACTIVE_TRACKS_STORAGE_KEY,
+  normalizeActiveTracks,
+  sortActiveTracksForDisplay,
+} from './utils/tracks';
 import { AppSelect } from './components/AppSelect';
 import { DailyGrindMode } from './components/DailyGrindMode';
 import { FeatureTour } from './components/FeatureTour';
@@ -122,10 +129,13 @@ function mergeDefaultResumes(
   return {
     hr: saved.hr ? { ...defaults.hr, ...saved.hr } : cloneResume(defaults.hr),
     pm: saved.pm ? { ...defaults.pm, ...saved.pm } : cloneResume(defaults.pm),
+    eng: saved.eng ? { ...defaults.eng, ...saved.eng } : cloneResume(defaults.eng),
+    design: saved.design ? { ...defaults.design, ...saved.design } : cloneResume(defaults.design),
   };
 }
 
 interface ProfileWorkspaceSnapshot {
+  activeTracks: ActiveTracksPair;
   dailyGrind: DailyGrindRecord;
   streakHistory: StreakHistoryMap;
   interviewAttempts: Record<string, InterviewPracticeAttempt>;
@@ -140,11 +150,44 @@ interface ProfileWorkspaceSnapshot {
   applications: ApplicationRow[];
 }
 
+const TRACKS_SEEDED_STORAGE_KEY = 'gdesk_apps_seeded_4tracks_v2';
+
+function loadApplicationsWithTrackMigration(mode: UserProfile['mode']): ApplicationRow[] {
+  const appsKey = profileStorageKey(STORAGE_KEYS.applications, mode);
+  const saved = loadFromStorage<ApplicationRow[]>(appsKey, INITIAL_APPLICATIONS);
+  if (typeof window === 'undefined') return saved;
+  const seedFlagKey = profileStorageKey(TRACKS_SEEDED_STORAGE_KEY, mode);
+  try {
+    if (window.localStorage.getItem(seedFlagKey) === '1') {
+      return saved;
+    }
+    const existingJobIds = new Set(saved.map((row) => row.jobId).filter(Boolean));
+    const missingStarterRows = INITIAL_APPLICATIONS.filter(
+      (row) => row.jobId && !existingJobIds.has(row.jobId) && (row.track === 'eng' || row.track === 'design')
+    );
+    const merged = missingStarterRows.length > 0 ? [...saved, ...missingStarterRows] : saved;
+    if (missingStarterRows.length > 0) {
+      saveToStorage(appsKey, merged);
+    }
+    window.localStorage.setItem(seedFlagKey, '1');
+    return merged;
+  } catch {
+    return saved;
+  }
+}
+
 function loadProfileWorkspaceSnapshot(profile: UserProfile): ProfileWorkspaceSnapshot {
   const mode = profile.mode;
   const defaultResumes = buildDefaultResumesForProfile(profile);
   const defaultCover = buildDefaultCoverTemplateForProfile(profile);
   const defaultFormFill = buildDefaultFormFillFieldsForProfile(profile);
+
+  const activeTracks = normalizeActiveTracks(
+    loadFromStorage<unknown>(
+      profileStorageKey(ACTIVE_TRACKS_STORAGE_KEY, mode),
+      DEFAULT_ACTIVE_TRACKS
+    )
+  );
 
   const dailyGrind = normalizeDailyGrindRecord(
     loadFromStorage<Partial<DailyGrindRecord> | null>(
@@ -161,6 +204,7 @@ function loadProfileWorkspaceSnapshot(profile: UserProfile): ProfileWorkspaceSna
   );
 
   return {
+    activeTracks,
     dailyGrind,
     streakHistory,
     interviewAttempts: loadFromStorage<Record<string, InterviewPracticeAttempt>>(
@@ -205,10 +249,7 @@ function loadProfileWorkspaceSnapshot(profile: UserProfile): ProfileWorkspaceSna
       profileStorageKey(STORAGE_KEYS.workspaces, mode),
       {}
     ),
-    applications: loadFromStorage<ApplicationRow[]>(
-      profileStorageKey(STORAGE_KEYS.applications, mode),
-      INITIAL_APPLICATIONS
-    ),
+    applications: loadApplicationsWithTrackMigration(mode),
   };
 }
 
@@ -246,6 +287,8 @@ function personalizeGeneralSnapshot(
     resumes: {
       hr: patchResume(snapshot.resumes.hr),
       pm: patchResume(snapshot.resumes.pm),
+      eng: patchResume(snapshot.resumes.eng),
+      design: patchResume(snapshot.resumes.design),
     },
     formFillFields: snapshot.formFillFields.map((f) => {
       if (f.id === 'ff-full-name' && replaceableNames.has(f.value)) {
@@ -371,6 +414,14 @@ export function App() {
     )
   );
 
+  const [activeTracks, setActiveTracks] = useState<ActiveTracksPair>(
+    initialSnapshot.activeTracks
+  );
+  const displayActiveTracks = useMemo(
+    () => sortActiveTracksForDisplay(activeTracks),
+    [activeTracks]
+  );
+
   const [dailyGrind, setDailyGrind] = useState<DailyGrindRecord>(initialSnapshot.dailyGrind);
   const [streakHistory, setStreakHistory] = useState<StreakHistoryMap>(
     initialSnapshot.streakHistory
@@ -458,6 +509,14 @@ export function App() {
 
   useEffect(() => {
     if (!storedProfile) return;
+    saveToStorage(
+      profileStorageKey(ACTIVE_TRACKS_STORAGE_KEY, storedProfile.mode),
+      activeTracks
+    );
+  }, [activeTracks, storedProfile]);
+
+  useEffect(() => {
+    if (!storedProfile) return;
     saveToStorage(profileStorageKey(STORAGE_KEYS.resumes, storedProfile.mode), resumes);
   }, [resumes, storedProfile]);
 
@@ -531,13 +590,15 @@ export function App() {
     );
   }, [connectionRecords, storedProfile]);
 
-  const handleSelectProfileName = useCallback(
-    (rawName: string) => {
+  const handleSelectProfile = useCallback(
+    (rawName: string, selectedTracks: ActiveTracksPair) => {
       const nextProfile = resolveUserProfile(rawName);
       saveStoredUserProfile(nextProfile);
       const loaded = loadProfileWorkspaceSnapshot(nextProfile);
       const personalized = personalizeGeneralSnapshot(loaded, storedProfile, nextProfile);
+      const normalizedTracks = normalizeActiveTracks(selectedTracks);
 
+      setActiveTracks(normalizedTracks);
       setDailyGrind(personalized.dailyGrind);
       setStreakHistory(personalized.streakHistory);
       setInterviewAttempts(personalized.interviewAttempts);
@@ -558,9 +619,15 @@ export function App() {
         setFocusContactId(undefined);
         setUndoBanner(null);
         setProgressToast(null);
+      } else if (selectedJobId) {
+        const openJob = allJobs.find((j) => j.id === selectedJobId);
+        if (openJob && !normalizedTracks.includes(openJob.track)) {
+          setSelectedJobId(null);
+          setFocusContactId(undefined);
+        }
       }
     },
-    [storedProfile]
+    [storedProfile, allJobs, selectedJobId]
   );
 
   const showToastWithUndo = useCallback((message: string, onUndo: () => void) => {
@@ -1071,8 +1138,8 @@ export function App() {
               <IconTooltip
                 label={
                   lang === 'uk'
-                    ? `${activeProfile.fullName} · Змінити профіль`
-                    : `${activeProfile.fullName} · Switch profile`
+                    ? `${activeProfile.fullName} · ${t.tracksShort[displayActiveTracks[0]]} & ${t.tracksShort[displayActiveTracks[1]]} · Профіль`
+                    : `${activeProfile.fullName} · ${t.tracksShort[displayActiveTracks[0]]} & ${t.tracksShort[displayActiveTracks[1]]} · Edit profile`
                 }
                 side="bottom"
               >
@@ -1083,10 +1150,10 @@ export function App() {
                   onClick={() => setShowProfileSwitcher(true)}
                   aria-label={
                     lang === 'uk'
-                      ? `Змінити профіль (${activeProfile.fullName})`
-                      : `Switch profile (${activeProfile.fullName})`
+                      ? `Профіль та напрями (${activeProfile.fullName})`
+                      : `Profile & tracks (${activeProfile.fullName})`
                   }
-                  className="h-9 w-9 shrink-0 gap-1.5 px-0 text-xs font-bold sm:h-10 sm:w-10 lg:w-auto lg:max-w-[160px] lg:px-3"
+                  className="h-9 w-9 shrink-0 gap-1.5 px-0 text-xs font-bold sm:h-10 sm:w-10 lg:w-auto lg:max-w-[200px] lg:px-3"
                 >
                   <User className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <span className="hidden truncate lg:inline">
@@ -1157,6 +1224,7 @@ export function App() {
           {activeTab === 'practice' ? (
             <DailyGrindMode
               profile={activeProfile}
+              activeTracks={displayActiveTracks}
               dailyGrind={dailyGrind}
               streakHistory={streakHistory}
               attempts={interviewAttempts}
@@ -1174,6 +1242,7 @@ export function App() {
           ) : activeTab === 'jobs' && selectedJob ? (
             <JobDetailView
               job={selectedJob}
+              activeTracks={displayActiveTracks}
               baseResumes={resumes}
               coverLetterTemplate={coverLetterTemplate}
               baseFormFillFields={formFillFields}
@@ -1197,6 +1266,7 @@ export function App() {
           ) : activeTab === 'jobs' ? (
             <JobsTab
               jobs={allJobs}
+              activeTracks={displayActiveTracks}
               hiddenIds={hiddenIds}
               workspaces={workspaces}
               applications={applications}
@@ -1210,6 +1280,7 @@ export function App() {
             <ResumesTab
               key={activeProfile.mode}
               profile={activeProfile}
+              activeTracks={displayActiveTracks}
               resumes={resumes}
               coverLetterTemplate={coverLetterTemplate}
               formFillFields={formFillFields}
@@ -1223,6 +1294,7 @@ export function App() {
           ) : (
             <TrackerTab
               profile={activeProfile}
+              activeTracks={displayActiveTracks}
               applications={applications}
               quota={googleQuota}
               t={t}
@@ -1270,6 +1342,7 @@ export function App() {
 
         <AddJobModal
           open={showAddJobModal}
+          activeTracks={displayActiveTracks}
           t={t}
           onClose={() => setShowAddJobModal(false)}
           onAdd={handleAddJob}
@@ -1290,11 +1363,13 @@ export function App() {
           open={!storedProfile || showProfileSwitcher}
           dismissible={Boolean(storedProfile)}
           initialName={storedProfile?.fullName ?? ''}
+          initialTracks={storedProfile ? activeTracks : DEFAULT_ACTIVE_TRACKS}
           lang={lang}
           theme={theme}
+          t={t}
           onLanguageChange={handleLanguageChange}
           onToggleTheme={toggleTheme}
-          onSubmitName={handleSelectProfileName}
+          onSubmitProfile={handleSelectProfile}
           onClose={() => setShowProfileSwitcher(false)}
         />
 

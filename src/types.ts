@@ -1,4 +1,10 @@
-export type JobTrack = 'hr' | 'pm';
+export type JobTrack = 'hr' | 'pm' | 'eng' | 'design';
+
+export type ActiveTracksPair = [JobTrack, JobTrack];
+
+export const ALL_JOB_TRACKS: readonly JobTrack[] = ['hr', 'pm', 'eng', 'design'] as const;
+
+export const DEFAULT_ACTIVE_TRACKS: ActiveTracksPair = ['hr', 'pm'];
 
 export type AppTab = 'practice' | 'jobs' | 'resumes' | 'tracker';
 
@@ -35,7 +41,7 @@ export interface GoogleNetworkContact {
   id: string;
   name: string;
   roleHint: string;
-  teamFocus: 'hr' | 'pm' | 'both';
+  teamFocus: JobTrack | 'both';
   locationHint: string;
   linkedinSearchUrl: string;
   defaultMessage: string;
@@ -54,6 +60,8 @@ export type InterviewCategory =
   | 'behavioral'
   | 'hr_role'
   | 'pm_role'
+  | 'eng_role'
+  | 'design_role'
   | 'situational'
   | 'googleyness';
 
@@ -268,11 +276,15 @@ export interface ApplicationRow {
 export const TRACK_LABELS: Record<JobTrack, string> = {
   hr: 'HR & People Ops',
   pm: 'Project Manager',
+  eng: 'Software Engineer',
+  design: 'Product Designer',
 };
 
 export const TRACK_SHORT_LABELS: Record<JobTrack, string> = {
   hr: 'HR',
   pm: 'PM',
+  eng: 'ENG',
+  design: 'Design',
 };
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = [

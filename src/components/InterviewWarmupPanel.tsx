@@ -24,12 +24,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type {
+  ActiveTracksPair,
   InterviewCategory,
   InterviewJudgeFeedback,
   InterviewPracticeAttempt,
   InterviewQuestion,
   JobTrack,
 } from '../types';
+import { ROLE_CATEGORY_BY_TRACK } from '../utils/tracks';
 import { INTERVIEW_QUESTIONS } from '../data/interviewQuestions';
 import {
   analyzeSpokenAnswerLocally,
@@ -59,6 +61,7 @@ import { IconTooltip } from './IconTooltip';
 import { WorkerProgressBar } from './WorkerProgressBar';
 
 interface InterviewWarmupPanelProps {
+  activeTracks: ActiveTracksPair;
   attempts: Record<string, InterviewPracticeAttempt>;
   practicedTodayIds: string[];
   lang: AppLanguage;
@@ -80,15 +83,6 @@ interface SpeechRecognitionLike {
 
 type WarmupSubMode = 'session' | 'bank';
 
-const CATEGORY_ORDER: InterviewCategory[] = [
-  'background',
-  'behavioral',
-  'hr_role',
-  'pm_role',
-  'situational',
-  'googleyness',
-];
-
 function formatTimer(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -96,6 +90,7 @@ function formatTimer(seconds: number): string {
 }
 
 export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
+  activeTracks,
   attempts,
   practicedTodayIds,
   lang,
@@ -116,12 +111,36 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
   const [sessionIndex, setSessionIndex] = useState(0);
   const [sessionDone, setSessionDone] = useState(false);
 
-  // Active custom question (when jumping from the 108 Q&A bank or practicing a follow-up)
+  // Active custom question (when jumping from the Q&A bank or practicing a follow-up)
   const [customActiveQuestion, setCustomActiveQuestion] = useState<InterviewQuestion | null>(null);
 
   // Bank filter & explicit completion state
   const [bankSearch, setBankSearch] = useState('');
   const [bankCategory, setBankCategory] = useState<InterviewCategory | 'all'>('all');
+
+  const activeCategories = useMemo<InterviewCategory[]>(
+    () => [
+      'background',
+      'behavioral',
+      ROLE_CATEGORY_BY_TRACK[activeTracks[0]],
+      ROLE_CATEGORY_BY_TRACK[activeTracks[1]],
+      'situational',
+      'googleyness',
+    ],
+    [activeTracks]
+  );
+
+  // Reset track & category filters cleanly if the user swaps out an active track from the header
+  useEffect(() => {
+    if (trackFilter !== 'all' && !activeTracks.includes(trackFilter)) {
+      setTrackFilter('all');
+      setSessionIndex(0);
+      setSessionDone(false);
+    }
+    if (bankCategory !== 'all' && !activeCategories.includes(bankCategory)) {
+      setBankCategory('all');
+    }
+  }, [activeTracks, activeCategories, trackFilter, bankCategory]);
   const [expandedBankIds, setExpandedBankIds] = useState<Record<string, boolean>>({});
   const [hideCompletedInBank, setHideCompletedInBank] = useState(false);
   const [completedQuestionIds, setCompletedQuestionIds] = useState<string[]>(() => {
@@ -205,9 +224,10 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
         5,
         practicedAllIdsRef.current,
         sessionSeed,
-        completedIdsRef.current
+        completedIdsRef.current,
+        activeTracks
       ),
-    [trackFilter, sessionSeed]
+    [trackFilter, sessionSeed, activeTracks]
   );
 
   const activeQuestion: InterviewQuestion =
@@ -274,16 +294,25 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
     [combinedAnswer, activeQuestion.keyTerms]
   );
 
+  const scopedBankTotal = useMemo(
+    () =>
+      INTERVIEW_QUESTIONS.filter(
+        (q) => q.track === 'both' || activeTracks.includes(q.track)
+      ).length,
+    [activeTracks]
+  );
+
   const filteredBank = useMemo(
     () =>
       filterInterviewQuestions(INTERVIEW_QUESTIONS, {
         track: trackFilter,
+        activeTracks,
         category: bankCategory,
         query: bankSearch,
         completedIds: completedQuestionIds,
         hideCompleted: hideCompletedInBank,
       }),
-    [trackFilter, bankCategory, bankSearch, completedQuestionIds, hideCompletedInBank]
+    [trackFilter, activeTracks, bankCategory, bankSearch, completedQuestionIds, hideCompletedInBank]
   );
 
   const handleVoiceChange = (nextVoice: KokoroVoiceId) => {
@@ -690,21 +719,21 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
           {(
             [
               {
-                id: 'all',
+                id: 'all' as const,
                 mobileLabel: t.jobs.all,
-                label: `${t.jobs.all} (HR + PM)`,
+                label: t.jobs.all,
               },
               {
-                id: 'hr',
-                mobileLabel: t.tracksShort.hr,
-                label: t.tracks.hr,
+                id: activeTracks[0],
+                mobileLabel: t.tracksShort[activeTracks[0]],
+                label: t.tracks[activeTracks[0]],
               },
               {
-                id: 'pm',
-                mobileLabel: t.tracksShort.pm,
-                label: t.tracks.pm,
+                id: activeTracks[1],
+                mobileLabel: t.tracksShort[activeTracks[1]],
+                label: t.tracks[activeTracks[1]],
               },
-            ] as const
+            ]
           ).map((opt) => {
             const active = trackFilter === opt.id;
             return (
@@ -756,11 +785,11 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
             <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="sm:hidden">
               {lang === 'uk'
-                ? `Усі ${INTERVIEW_QUESTIONS.length} Q&A`
-                : `${INTERVIEW_QUESTIONS.length} Q&A Bank`}
+                ? `Усі ${scopedBankTotal} Q&A`
+                : `${scopedBankTotal} Q&A Bank`}
             </span>
             <span className="hidden sm:inline">
-              {g.warmupSubBank(INTERVIEW_QUESTIONS.length)}
+              {g.warmupSubBank(scopedBankTotal)}
             </span>
           </button>
         </div>
@@ -818,7 +847,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                   </span>
                   <span className="text-muted-foreground">
                     {activeQuestion.track === 'both'
-                      ? 'HR & PM'
+                      ? `${t.tracksShort[activeTracks[0]]} & ${t.tracksShort[activeTracks[1]]}`
                       : t.tracksShort[activeQuestion.track]}
                   </span>
                 </div>
@@ -1036,7 +1065,10 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
               </div>
 
               {micError && (
-                <div className="mx-auto mb-3 flex max-w-2xl items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+                <div
+                  role="alert"
+                  className="mx-auto mb-3 flex max-w-2xl items-start gap-2 rounded-lg border border-destructive/35 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                >
                   <MicOff className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{micError}</span>
                 </div>
@@ -1434,7 +1466,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
               triggerClassName="w-full min-w-[180px] sm:w-auto"
               options={[
                 { value: 'all', label: g.allCategories },
-                ...CATEGORY_ORDER.map((c) => ({
+                ...activeCategories.map((c) => ({
                   value: c,
                   label: t.interviewCategories[c],
                 })),
@@ -1460,7 +1492,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
               data-testid="question-bank-count"
               className="ml-auto text-xs font-bold text-muted-foreground tabular-nums"
             >
-              {g.questionBankCount(filteredBank.length, INTERVIEW_QUESTIONS.length)}
+              {g.questionBankCount(filteredBank.length, scopedBankTotal)}
             </span>
           </div>
 
@@ -1491,7 +1523,11 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                           {t.interviewCategories[q.category]}
                         </span>
                         <span>·</span>
-                        <span>{q.track === 'both' ? 'HR & PM' : t.tracksShort[q.track]}</span>
+                        <span>
+                          {q.track === 'both'
+                            ? `${t.tracksShort[activeTracks[0]]} & ${t.tracksShort[activeTracks[1]]}`
+                            : t.tracksShort[q.track]}
+                        </span>
                         {practiced && (
                           <span className="inline-flex items-center gap-1 font-semibold text-primary">
                             <CheckCircle2 className="h-3 w-3" aria-hidden="true" />

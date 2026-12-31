@@ -1,23 +1,25 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import { MapPinOff } from 'lucide-react';
-import type { JobListing, JobTrack } from '../types';
+import {
+  DEFAULT_ACTIVE_TRACKS,
+  type ActiveTracksPair,
+  type JobListing,
+  type JobTrack,
+} from '../types';
 import { isRemoteJob } from '../utils/filters';
 import type { Dictionary } from '../utils/i18n';
+import { TRACK_COLORS } from '../utils/tracks';
 import { EmptyState } from './EmptyState';
 
 interface ManhattanMapProps {
   jobs: JobListing[];
+  activeTracks?: ActiveTracksPair;
   activeJobId?: string | null;
   t: Dictionary;
   onSelectJob: (jobId: string) => void;
   heightClass?: string;
 }
-
-const TRACK_COLORS: Record<JobTrack, string> = {
-  hr: '#8B5CF6',
-  pm: '#EA580C',
-};
 
 function escapeHtml(str: string): string {
   return str
@@ -29,6 +31,7 @@ function escapeHtml(str: string): string {
 
 export const ManhattanMap: React.FC<ManhattanMapProps> = ({
   jobs,
+  activeTracks = DEFAULT_ACTIVE_TRACKS,
   activeJobId,
   t,
   onSelectJob,
@@ -44,7 +47,7 @@ export const ManhattanMap: React.FC<ManhattanMapProps> = ({
   const remoteCount = jobs.length - nycJobs.length;
 
   const trackCounts = useMemo(() => {
-    const counts: Record<JobTrack, number> = { hr: 0, pm: 0 };
+    const counts: Record<JobTrack, number> = { hr: 0, pm: 0, eng: 0, design: 0 };
     for (const j of nycJobs) {
       counts[j.track] = (counts[j.track] ?? 0) + 1;
     }
@@ -160,10 +163,13 @@ export const ManhattanMap: React.FC<ManhattanMapProps> = ({
     window.setTimeout(() => map.invalidateSize(), 60);
   }, [nycJobs, activeJobId, t]);
 
-  const legendItems: Array<{ track: JobTrack; label: string; color: string; count: number }> = [
-    { track: 'hr', label: t.tracks.hr, color: TRACK_COLORS.hr, count: trackCounts.hr },
-    { track: 'pm', label: t.tracks.pm, color: TRACK_COLORS.pm, count: trackCounts.pm },
-  ];
+  const legendItems: Array<{ track: JobTrack; label: string; color: string; count: number }> =
+    activeTracks.map((tr) => ({
+      track: tr,
+      label: t.tracks[tr],
+      color: TRACK_COLORS[tr],
+      count: trackCounts[tr],
+    }));
 
   return (
     <div className="relative overflow-hidden rounded-2xl border-2 border-border bg-muted shadow-[0_5px_0_var(--surface-ledge)]">

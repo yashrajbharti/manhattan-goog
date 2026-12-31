@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type {
+  ActiveTracksPair,
   ConnectionRecord,
   ConnectionStatus,
   GoogleNetworkContact,
@@ -31,6 +32,7 @@ import { CircularProgressRing } from './CircularProgressRing';
 
 interface GoogleNetworkPanelProps {
   profile: UserProfile;
+  activeTracks: ActiveTracksPair;
   customContacts: GoogleNetworkContact[];
   connectionRecords: Record<string, ConnectionRecord>;
   connectionsDone: number;
@@ -51,6 +53,7 @@ const STATUS_OPTIONS: ConnectionStatus[] = [
 
 export const GoogleNetworkPanel: React.FC<GoogleNetworkPanelProps> = ({
   profile,
+  activeTracks,
   customContacts,
   connectionRecords,
   connectionsDone,
@@ -62,8 +65,8 @@ export const GoogleNetworkPanel: React.FC<GoogleNetworkPanelProps> = ({
   onDeleteCustomContact,
 }) => {
   const g = t.grind;
-  const featuredContacts = buildFeaturedContactsForProfile(profile);
-  const discoveryPresets = buildDiscoveryPresetsForProfile(profile);
+  const featuredContacts = buildFeaturedContactsForProfile(profile, activeTracks);
+  const discoveryPresets = buildDiscoveryPresetsForProfile(profile, activeTracks);
   const candidateFirstName = getFirstName(profile.fullName);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -100,7 +103,7 @@ export const GoogleNetworkPanel: React.FC<GoogleNetworkPanelProps> = ({
       teamFocus: 'both',
       locationHint: 'Google Network',
       linkedinSearchUrl,
-      defaultMessage: `Hi ${first}! I'm ${candidateFirstName}, an HR & Project Management specialist preparing for Google NYC and Remote roles. Would love to connect on LinkedIn and hear about your experience at Google!`,
+      defaultMessage: `Hi ${first}! I'm ${candidateFirstName}, preparing for Google ${t.tracks[activeTracks[0]]} and ${t.tracks[activeTracks[1]]} roles (NYC or Remote). Would love to connect on LinkedIn and hear about your experience at Google!`,
       isCustom: true,
     };
 

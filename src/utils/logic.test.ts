@@ -29,7 +29,13 @@ import {
   generateQuestionsToAsk,
   tailorResumeForJob,
 } from './tailor';
-import { parseLinkedInJobPaste } from './jobParser';
+import {
+  applyTrackDraftToggle,
+  isDefaultActiveTracks,
+  normalizeActiveTracks,
+  sortActiveTracksForDisplay,
+} from './tracks';
+import { classifyJobTrack, parseLinkedInJobPaste } from './jobParser';
 import {
   classifySelectedStreakDay,
   computeStreakStats,
@@ -66,14 +72,14 @@ import {
 } from './profile';
 import type { ApplicationRow, InterviewCategory } from '../types';
 
-describe('Google Prep · Base Resumes (Strictly 2 Tracks)', () => {
-  it('contains strictly 2 base resumes: hr and pm', () => {
+describe('Google Prep · Base Resumes (4 Tracks, 2 Active at a Time)', () => {
+  it('contains all 4 base resume tracks: hr, pm, eng, and design', () => {
     const keys = Object.keys(DEFAULT_RESUMES).sort();
-    assert.deepEqual(keys, ['hr', 'pm']);
+    assert.deepEqual(keys, ['design', 'eng', 'hr', 'pm']);
   });
 
   it('has zero placeholders and preserves authentic candidate info', () => {
-    for (const track of ['hr', 'pm'] as const) {
+    for (const track of ['hr', 'pm', 'eng', 'design'] as const) {
       const resume = DEFAULT_RESUMES[track];
       assert.equal(resume.fullName, 'Anastasiia Khalkovska');
       assert.deepEqual(findPlaceholders(resume), []);
@@ -117,9 +123,11 @@ describe('Google Prep · 160+ Interview Warmup Question Bank', () => {
       assert.ok(q.talkingPoints.length >= 2, `Too few talkingPoints: ${q.id}`);
     }
 
-    assert.equal(categories.size, 6, 'Should cover all 6 interview categories');
+    assert.equal(categories.size, 8, 'Should cover all 8 interview categories');
     assert.ok(tracks.has('hr'));
     assert.ok(tracks.has('pm'));
+    assert.ok(tracks.has('eng'));
+    assert.ok(tracks.has('design'));
     assert.ok(tracks.has('both'));
   });
 
@@ -259,7 +267,10 @@ describe('Google Prep · 160+ Interview Warmup Question Bank', () => {
     const marked = toggleCompletedQuestionId([], firstId);
     assert.deepEqual(marked, [firstId]);
 
-    // By default completed questions stay visible so users can redo them anytime
+    // By default completed questions stay visible so users can redo them anytime (scoped to default HR + PM)
+    const defaultScopedCount = INTERVIEW_QUESTIONS.filter(
+      (q) => q.track === 'both' || q.track === 'hr' || q.track === 'pm'
+    ).length;
     const visibleAll = filterInterviewQuestions(INTERVIEW_QUESTIONS, {
       track: 'all',
       category: 'all',
@@ -267,7 +278,7 @@ describe('Google Prep · 160+ Interview Warmup Question Bank', () => {
       completedIds: marked,
       hideCompleted: false,
     });
-    assert.equal(visibleAll.length, INTERVIEW_QUESTIONS.length);
+    assert.equal(visibleAll.length, defaultScopedCount);
 
     // When Hide completed is toggled on, completed questions are excluded
     const hiddenCompleted = filterInterviewQuestions(INTERVIEW_QUESTIONS, {
@@ -277,7 +288,7 @@ describe('Google Prep · 160+ Interview Warmup Question Bank', () => {
       completedIds: marked,
       hideCompleted: true,
     });
-    assert.equal(hiddenCompleted.length, INTERVIEW_QUESTIONS.length - 1);
+    assert.equal(hiddenCompleted.length, defaultScopedCount - 1);
     assert.ok(!hiddenCompleted.some((q) => q.id === firstId));
 
     // Toggling again unmarks completion cleanly
@@ -373,10 +384,16 @@ describe('Google Prep · Rolling 30-Day 3-Application Quota', () => {
 });
 
 describe('Google Prep · Roles Filtering, Tailoring & Common Q&A', () => {
-  it('contains only Google HR & PM roles across NYC and Remote', () => {
-    assert.ok(INITIAL_JOBS.length >= 10);
+  it('contains Google roles across all 4 tracks (HR, PM, ENG, Design) in NYC and Remote', () => {
+    assert.ok(INITIAL_JOBS.length >= 22);
     assert.ok(INITIAL_JOBS.every((j) => j.company === 'Google'));
-    assert.ok(INITIAL_JOBS.every((j) => j.track === 'hr' || j.track === 'pm'));
+    assert.ok(
+      INITIAL_JOBS.every(
+        (j) => j.track === 'hr' || j.track === 'pm' || j.track === 'eng' || j.track === 'design'
+      )
+    );
+    assert.ok(INITIAL_JOBS.some((j) => j.track === 'eng'));
+    assert.ok(INITIAL_JOBS.some((j) => j.track === 'design'));
     assert.ok(INITIAL_JOBS.some((j) => isRemoteJob(j)));
     assert.ok(INITIAL_JOBS.some((j) => !isRemoteJob(j)));
   });
@@ -563,7 +580,7 @@ describe('Google Prep · Natural Speech Voice Selection', () => {
 });
 
 describe('Google Prep · First-Time Feature Discovery Tour', () => {
-  it('auto-starts only when not yet completed and covers all 7 required highlights in EN & UA', () => {
+  it('auto-starts only when not yet completed and covers all 8 required highlights in EN & UA', () => {
     assert.equal(FEATURE_TOUR_STORAGE_KEY, 'gdesk_feature_tour_v1');
     assert.equal(shouldAutoStartFeatureTour(null), true);
     assert.equal(shouldAutoStartFeatureTour(undefined), true);
@@ -574,11 +591,11 @@ describe('Google Prep · First-Time Feature Discovery Tour', () => {
     const ukSteps = getFeatureTourSteps('uk');
     assert.deepEqual(
       enSteps.map((s) => s.id),
-      ['language', 'theme', 'warmup', 'connections', 'streak', 'bank', 'tabs']
+      ['language', 'profile', 'theme', 'warmup', 'connections', 'streak', 'bank', 'tabs']
     );
     assert.deepEqual(
       ukSteps.map((s) => s.id),
-      ['language', 'theme', 'warmup', 'connections', 'streak', 'bank', 'tabs']
+      ['language', 'profile', 'theme', 'warmup', 'connections', 'streak', 'bank', 'tabs']
     );
     assert.ok(enSteps.every((s) => s.title.length > 3 && s.description.length > 15));
     assert.ok(ukSteps.every((s) => s.title.length > 3 && s.description.length > 15));
@@ -663,5 +680,67 @@ describe('Google Prep · User Profile Generalization (John Doe) & Anastasiia Mat
     assert.equal(contacts.length, 5);
     assert.ok(presets.some((p) => p.id === 'disc-ukraine'));
     assert.ok(jobs.some((j) => j.contacts.some((c) => c.name === 'Lukasz Foretek')));
+  });
+});
+
+describe('Google Prep · Active 2-Track Selector (HR, PM, Engineer, Designer)', () => {
+  it('defaults to HR + PM, enforces strictly 2 unique tracks, and supports both uncheck+pick and direct swap', () => {
+    assert.deepEqual(normalizeActiveTracks(null), ['hr', 'pm']);
+    assert.deepEqual(normalizeActiveTracks(['eng']), ['eng', 'hr']);
+    assert.deepEqual(normalizeActiveTracks(['eng', 'design', 'pm']), ['eng', 'design']);
+    assert.equal(isDefaultActiveTracks(['hr', 'pm']), true);
+    assert.equal(isDefaultActiveTracks(['eng', 'design']), false);
+
+    // Unchecking one of 2 leaves 1 pending draft without committing yet
+    const step1 = applyTrackDraftToggle(['hr', 'pm'], 'hr');
+    assert.deepEqual(step1.draft, ['pm']);
+    assert.equal(step1.committed, null);
+
+    // Cannot uncheck the final remaining draft track
+    const blocked = applyTrackDraftToggle(['pm'], 'pm');
+    assert.deepEqual(blocked.draft, ['pm']);
+    assert.equal(blocked.committed, null);
+
+    // Picking Engineer commits ['pm', 'eng']
+    const step2 = applyTrackDraftToggle(step1.draft, 'eng');
+    assert.deepEqual(step2.committed, ['pm', 'eng']);
+
+    // Direct click on Designer while 2 are active swaps out the oldest track immediately
+    const step3 = applyTrackDraftToggle(['pm', 'eng'], 'design');
+    assert.deepEqual(step3.committed, ['eng', 'design']);
+    assert.deepEqual(sortActiveTracksForDisplay(['design', 'eng']), ['eng', 'design']);
+  });
+
+  it('scopes interview warmup, question bank, career links, job classifier, and starter contacts to the 2 active tracks', () => {
+    const pair = ['eng', 'design'] as const;
+    const session = pickWarmupSession(INTERVIEW_QUESTIONS, 'all', 5, [], 0, [], [...pair]);
+    assert.equal(session.length, 5);
+    assert.ok(session.some((q) => q.category === 'eng_role'));
+    assert.ok(session.some((q) => q.category === 'design_role'));
+    assert.ok(session.every((q) => q.track === 'both' || q.track === 'eng' || q.track === 'design'));
+
+    const bank = filterInterviewQuestions(INTERVIEW_QUESTIONS, {
+      track: 'all',
+      activeTracks: [...pair],
+      category: 'all',
+      query: '',
+    });
+    assert.ok(bank.some((q) => q.track === 'eng'));
+    assert.ok(bank.some((q) => q.track === 'design'));
+    assert.ok(!bank.some((q) => q.track === 'hr' || q.track === 'pm'));
+
+    assert.equal(classifyJobTrack('Senior Software Engineer, Cloud'), 'eng');
+    assert.equal(classifyJobTrack('Staff Product Designer, Workspace'), 'design');
+
+    const john = resolveUserProfile('John Doe');
+    const contacts = buildFeaturedContactsForProfile(john, [...pair]);
+    assert.ok(contacts.some((c) => c.teamFocus === 'eng'));
+    assert.ok(contacts.some((c) => c.teamFocus === 'design'));
+    assert.ok(!contacts.some((c) => c.teamFocus === 'hr' || c.teamFocus === 'pm'));
+
+    const presets = buildDiscoveryPresetsForProfile(john, [...pair]);
+    assert.ok(presets.some((p) => p.track === 'eng'));
+    assert.ok(presets.some((p) => p.track === 'design'));
+    assert.ok(!presets.some((p) => p.track === 'hr' || p.track === 'pm'));
   });
 });

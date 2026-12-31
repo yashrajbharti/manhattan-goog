@@ -33,6 +33,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type {
+  ActiveTracksPair,
   ApplicationRow,
   ApplicationStatus,
   JobTrack,
@@ -54,9 +55,11 @@ import { EmptyState } from './EmptyState';
 import { IconTooltip } from './IconTooltip';
 import { loadFromStorage, saveToStorage } from '../utils/storage';
 import { formatProfileFileSlug, type UserProfile } from '../utils/profile';
+import { TRACK_DOT_CLS, TRACK_PILL_CLS } from '../utils/tracks';
 
 interface TrackerTabProps {
   profile: UserProfile;
+  activeTracks: ActiveTracksPair;
   applications: ApplicationRow[];
   quota: MonthlyQuotaStatus;
   t: Dictionary;
@@ -84,17 +87,6 @@ const STATUS_PILL_CLS: Record<ApplicationStatus, string> = {
     'border-rose-300/80 bg-rose-50 text-rose-800 hover:bg-rose-100/80 dark:border-rose-800/70 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-950/80',
   Withdrawn:
     'border-zinc-300/80 bg-zinc-100 text-zinc-700 hover:bg-zinc-200/70 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800',
-};
-
-/* Matches ManhattanMap TRACK_COLORS (hr: #8B5CF6, pm: #EA580C) */
-const TRACK_PILL_CLS: Record<JobTrack, string> = {
-  hr: 'border-violet-400/50 bg-violet-500/10 text-violet-800 hover:bg-violet-500/18 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-200 dark:hover:bg-violet-500/24',
-  pm: 'border-orange-500/45 bg-orange-500/10 text-orange-800 hover:bg-orange-500/18 dark:border-orange-400/35 dark:bg-orange-500/15 dark:text-orange-200 dark:hover:bg-orange-500/24',
-};
-
-const TRACK_DOT_CLS: Record<JobTrack, string> = {
-  hr: 'bg-[#8B5CF6]',
-  pm: 'bg-[#EA580C]',
 };
 
 const TRACKER_COLUMNS_STORAGE_KEY = 'gdesk_tracker_columns_v2';
@@ -160,6 +152,7 @@ function readStoredTrackerColumns(): StoredTrackerColumnPrefs {
 
 export const TrackerTab: React.FC<TrackerTabProps> = ({
   profile,
+  activeTracks,
   applications,
   quota,
   t,
@@ -201,10 +194,10 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   // Add-row modal state
   const [company, setCompany] = useState('Google');
   const [role, setRole] = useState('');
-  const [track, setTrack] = useState<JobTrack>('hr');
+  const [track, setTrack] = useState<JobTrack>(activeTracks[0]);
   const [status, setStatus] = useState<ApplicationStatus>('Saved');
   const [dateApplied, setDateApplied] = useState(getTodayIso());
-  const [resumeUsed, setResumeUsed] = useState('HR & People Ops');
+  const [resumeUsed, setResumeUsed] = useState(TRACK_LABELS[activeTracks[0]]);
   const [source, setSource] = useState('Google Careers');
   const [salary, setSalary] = useState('');
   const [neighborhood, setNeighborhood] = useState('Google NYC · Chelsea (111 8th Ave)');
@@ -213,11 +206,31 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
 
-  const counts = useMemo(() => computeApplicationCounts(applications), [applications]);
+  useEffect(() => {
+    if (trackFilter !== 'all' && !activeTracks.includes(trackFilter)) {
+      setTrackFilter('all');
+    }
+    if (!activeTracks.includes(track)) {
+      setTrack(activeTracks[0]);
+      setResumeUsed(TRACK_LABELS[activeTracks[0]]);
+    }
+  }, [activeTracks, trackFilter, track]);
+
+  const activeApplications = useMemo(
+    () => applications.filter((row) => activeTracks.includes(row.track)),
+    [applications, activeTracks]
+  );
+
+  const counts = useMemo(() => computeApplicationCounts(activeApplications), [activeApplications]);
 
   const filteredRows = useMemo(
-    () => filterApplications(applications, { status: statusFilter, track: trackFilter, query }),
-    [applications, statusFilter, trackFilter, query]
+    () =>
+      filterApplications(activeApplications, {
+        status: statusFilter,
+        track: trackFilter,
+        query,
+      }),
+    [activeApplications, statusFilter, trackFilter, query]
   );
 
   const statusOptions = useMemo(
@@ -231,19 +244,13 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   );
 
   const trackFullOptions = useMemo(
-    () => [
-      { value: 'hr' as JobTrack, label: t.tracks.hr },
-      { value: 'pm' as JobTrack, label: t.tracks.pm },
-    ],
-    [t.tracks]
+    () => activeTracks.map((tr) => ({ value: tr, label: t.tracks[tr] })),
+    [activeTracks, t.tracks]
   );
 
   const trackShortOptions = useMemo(
-    () => [
-      { value: 'hr' as JobTrack, label: t.tracksShort.hr },
-      { value: 'pm' as JobTrack, label: t.tracksShort.pm },
-    ],
-    [t.tracksShort]
+    () => activeTracks.map((tr) => ({ value: tr, label: t.tracksShort[tr] })),
+    [activeTracks, t.tracksShort]
   );
 
   const trackFilterOptions = useMemo(
@@ -350,10 +357,10 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   const resetForm = () => {
     setCompany('Google');
     setRole('');
-    setTrack('hr');
+    setTrack(activeTracks[0]);
     setStatus('Saved');
     setDateApplied(getTodayIso());
-    setResumeUsed('HR & People Ops');
+    setResumeUsed(TRACK_LABELS[activeTracks[0]]);
     setSource('Google Careers');
     setSalary('');
     setNeighborhood('Google NYC · Chelsea (111 8th Ave)');
@@ -424,14 +431,16 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
             {t.tracker.heading}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t.tracker.subtitle}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t.tracker.subtitleForTracks(t.tracks[activeTracks[0]], t.tracks[activeTracks[1]])}
+          </p>
         </div>
 
         <Button
           variant="outline"
           size="sm"
           onClick={handleExportCsv}
-          disabled={applications.length === 0}
+          disabled={activeApplications.length === 0}
           className="text-xs"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -665,7 +674,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
         <p className="text-xs text-muted-foreground tabular-nums">
           {t.tracker.showingOf}{' '}
           <span className="font-mono font-medium text-foreground">{filteredRows.length}</span> /{' '}
-          <span className="font-mono">{applications.length}</span>
+          <span className="font-mono">{activeApplications.length}</span>
         </p>
       </div>
 
@@ -674,21 +683,21 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
         <EmptyState
           testId="tracker-empty-state"
           icon={
-            applications.length === 0 ? (
+            activeApplications.length === 0 ? (
               <ClipboardList className="h-5 w-5" />
             ) : (
               <SearchX className="h-5 w-5" />
             )
           }
           title={
-            applications.length === 0 ? t.tracker.emptyNoneTitle : t.tracker.emptyFilteredTitle
+            activeApplications.length === 0 ? t.tracker.emptyNoneTitle : t.tracker.emptyFilteredTitle
           }
           description={
-            applications.length === 0 ? t.tracker.emptyNoneDesc : t.tracker.emptyFilteredDesc
+            activeApplications.length === 0 ? t.tracker.emptyNoneDesc : t.tracker.emptyFilteredDesc
           }
           actions={
             <>
-              {applications.length > 0 && (
+              {activeApplications.length > 0 && (
                 <Button
                   type="button"
                   variant="outline"
@@ -702,7 +711,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                   {t.jobs.resetFilters}
                 </Button>
               )}
-              {applications.length === 0 && onBrowseJobs && (
+              {activeApplications.length === 0 && onBrowseJobs && (
                 <Button type="button" variant="outline" size="sm" onClick={onBrowseJobs}>
                   <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.tracker.browseJobsBtn}

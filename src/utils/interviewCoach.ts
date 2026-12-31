@@ -1,8 +1,11 @@
-import type {
-  InterviewJudgeFeedback,
-  InterviewQuestion,
-  JobTrack,
+import {
+  DEFAULT_ACTIVE_TRACKS,
+  type ActiveTracksPair,
+  type InterviewJudgeFeedback,
+  type InterviewQuestion,
+  type JobTrack,
 } from '../types';
+import { ROLE_CATEGORY_BY_TRACK } from './tracks';
 import {
   aiComputeAnswerRelevance,
   aiPolishInterviewAnswer,
@@ -157,6 +160,7 @@ export function filterInterviewQuestions(
   questions: InterviewQuestion[],
   opts: {
     track: JobTrack | 'all';
+    activeTracks?: ActiveTracksPair;
     category: InterviewQuestion['category'] | 'all';
     query: string;
     completedIds?: string[];
@@ -165,8 +169,13 @@ export function filterInterviewQuestions(
 ): InterviewQuestion[] {
   const q = opts.query.trim().toLowerCase();
   const completedSet = new Set(opts.completedIds ?? []);
+  const activeTracks = opts.activeTracks ?? DEFAULT_ACTIVE_TRACKS;
   return questions.filter((item) => {
-    if (opts.track !== 'all' && item.track !== 'both' && item.track !== opts.track) {
+    if (opts.track === 'all') {
+      if (item.track !== 'both' && !activeTracks.includes(item.track)) {
+        return false;
+      }
+    } else if (item.track !== 'both' && item.track !== opts.track) {
       return false;
     }
     if (opts.category !== 'all' && item.category !== opts.category) return false;
@@ -195,21 +204,28 @@ export function pickWarmupSession(
   count = 5,
   practicedIds: string[] = [],
   seedOffset = 0,
-  completedIds: string[] = []
+  completedIds: string[] = [],
+  activeTracks: ActiveTracksPair = DEFAULT_ACTIVE_TRACKS
 ): InterviewQuestion[] {
   const doneSet = new Set([...practicedIds, ...completedIds]);
   const completedSet = new Set(completedIds);
   const eligible = questions.filter((q) => {
-    if (track === 'all') return true;
+    if (track === 'all') {
+      return q.track === 'both' || activeTracks.includes(q.track);
+    }
     return q.track === 'both' || q.track === track;
   });
 
   const targetCategories: Array<InterviewQuestion['category']> =
-    track === 'hr'
-      ? ['background', 'hr_role', 'behavioral', 'situational', 'googleyness']
-      : track === 'pm'
-        ? ['background', 'pm_role', 'behavioral', 'situational', 'googleyness']
-        : ['background', 'hr_role', 'pm_role', 'behavioral', 'googleyness'];
+    track === 'all'
+      ? [
+          'background',
+          ROLE_CATEGORY_BY_TRACK[activeTracks[0]],
+          ROLE_CATEGORY_BY_TRACK[activeTracks[1]],
+          'behavioral',
+          'googleyness',
+        ]
+      : ['background', ROLE_CATEGORY_BY_TRACK[track], 'behavioral', 'situational', 'googleyness'];
 
   const picked: InterviewQuestion[] = [];
   const usedIds = new Set<string>();
@@ -251,7 +267,7 @@ const GOOGLEYNESS_OWNER_RE =
 const FILLER_STRIP_RE = /\b(um+|uh+|basically|literally|you know|sort of|kind of)\b,?\s*/gi;
 
 const WORKPLACE_CONTEXT_RE =
-  /\b(team\w*|manager\w*|stakeholder\w*|client\w*|customer\w*|employee\w*|candidate\w*|recruiter\w*|hiring|hire[ds]?|onboard\w*|project\w*|program\w*|roadmap\w*|deadline\w*|deliverable\w*|milestone\w*|sprint\w*|launch\w*|process\w*|workflow\w*|polic(?:y|ies)|compliance|audit\w*|metric\w*|kpi\w*|okr\w*|sla\w*|dashboard\w*|spreadsheet\w*|hris|budget\w*|scope|risk\w*|escalat\w*|conflict\w*|disagree\w*|feedback|colleague\w*|coworker\w*|leadership|exec\w*|cross-functional|engineer\w*|product\w*|operations?|quarter\w*|q[1-4]|organization\w*|company|role\w*|career\w*|interview\w*|google|promotion\w*|train(?:ing|ed)|mentor\w*|coach\w*|priorit\w*|trade-?off\w*|ambigu\w*|root cause|retrospective\w*|automat\w*|data|report\w*|sql|python|excel|jira|asana|slack|doc\w*|ticket\w*|queue\w*|backlog|intake|rework|handoff\w*|vendor\w*|legal|hr|pm|payroll|benefit\w*|review\w*|release\w*|bug\w*|qa)\b/gi;
+  /\b(team\w*|manager\w*|stakeholder\w*|client\w*|customer\w*|employee\w*|candidate\w*|recruiter\w*|hiring|hire[ds]?|onboard\w*|project\w*|program\w*|roadmap\w*|deadline\w*|deliverable\w*|milestone\w*|sprint\w*|launch\w*|process\w*|workflow\w*|polic(?:y|ies)|compliance|audit\w*|metric\w*|kpi\w*|okr\w*|sla\w*|slo\w*|dashboard\w*|spreadsheet\w*|hris|budget\w*|scope|risk\w*|escalat\w*|conflict\w*|disagree\w*|feedback|colleague\w*|coworker\w*|leadership|exec\w*|cross-functional|engineer\w*|designer\w*|design\w*|product\w*|operations?|quarter\w*|q[1-4]|organization\w*|company|role\w*|career\w*|interview\w*|google|promotion\w*|train(?:ing|ed)|mentor\w*|coach\w*|priorit\w*|trade-?off\w*|ambigu\w*|root cause|retrospective\w*|postmortem\w*|automat\w*|data|report\w*|sql|nosql|python|typescript|javascript|react|golang|excel|jira|asana|figma|slack|doc\w*|ticket\w*|queue\w*|backlog|intake|rework|handoff\w*|vendor\w*|legal|hr|pm|payroll|benefit\w*|review\w*|release\w*|bug\w*|qa|api\w*|grpc|rest|cache|caching|latency|p95|p99|database\w*|schema|migration\w*|kubernetes|docker|ci\/cd|deploy\w*|rollback|incident\w*|outage\w*|observability|trace\w*|telemetry|prototyp\w*|wireframe\w*|usability|accessibility|wcag|a11y|research\w*|critique\w*|token\w*|component\w*|hierarchy|interface\w*|ux|ui|rfc\w*)\b/gi;
 
 const RELEVANCE_STOP_WORDS = new Set([
   ...STOP_WORDS,
@@ -272,8 +288,9 @@ const RELEVANCE_STOP_WORDS = new Set([
 ]);
 
 const SHORT_DOMAIN_TOKENS = new Set([
-  'hr', 'pm', 'qa', 'ui', 'ux', 'ai', 'ml', 'sql', 'kpi', 'okr', 'sla', 'roi',
+  'hr', 'pm', 'qa', 'ui', 'ux', 'ai', 'ml', 'sql', 'kpi', 'okr', 'sla', 'slo', 'roi',
   'ats', 'pii', 'ada', 'eeo', 'i-9', 'w-4', 'e-verify', 'q1', 'q2', 'q3', 'q4',
+  'api', 'sdk', 'css', 'dom', 'sre', 'rfc', 'uxr', 'a11y', 'wcag', 'lcp', 'inp', 'p95', 'p99',
 ]);
 
 function stemToken(raw: string): string {

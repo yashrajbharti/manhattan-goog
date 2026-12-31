@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type {
+  ActiveTracksPair,
   ApplicationStatus,
   CoverLetterTemplate,
   CoverLetterTone,
@@ -85,6 +86,7 @@ import { WorkerProgressBar } from './WorkerProgressBar';
 
 interface JobDetailViewProps {
   job: JobListing;
+  activeTracks: ActiveTracksPair;
   baseResumes: Record<JobTrack, ResumeData>;
   coverLetterTemplate: CoverLetterTemplate;
   baseFormFillFields: FormFillField[];
@@ -110,6 +112,7 @@ type KitTab = 'resume' | 'cover-letter' | 'qa' | 'ask' | 'form-fill';
 
 export const JobDetailView: React.FC<JobDetailViewProps> = ({
   job,
+  activeTracks,
   baseResumes,
   coverLetterTemplate,
   baseFormFillFields,
@@ -464,10 +467,14 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
   const baseOriginal = baseResumes[workspace.selectedTrack];
   const canMarkApplied = !trackerStatus || trackerStatus === 'Saved';
 
-  const trackOptions = [
-    { value: 'hr' as JobTrack, label: t.tracks.hr },
-    { value: 'pm' as JobTrack, label: t.tracks.pm },
-  ];
+  const selectableTracks = activeTracks.includes(workspace.selectedTrack)
+    ? activeTracks
+    : [...activeTracks, workspace.selectedTrack];
+
+  const trackOptions = selectableTracks.map((tr) => ({
+    value: tr,
+    label: t.tracks[tr],
+  }));
 
   return (
     <section aria-label={t.detail.jobWorkspace(job.title, job.company)}>

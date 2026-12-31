@@ -1,19 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Moon, Sun, User, X } from 'lucide-react';
+import { ArrowRight, Check, Moon, Sun, User, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { AppLanguage, ThemeMode } from '../utils/i18n';
-import { DEFAULT_GENERAL_NAME } from '../utils/profile';
+import {
+  ALL_JOB_TRACKS,
+  DEFAULT_ACTIVE_TRACKS,
+  type ActiveTracksPair,
+  type JobTrack,
+} from '../types';
+import type { AppLanguage, Dictionary, ThemeMode } from '../utils/i18n';
+import { DEFAULT_GENERAL_NAME, isAnastasiiaProfileName } from '../utils/profile';
+import { applyTrackDraftToggle, TRACK_DOT_CLS } from '../utils/tracks';
 
 interface ProfileGateModalProps {
   open: boolean;
   dismissible: boolean;
   initialName?: string;
+  initialTracks: ActiveTracksPair;
   lang: AppLanguage;
   theme: ThemeMode;
+  t: Dictionary;
   onLanguageChange: (lang: AppLanguage) => void;
   onToggleTheme: () => void;
-  onSubmitName: (fullName: string) => void;
+  onSubmitProfile: (fullName: string, tracks: ActiveTracksPair) => void;
   onClose?: () => void;
 }
 
@@ -21,26 +30,32 @@ export const ProfileGateModal: React.FC<ProfileGateModalProps> = ({
   open,
   dismissible,
   initialName = '',
+  initialTracks,
   lang,
   theme,
+  t,
   onLanguageChange,
   onToggleTheme,
-  onSubmitName,
+  onSubmitProfile,
   onClose,
 }) => {
   const [nameInput, setNameInput] = useState(initialName);
+  const [draftTracks, setDraftTracks] = useState<JobTrack[]>([...initialTracks]);
+  const [tracksTouched, setTracksTouched] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const uk = lang === 'uk';
 
   useEffect(() => {
     if (!open) return;
     setNameInput(initialName);
+    setDraftTracks([...initialTracks]);
+    setTracksTouched(false);
     const timer = window.setTimeout(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
     }, 30);
     return () => window.clearTimeout(timer);
-  }, [open, initialName]);
+  }, [open, initialName, initialTracks]);
 
   useEffect(() => {
     if (!open || !dismissible || !onClose) return;
@@ -56,9 +71,38 @@ export const ProfileGateModal: React.FC<ProfileGateModalProps> = ({
 
   if (!open) return null;
 
+  const needsOneMore = draftTracks.length !== 2;
+
+  const resolveSubmittedTracks = (): ActiveTracksPair => {
+    if (draftTracks.length === 2) {
+      return [draftTracks[0], draftTracks[1]];
+    }
+    return [...initialTracks];
+  };
+
+  const handleNameChange = (nextName: string) => {
+    setNameInput(nextName);
+    // Keep Anastasiia's authentic HR + PM defaults when switching to her profile unless user manually chose tracks
+    if (!tracksTouched && isAnastasiiaProfileName(nextName)) {
+      setDraftTracks([...DEFAULT_ACTIVE_TRACKS]);
+    }
+  };
+
+  const handleToggleTrack = (track: JobTrack) => {
+    setTracksTouched(true);
+    const { draft } = applyTrackDraftToggle(draftTracks, track);
+    setDraftTracks(draft);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmitName(nameInput.trim() || DEFAULT_GENERAL_NAME);
+    if (needsOneMore) return;
+    onSubmitProfile(nameInput.trim() || DEFAULT_GENERAL_NAME, resolveSubmittedTracks());
+  };
+
+  const handleGuestContinue = () => {
+    const tracks = draftTracks.length === 2 ? resolveSubmittedTracks() : [...DEFAULT_ACTIVE_TRACKS] as ActiveTracksPair;
+    onSubmitProfile(DEFAULT_GENERAL_NAME, tracks);
   };
 
   return (
@@ -87,7 +131,7 @@ export const ProfileGateModal: React.FC<ProfileGateModalProps> = ({
         }
       }}
     >
-      <div className="w-full max-w-md rounded-2xl border-2 border-border bg-card p-6 text-card-foreground shadow-[0_6px_0_var(--surface-ledge)] sm:p-7">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-border bg-card p-6 text-card-foreground shadow-[0_6px_0_var(--surface-ledge)] sm:p-7">
         {/* Top brand & utility bar */}
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2.5">
@@ -204,25 +248,25 @@ export const ProfileGateModal: React.FC<ProfileGateModalProps> = ({
           >
             {dismissible
               ? uk
-                ? 'Змінити профіль'
-                : 'Switch profile'
+                ? 'Профіль та напрями'
+                : 'Profile & tracks'
               : uk
                 ? 'Хто сьогодні практикує?'
                 : 'Welcome to Manhattan Goog'}
           </h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
             {dismissible
               ? uk
-                ? 'Введіть ім’я, щоб змінити профіль.'
-                : 'Enter a name to switch your workspace.'
+                ? 'Змініть ім’я або оберіть 2 активні напрями.'
+                : 'Update your name or pick your 2 active tracks.'
               : uk
-                ? 'Введіть ім’я, щоб персоналізувати резюме та підготовку.'
-                : 'Enter your name to personalize your resumes and prep.'}
+                ? 'Введіть ім’я та оберіть 2 напрями для підготовки.'
+                : 'Enter your name and pick 2 tracks to personalize your prep.'}
           </p>
         </div>
 
-        {/* Name Form */}
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3">
+        {/* Name + Tracks Form */}
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
             <label
               htmlFor="prescreen-full-name"
@@ -243,46 +287,121 @@ export const ProfileGateModal: React.FC<ProfileGateModalProps> = ({
                 data-testid="prescreen-name-input"
                 placeholder={DEFAULT_GENERAL_NAME}
                 value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
+                onChange={(e) => handleNameChange(e.target.value)}
                 className="h-11 bg-background pl-9 text-sm font-medium"
               />
             </div>
           </div>
 
-          <Button
-            type="submit"
-            size="lg"
-            data-testid="prescreen-continue-btn"
-            className="h-11 w-full gap-2 rounded-xl text-xs font-bold uppercase tracking-[0.04em]"
-          >
-            <span>{dismissible ? (uk ? 'Застосувати' : 'Save & continue') : uk ? 'Продовжити' : 'Continue'}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          {/* 2-track selector */}
+          <div data-testid="profile-tracks-group">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-foreground">
+                {uk ? 'Напрями (оберіть 2)' : 'Tracks (pick 2)'}
+              </span>
+              <span
+                data-testid="profile-tracks-count"
+                className={`rounded-md border px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums ${
+                  needsOneMore
+                    ? 'border-destructive/50 bg-destructive/10 text-destructive'
+                    : 'border-border/80 bg-muted text-muted-foreground'
+                }`}
+              >
+                {needsOneMore ? `${draftTracks.length}/2 · ${t.trackPicker.pickOneMore}` : '2/2'}
+              </span>
+            </div>
 
-          {!dismissible ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="default"
-              data-testid="prescreen-guest-btn"
-              onClick={() => onSubmitName(DEFAULT_GENERAL_NAME)}
-              className="h-10 w-full text-xs font-bold"
+            <div
+              role="group"
+              aria-label={t.trackPicker.ariaLabel}
+              className="grid grid-cols-2 gap-2"
             >
-              {uk ? 'Продовжити як гість' : 'Continue as Guest'}
+              {ALL_JOB_TRACKS.map((track) => {
+                const isSelected = draftTracks.includes(track);
+                const isLockedLast = isSelected && draftTracks.length <= 1;
+
+                return (
+                  <button
+                    key={track}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isSelected}
+                    aria-disabled={isLockedLast}
+                    data-testid={`track-option-${track}`}
+                    onClick={() => handleToggleTrack(track)}
+                    className={`flex items-center justify-between gap-1.5 rounded-xl border-2 px-2.5 py-2.5 text-left text-xs transition-[transform,box-shadow,background-color,border-color,color] duration-100 outline-none focus-visible:ring-2 focus-visible:ring-primary/55 ${
+                      isSelected
+                        ? isLockedLast
+                          ? 'cursor-not-allowed border-primary/50 bg-accent/80 font-bold text-accent-foreground opacity-80'
+                          : 'cursor-pointer border-primary/60 bg-accent font-bold text-accent-foreground shadow-[0_2px_0_var(--surface-ledge)] hover:bg-primary/15 active:translate-y-[2px] active:shadow-none'
+                        : 'cursor-pointer border-border bg-background font-semibold text-muted-foreground hover:border-foreground/30 hover:bg-muted/60 hover:text-foreground active:translate-y-px'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${TRACK_DOT_CLS[track]}`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{t.tracks[track]}</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="flex h-4 w-4 shrink-0 items-center justify-center text-primary"
+                    >
+                      {isSelected && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2.5 pt-1">
+            <Button
+              type="submit"
+              size="lg"
+              disabled={needsOneMore}
+              data-testid="prescreen-continue-btn"
+              className="h-11 w-full gap-2 rounded-xl text-xs font-bold uppercase tracking-[0.04em]"
+            >
+              <span>
+                {dismissible
+                  ? uk
+                    ? 'Зберегти та продовжити'
+                    : 'Save & continue'
+                  : uk
+                    ? 'Продовжити'
+                    : 'Continue'}
+              </span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
-          ) : (
-            onClose && (
+
+            {!dismissible ? (
               <Button
                 type="button"
                 variant="outline"
                 size="default"
-                onClick={onClose}
+                disabled={needsOneMore}
+                data-testid="prescreen-guest-btn"
+                onClick={handleGuestContinue}
                 className="h-10 w-full text-xs font-bold"
               >
-                {uk ? 'Скасувати' : 'Cancel'}
+                {uk ? 'Продовжити як гість' : 'Continue as Guest'}
               </Button>
-            )
-          )}
+            ) : (
+              onClose && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="default"
+                  onClick={onClose}
+                  className="h-10 w-full text-xs font-bold"
+                >
+                  {uk ? 'Скасувати' : 'Cancel'}
+                </Button>
+              )
+            )}
+          </div>
         </form>
       </div>
     </div>

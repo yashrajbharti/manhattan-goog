@@ -162,6 +162,12 @@ export function computeJobAutoValue(
       if (job.track === 'hr') {
         return '2+ years in HR Operations & Compliance (5+ years total operations & project delivery)';
       }
+      if (job.track === 'eng') {
+        return '4+ years in Full-Stack Software Engineering & Distributed Systems';
+      }
+      if (job.track === 'design') {
+        return '4+ years in Product & Interaction Design, Research, and Design Systems';
+      }
       return '2 years Project Management (12 projects delivered) + 2+ years U.S. Operations & Compliance';
     default:
       return '';

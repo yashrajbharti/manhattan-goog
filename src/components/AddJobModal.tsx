@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ClipboardPaste } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import type { JobListing, JobSource, JobTrack, WorkMode } from '../types';
+import type { ActiveTracksPair, JobListing, JobSource, JobTrack, WorkMode } from '../types';
 import { GOOGLE_LOCATIONS, JOB_SOURCES } from '../types';
 import type { Dictionary } from '../utils/i18n';
 import { parseLinkedInJobPaste } from '../utils/jobParser';
@@ -19,6 +19,7 @@ import { AppSelect } from './AppSelect';
 
 interface AddJobModalProps {
   open: boolean;
+  activeTracks: ActiveTracksPair;
   t: Dictionary;
   onClose: () => void;
   onAdd: (job: JobListing) => void;
@@ -27,10 +28,16 @@ interface AddJobModalProps {
 const labelCls = 'block text-xs font-medium text-foreground mb-1';
 const fieldSelectCls = 'h-10 w-full bg-card px-3 text-sm dark:bg-card';
 
-export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAdd }) => {
+export const AddJobModal: React.FC<AddJobModalProps> = ({
+  open,
+  activeTracks,
+  t,
+  onClose,
+  onAdd,
+}) => {
   const [title, setTitle] = useState('');
   const [company, setCompany] = useState('Google');
-  const [track, setTrack] = useState<JobTrack>('hr');
+  const [track, setTrack] = useState<JobTrack>(activeTracks[0]);
   const [neighborhood, setNeighborhood] = useState(GOOGLE_LOCATIONS[0].name);
   const [address, setAddress] = useState('');
   const [workMode, setWorkMode] = useState<WorkMode>('Hybrid');
@@ -43,12 +50,19 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAd
   const [parsedDesc, setParsedDesc] = useState<string[]>([]);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!activeTracks.includes(track)) {
+      setTrack(activeTracks[0]);
+    }
+  }, [activeTracks, track]);
+
   const trackOptions = useMemo(
-    () => [
-      { value: 'hr' as JobTrack, label: t.tracks.hr },
-      { value: 'pm' as JobTrack, label: t.tracks.pm },
-    ],
-    [t.tracks]
+    () =>
+      activeTracks.map((tr) => ({
+        value: tr,
+        label: t.tracks[tr],
+      })),
+    [activeTracks, t.tracks]
   );
 
   const locationOptions = useMemo(
@@ -73,7 +87,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAd
   const reset = () => {
     setTitle('');
     setCompany('Google');
-    setTrack('hr');
+    setTrack(activeTracks[0]);
     setNeighborhood(GOOGLE_LOCATIONS[0].name);
     setAddress('');
     setWorkMode('Hybrid');
@@ -92,7 +106,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAd
     const parsed = parseLinkedInJobPaste(pasteText);
     if (parsed.title) setTitle(parsed.title);
     setCompany(parsed.company || 'Google');
-    setTrack(parsed.track);
+    setTrack(activeTracks.includes(parsed.track) ? parsed.track : activeTracks[0]);
     setNeighborhood(parsed.neighborhood);
     setWorkMode(parsed.workMode);
     setSource(parsed.source);

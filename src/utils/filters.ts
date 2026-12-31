@@ -1,11 +1,12 @@
 import type {
+  ActiveTracksPair,
   ApplicationRow,
   ApplicationStatus,
   JobListing,
   JobSource,
   JobTrack,
 } from '../types';
-import { APPLICATION_STATUSES } from '../types';
+import { APPLICATION_STATUSES, DEFAULT_ACTIVE_TRACKS } from '../types';
 
 export type LocationScope = 'all' | 'nyc' | 'remote';
 
@@ -265,16 +266,23 @@ export interface LiveJobBoardLink {
 }
 
 /**
- * Returns live public Google Careers & LinkedIn search URLs for NYC and Remote HR / PM roles.
+ * Returns live public Google Careers & LinkedIn search URLs scoped to the selected track(s).
  */
-export function buildGoogleCareerBoardLinks(track: JobTrack | 'all'): LiveJobBoardLink[] {
-  const queryByTrack: Record<JobTrack | 'all', string> = {
-    all: 'People Operations OR Human Resources OR Project Manager OR Program Manager',
+export function buildGoogleCareerBoardLinks(
+  track: JobTrack | 'all',
+  activeTracks: ActiveTracksPair = DEFAULT_ACTIVE_TRACKS
+): LiveJobBoardLink[] {
+  const queryByTrack: Record<JobTrack, string> = {
     hr: 'People Operations OR Human Resources OR Recruiting Coordinator',
     pm: 'Project Manager OR Program Manager OR Product Operations',
+    eng: 'Software Engineer OR Full Stack Engineer OR Site Reliability Engineer',
+    design: 'Product Designer OR UX Designer OR Interaction Designer',
   };
 
-  const q = queryByTrack[track];
+  const q =
+    track === 'all'
+      ? `${queryByTrack[activeTracks[0]]} OR ${queryByTrack[activeTracks[1]]}`
+      : queryByTrack[track];
 
   return [
     {

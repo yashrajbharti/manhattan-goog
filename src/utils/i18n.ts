@@ -91,6 +91,14 @@ export interface Dictionary {
   };
   tracks: Record<JobTrack, string>;
   tracksShort: Record<JobTrack, string>;
+  trackPicker: {
+    ariaLabel: string;
+    tooltip: (t1: string, t2: string) => string;
+    heading: string;
+    pickOneMore: string;
+    helper: string;
+    resetDefaults: string;
+  };
   workModes: Record<WorkMode, string>;
   statuses: Record<ApplicationStatus, string>;
   jobSources: Record<JobSource, string>;
@@ -110,6 +118,7 @@ export interface Dictionary {
   jobs: {
     heading: string;
     subtitle: string;
+    subtitleForTracks: (t1: string, t2: string) => string;
     visible: string;
     hidden: string;
     all: string;
@@ -272,6 +281,7 @@ export interface Dictionary {
   resumes: {
     heading: string;
     subtitle: string;
+    subtitleForTracks: (t1: string, t2: string) => string;
     savedLocally: string;
     coverTemplateTab: string;
     formFillTab: string;
@@ -363,6 +373,7 @@ export interface Dictionary {
   tracker: {
     heading: string;
     subtitle: string;
+    subtitleForTracks: (t1: string, t2: string) => string;
     exportCsv: string;
     total: string;
     searchPlaceholder: string;
@@ -617,10 +628,22 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     tracks: {
       hr: 'HR & People Ops',
       pm: 'Project Manager',
+      eng: 'Software Engineer',
+      design: 'Product Designer',
     },
     tracksShort: {
       hr: 'HR',
       pm: 'PM',
+      eng: 'ENG',
+      design: 'Design',
+    },
+    trackPicker: {
+      ariaLabel: 'Select 2 active tracks',
+      tooltip: (t1, t2) => `Active tracks: ${t1} & ${t2} (pick any 2)`,
+      heading: 'Active tracks',
+      pickOneMore: 'Pick 1 more track',
+      helper: '2 tracks active at a time',
+      resetDefaults: 'Reset to HR & PM',
     },
     workModes: {
       'On-site': 'On-site',
@@ -653,6 +676,8 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       behavioral: 'Behavioral (STAR)',
       hr_role: 'HR & People Ops',
       pm_role: 'Project & Program Mgmt',
+      eng_role: 'Engineering & Systems',
+      design_role: 'Design & UX',
       situational: 'Situational (GCA)',
       googleyness: 'Googleyness & Leadership',
     },
@@ -683,6 +708,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     jobs: {
       heading: 'Google roles',
       subtitle: 'NYC & Remote · HR and Project Manager',
+      subtitleForTracks: (t1, t2) => `NYC & Remote · ${t1} & ${t2}`,
       visible: 'visible',
       hidden: 'hidden',
       all: 'All',
@@ -724,7 +750,11 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       linkedinPeersTitle: (track, location) =>
         track === 'hr'
           ? `Google People Ops & HR (${location})`
-          : `Google Program & Project Managers (${location})`,
+          : track === 'pm'
+            ? `Google Program & Project Managers (${location})`
+            : track === 'eng'
+              ? `Google Software Engineers (${location})`
+              : `Google Product & UX Designers (${location})`,
       linkedinPeersSubtitle: 'Search peers on LinkedIn',
       linkedinRecruitersTitle: (company, track) => `${company} Recruiters · ${track}`,
       linkedinRecruitersSubtitle: 'Search recruiting team on LinkedIn',
@@ -851,6 +881,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     resumes: {
       heading: 'Resumes',
       subtitle: 'HR & People Ops and Project Manager',
+      subtitleForTracks: (t1, t2) => `${t1} & ${t2}`,
       savedLocally: 'Saved',
       coverTemplateTab: 'Cover letter',
       formFillTab: 'Form fill',
@@ -944,6 +975,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     tracker: {
       heading: 'Application tracker',
       subtitle: 'Google NYC & Remote · HR and PM',
+      subtitleForTracks: (t1, t2) => `Google NYC & Remote · ${t1} & ${t2}`,
       exportCsv: 'Export CSV',
       total: 'Total',
       searchPlaceholder: 'Search role, location, notes...',
@@ -1228,10 +1260,22 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     tracks: {
       hr: 'HR та People Ops',
       pm: 'Менеджер проєктів',
+      eng: 'Інженер ПЗ',
+      design: 'Продуктовий дизайнер',
     },
     tracksShort: {
       hr: 'HR',
       pm: 'PM',
+      eng: 'ENG',
+      design: 'Дизайн',
+    },
+    trackPicker: {
+      ariaLabel: 'Обрати 2 активні напрями',
+      tooltip: (t1, t2) => `Активні напрями: ${t1} і ${t2} (оберіть 2)`,
+      heading: 'Активні напрями',
+      pickOneMore: 'Оберіть ще 1 напрям',
+      helper: 'Завжди активні 2 напрями',
+      resetDefaults: 'Скинути до HR і PM',
     },
     workModes: {
       'On-site': 'На місці',
@@ -1264,6 +1308,8 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       behavioral: 'Поведінкові (STAR)',
       hr_role: 'HR та People Ops',
       pm_role: 'Project / Program Mgmt',
+      eng_role: 'Інженерія та системи',
+      design_role: 'Дизайн та UX',
       situational: 'Ситуаційні (GCA)',
       googleyness: 'Googleyness та лідерство',
     },
@@ -1294,6 +1340,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     jobs: {
       heading: 'Ролі Google',
       subtitle: 'Нью-Йорк і віддалено · HR та менеджер проєктів',
+      subtitleForTracks: (t1, t2) => `Нью-Йорк і віддалено · ${t1} і ${t2}`,
       visible: 'активних',
       hidden: 'прихованих',
       all: 'Усі',
@@ -1334,7 +1381,11 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       linkedinPeersTitle: (track, location) =>
         track === 'hr'
           ? `Google HR та People Ops (${location})`
-          : `Менеджери програм і проєктів Google (${location})`,
+          : track === 'pm'
+            ? `Менеджери програм і проєктів Google (${location})`
+            : track === 'eng'
+              ? `Інженери ПЗ Google (${location})`
+              : `Продуктові та UX-дизайнери Google (${location})`,
       linkedinPeersSubtitle: 'Пошук колег у LinkedIn',
       linkedinRecruitersTitle: (company, track) => `Рекрутери · ${track} · ${company}`,
       linkedinRecruitersSubtitle: 'Пошук команди рекрутингу в LinkedIn',
@@ -1461,6 +1512,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     resumes: {
       heading: 'Резюме',
       subtitle: 'HR та Project Manager',
+      subtitleForTracks: (t1, t2) => `${t1} і ${t2}`,
       savedLocally: 'Збережено',
       coverTemplateTab: 'Шаблон листа',
       formFillTab: 'Поля анкети',
@@ -1553,6 +1605,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     tracker: {
       heading: 'Трекер заявок',
       subtitle: 'Google NYC та Remote · HR і PM',
+      subtitleForTracks: (t1, t2) => `Google NYC та Remote · ${t1} і ${t2}`,
       exportCsv: 'Експорт CSV',
       total: 'Усього',
       searchPlaceholder: 'Пошук посади, локації, нотаток...',

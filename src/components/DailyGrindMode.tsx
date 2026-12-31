@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Flame, Mic, Users } from 'lucide-react';
 import type {
+  ActiveTracksPair,
   ConnectionRecord,
   GoogleNetworkContact,
   InterviewPracticeAttempt,
@@ -17,6 +18,7 @@ import { StreakPanel } from './StreakPanel';
 
 interface DailyGrindModeProps {
   profile: UserProfile;
+  activeTracks: ActiveTracksPair;
   dailyGrind: DailyGrindRecord;
   streakHistory: StreakHistoryMap;
   attempts: Record<string, InterviewPracticeAttempt>;
@@ -36,6 +38,7 @@ type GrindModeTab = 'warmup' | 'connections' | 'streak';
 
 export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
   profile,
+  activeTracks,
   dailyGrind,
   streakHistory,
   attempts,
@@ -279,6 +282,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
       {/* Active Mode Content */}
       {mode === 'warmup' ? (
         <InterviewWarmupPanel
+          activeTracks={activeTracks}
           attempts={attempts}
           practicedTodayIds={dailyGrind.practicedQuestionIdsToday}
           lang={lang}
@@ -289,6 +293,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
       ) : mode === 'connections' ? (
         <GoogleNetworkPanel
           profile={profile}
+          activeTracks={activeTracks}
           customContacts={customContacts}
           connectionRecords={connectionRecords}
           connectionsDone={connectionsDone}

@@ -17,27 +17,37 @@ export function decodeHtmlEntities(input: string): string {
 }
 
 const EXCLUDED_TITLE_RE =
-  /\b(software engineer|frontend engineer|backend engineer|full[- ]?stack|staff engineer|principal engineer|machine learning engineer|ml engineer|data scientist|data engineer|devops|site reliability|sre|security engineer|ios engineer|android engineer|account executive|sales development|sdr\b|bdr\b|solutions architect|counsel|attorney|paralegal|registered nurse|physician|dentist)\b/i;
+  /\b(account executive|sales development|sdr\b|bdr\b|counsel|attorney|paralegal|registered nurse|physician|dentist)\b/i;
 
 const HR_TITLE_RE =
   /\b(hr\b|hris|human resources|people operations|people ops|people partner|people business partner|people services|talent acquisition|recruiter|recruiting|staffing|onboarding|benefits|total rewards|compensation|employee relations|workforce|hr compliance|people compliance|learning & development|learning coordinator)\b/i;
+
+const DESIGN_TITLE_RE =
+  /\b(product designer|ux designer|ui\/ux|interaction designer|design systems|visual designer|experience designer|ux researcher|ux design|design lead|staff designer|principal designer)\b/i;
+
+const ENG_TITLE_RE =
+  /\b(software engineer|frontend engineer|backend engineer|full[- ]?stack|staff engineer|principal engineer|machine learning engineer|ml engineer|data engineer|devops|site reliability|sre\b|security engineer|ios engineer|android engineer|systems engineer|platform engineer|swe\b|developer)\b/i;
 
 const PM_TITLE_RE =
   /\b(project manager|product manager|program manager|project coordinator|product operations|program operations|operations manager|delivery manager|implementation manager|change management|scrum master)\b/i;
 
 /**
- * Classifies a Google job title into Anastasiia's two target tracks (`hr` or `pm`),
- * or returns null if outside her target fields.
+ * Classifies a Google job title into one of the four tracks (`hr`, `pm`, `eng`, `design`),
+ * or returns null if outside supported fields.
  */
 export function classifyJobTrack(title: string, extraContext = ''): JobTrack | null {
   const t = (title || '').trim();
   if (!t || EXCLUDED_TITLE_RE.test(t)) return null;
 
   if (HR_TITLE_RE.test(t)) return 'hr';
+  if (DESIGN_TITLE_RE.test(t)) return 'design';
+  if (ENG_TITLE_RE.test(t)) return 'eng';
   if (PM_TITLE_RE.test(t)) return 'pm';
 
-  if (/\b(coordinator|specialist|compliance|analyst)\b/i.test(t) && extraContext) {
+  if (/\b(coordinator|specialist|compliance|analyst|architect)\b/i.test(t) && extraContext) {
     if (HR_TITLE_RE.test(extraContext)) return 'hr';
+    if (DESIGN_TITLE_RE.test(extraContext)) return 'design';
+    if (ENG_TITLE_RE.test(extraContext)) return 'eng';
     if (PM_TITLE_RE.test(extraContext)) return 'pm';
   }
   return null;
@@ -104,6 +114,19 @@ export function extractKeywordsFromJob(title: string, text: string, track: JobTr
     'analytics',
     'launch readiness',
     'Cross-functional',
+    'TypeScript',
+    'React',
+    'Python',
+    'Go',
+    'Distributed Systems',
+    'API Design',
+    'Kubernetes',
+    'Figma',
+    'Design Systems',
+    'Prototyping',
+    'Accessibility',
+    'WCAG',
+    'User Research',
   ];
   const blob = `${title} ${text}`.toLowerCase();
   const found = candidates.filter((kw) => blob.includes(kw.toLowerCase()));
@@ -111,6 +134,8 @@ export function extractKeywordsFromJob(title: string, text: string, track: JobTr
   const defaults: Record<JobTrack, string[]> = {
     hr: ['People Operations', 'Compliance', 'Onboarding', 'HRIS'],
     pm: ['Program Management', 'Operations', 'Cross-functional', 'Stakeholders'],
+    eng: ['TypeScript', 'Distributed Systems', 'API Design', 'Testing'],
+    design: ['Interaction Design', 'Design Systems', 'Figma', 'Accessibility'],
   };
   return Array.from(new Set([...found, ...defaults[track]])).slice(0, 5);
 }

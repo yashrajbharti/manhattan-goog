@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Columns2, Download, Eye, Loader2, Pencil, RotateCcw, Sparkles } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type {
+  ActiveTracksPair,
   CoverLetterTemplate,
   FormFillField,
   JobTrack,
@@ -41,6 +42,7 @@ import { WorkerProgressBar } from './WorkerProgressBar';
 
 interface ResumesTabProps {
   profile: UserProfile;
+  activeTracks: ActiveTracksPair;
   resumes: Record<JobTrack, ResumeData>;
   coverLetterTemplate: CoverLetterTemplate;
   formFillFields: FormFillField[];
@@ -57,6 +59,7 @@ type ResumeViewMode = 'preview' | 'split' | 'edit';
 
 export const ResumesTab: React.FC<ResumesTabProps> = ({
   profile,
+  activeTracks,
   resumes,
   coverLetterTemplate,
   formFillFields,
@@ -67,7 +70,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
   onUpdateCoverTemplate,
   onUpdateFormFillFields,
 }) => {
-  const [active, setActive] = useState<StudioSection>('hr');
+  const [active, setActive] = useState<StudioSection>(activeTracks[0]);
   const [viewMode, setViewMode] = useState<ResumeViewMode>('preview');
   const [confirmReset, setConfirmReset] = useState(false);
   const [tplPrompt, setTplPrompt] = useState('');
@@ -81,8 +84,20 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
   const [resumeError, setResumeError] = useState('');
   const aiWorker = useBrowserAiWorker();
 
-  const isResumeTrack = active === 'hr' || active === 'pm';
-  const activeResume = isResumeTrack ? resumes[active] : resumes.hr;
+  // If user swaps active tracks from the top bar while viewing a deselected track resume, switch cleanly
+  useEffect(() => {
+    if (
+      active !== 'cover-template' &&
+      active !== 'form-fill' &&
+      !activeTracks.includes(active)
+    ) {
+      setActive(activeTracks[0]);
+      setConfirmReset(false);
+    }
+  }, [active, activeTracks]);
+
+  const isResumeTrack = active !== 'cover-template' && active !== 'form-fill';
+  const activeResume = isResumeTrack ? resumes[active] : resumes[activeTracks[0]];
   const placeholders = useMemo(() => findPlaceholders(activeResume), [activeResume]);
 
   const handleApplyBaseStyle = (style: ResumeTailorStyle) => {
@@ -128,7 +143,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
       const nextTemplate = await aiGenerateCoverTemplate({
         currentTemplate: coverLetterTemplate,
         instruction: tplPrompt.trim(),
-        candidateName: resumes.hr.fullName || profile.fullName,
+        candidateName: resumes[activeTracks[0]].fullName || profile.fullName,
       });
       onUpdateCoverTemplate(nextTemplate);
       setTplReveal(true);
@@ -164,7 +179,9 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
             {t.resumes.heading}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t.resumes.subtitle}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t.resumes.subtitleForTracks(t.tracks[activeTracks[0]], t.tracks[activeTracks[1]])}
+          </p>
         </div>
         <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
           {lastSavedLabel}
@@ -181,8 +198,20 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
         >
           {(
             [
-              { id: 'hr', label: t.tracksShort.hr },
-              { id: 'pm', label: t.tracks.pm },
+              {
+                id: activeTracks[0],
+                label:
+                  activeTracks[0] === 'hr'
+                    ? t.tracksShort.hr
+                    : t.tracks[activeTracks[0]],
+              },
+              {
+                id: activeTracks[1],
+                label:
+                  activeTracks[1] === 'hr'
+                    ? t.tracksShort.hr
+                    : t.tracks[activeTracks[1]],
+              },
               { id: 'cover-template', label: t.resumes.coverTemplateTab },
               { id: 'form-fill', label: t.resumes.formFillTab },
             ] as Array<{ id: StudioSection; label: string }>

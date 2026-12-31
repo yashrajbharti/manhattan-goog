@@ -73,6 +73,7 @@ export const FeatureTour: React.FC<FeatureTourProps> = ({
 
       const isFixedTarget =
         currentStep.id === 'language' ||
+        currentStep.id === 'profile' ||
         currentStep.id === 'theme' ||
         currentStep.id === 'tabs';
 

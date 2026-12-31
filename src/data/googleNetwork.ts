@@ -1,4 +1,4 @@
-import type { GoogleNetworkContact } from '../types';
+import type { GoogleNetworkContact, JobTrack } from '../types';
 
 function linkedInPersonSearch(name: string): string {
   return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${name} Google`)}`;
@@ -66,7 +66,7 @@ export interface LinkedInDiscoveryPreset {
   id: string;
   label: string;
   subtitle: string;
-  track: 'hr' | 'pm' | 'both';
+  track: JobTrack | 'both';
   url: string;
 }
 
@@ -100,11 +100,39 @@ export const LINKEDIN_DISCOVERY_PRESETS: LinkedInDiscoveryPreset[] = [
     url: 'https://www.linkedin.com/search/results/people/?keywords=Google%20Health%20Program%20Manager%20OR%20Project%20Manager',
   },
   {
+    id: 'disc-eng-nyc',
+    label: 'Google Software Engineers · NYC',
+    subtitle: 'Connect with Google SWEs across Chelsea, Pier 57, and St. John’s Terminal',
+    track: 'eng',
+    url: 'https://www.linkedin.com/search/results/people/?keywords=Google%20Software%20Engineer%20New%20York',
+  },
+  {
+    id: 'disc-eng-ai',
+    label: 'Google Cloud & AI Infrastructure Engineers',
+    subtitle: 'Discover engineers building distributed systems, Cloud, and AI tooling',
+    track: 'eng',
+    url: 'https://www.linkedin.com/search/results/people/?keywords=Google%20Software%20Engineer%20Cloud%20OR%20AI%20United%20States',
+  },
+  {
+    id: 'disc-design-nyc',
+    label: 'Google UX & Product Designers · NYC',
+    subtitle: 'Find Interaction Designers, Product Designers, and UX Leads in New York',
+    track: 'design',
+    url: 'https://www.linkedin.com/search/results/people/?keywords=Google%20UX%20Designer%20OR%20Product%20Designer%20New%20York',
+  },
+  {
+    id: 'disc-design-systems',
+    label: 'Google Material Design & UX Systems',
+    subtitle: 'Connect with design systems, accessibility, and core product UX peers',
+    track: 'design',
+    url: 'https://www.linkedin.com/search/results/people/?keywords=Google%20Design%20Systems%20OR%20Interaction%20Designer%20United%20States',
+  },
+  {
     id: 'disc-recruiters',
     label: 'Google Recruiters · NYC & Business Ops',
-    subtitle: 'Talent partners hiring HR & PM roles',
+    subtitle: 'Talent partners hiring across Google NYC & Remote teams',
     track: 'both',
-    url: 'https://www.linkedin.com/search/results/people/?keywords=Google%20Recruiter%20People%20Operations%20OR%20Program%20Manager%20New%20York',
+    url: 'https://www.linkedin.com/search/results/people/?keywords=Google%20Recruiter%20New%20York',
   },
   {
     id: 'disc-ukraine',

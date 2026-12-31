@@ -217,6 +217,178 @@ export const DEFAULT_RESUMES: Record<JobTrack, ResumeData> = {
       { id: 'pm-l3', language: 'English', level: 'professional working proficiency' },
     ],
   },
+
+  eng: {
+    id: 'eng',
+    label: 'Software Engineer',
+    shortLabel: 'ENG',
+    originalPdfPath: '',
+    originalPdfName: '',
+    fullName: 'Anastasiia Khalkovska',
+    headline: 'Software Engineer | Full-Stack Web, Distributed Systems & Product Infrastructure',
+    location: 'Brooklyn, NY',
+    phone: '347-438-7865',
+    email: 'khalkovska2497@gmail.com',
+    linkedinUrl: '',
+    workAuth: 'U.S. Work Authorized. No Visa Sponsorship Required.',
+    about:
+      'Product-minded software engineer with 4+ years building resilient TypeScript, React, Python, and Go web platforms and APIs—focused on low-latency user experiences, automated testing, observability, and clean system architecture.',
+    summary: [
+      'Architected and shipped TypeScript/React web workflows serving 120,000+ monthly active users, cutting p95 page latency by 42%.',
+      'Designed fault-tolerant REST & gRPC backend services handling 3,500+ requests/sec with 99.95% uptime and automated canary rollouts.',
+      'Raised CI test coverage from 54% to 89% and mentored 5 engineers through design docs, RFCs, and structured code reviews.',
+    ],
+    skills: [
+      {
+        id: 'eng-s1',
+        label: 'Languages & Frameworks',
+        items:
+          'TypeScript, JavaScript, Python, Go, SQL, React, Node.js, HTML/CSS, GraphQL, REST, gRPC',
+      },
+      {
+        id: 'eng-s2',
+        label: 'Systems & Infrastructure',
+        items:
+          'Distributed systems, PostgreSQL, Redis, Docker, Kubernetes, GCP / Cloud Run, CI/CD, OpenTelemetry, caching, performance profiling',
+      },
+      {
+        id: 'eng-s3',
+        label: 'Engineering Practices',
+        items:
+          'System design, RFCs, unit & integration testing, accessibility (WCAG 2.1), security reviews, on-call incident response',
+      },
+    ],
+    experience: [
+      {
+        id: 'eng-e1',
+        role: 'Software Engineer',
+        focus: 'Full-Stack Web & Platform Reliability',
+        company: 'Northstar Cloud Systems',
+        dates: '04/2024 – Present',
+        bullets: [
+          'Built and scaled core workflow interfaces in React and TypeScript for 120,000+ monthly users, reducing p95 interaction latency by 42%.',
+          'Engineered Go and PostgreSQL APIs with idempotent retries and Redis caching, sustaining 3,500+ RPS at 99.95% availability.',
+          'Authored architecture RFCs, led blameless postmortems, and introduced synthetic monitors that cut incident detection time by 60%.',
+        ],
+      },
+      {
+        id: 'eng-e2',
+        role: 'Software Engineer',
+        focus: 'Frontend Architecture & API Integration',
+        company: 'Meridian Digital Platform',
+        dates: '08/2022 – 04/2024',
+        bullets: [
+          'Delivered a real-time analytics dashboard and modular component library adopted across 6 engineering squads.',
+          'Cut CI build duration by 38% and expanded automated Playwright and unit test coverage from 54% to 89%.',
+        ],
+      },
+      {
+        id: 'eng-e3',
+        role: 'Associate Software Engineer',
+        focus: 'Web Services & Testing',
+        company: 'Apex Digital Solutions',
+        dates: '06/2020 – 07/2022',
+        bullets: [
+          'Developed Python and TypeScript microservices for customer onboarding pipelines, reducing manual support tickets by 31%.',
+        ],
+      },
+    ],
+    education: [
+      {
+        id: 'eng-ed1',
+        degree: 'Bachelor of Science in Computer Science',
+        institution: 'State University of New York',
+        year: '2020',
+      },
+    ],
+    languages: [{ id: 'eng-l1', language: 'English', level: 'native / fluent' }],
+  },
+
+  design: {
+    id: 'design',
+    label: 'Product Designer',
+    shortLabel: 'Design',
+    originalPdfPath: '',
+    originalPdfName: '',
+    fullName: 'Anastasiia Khalkovska',
+    headline: 'Product & UX Designer | Interaction Design, Design Systems & Accessible Workflows',
+    location: 'Brooklyn, NY',
+    phone: '347-438-7865',
+    email: 'khalkovska2497@gmail.com',
+    linkedinUrl: '',
+    workAuth: 'U.S. Work Authorized. No Visa Sponsorship Required.',
+    about:
+      'Systems-oriented product designer with 4+ years turning complex multi-step workflows into calm, accessible web and mobile experiences—combining qualitative user research, rapid prototyping, and scalable design systems.',
+    summary: [
+      'Redesigned core onboarding and workspace flows for 150,000+ users, lifting task completion by 34% and reducing support friction by 29%.',
+      'Built and governed a multi-platform Figma & code token design system (75+ accessible components) adopted by 14 product designers and 40 engineers.',
+      'Led 40+ moderated usability studies and cross-functional design critiques to align Product, Engineering, and Research on user-first trade-offs.',
+    ],
+    skills: [
+      {
+        id: 'des-s1',
+        label: 'Interaction & Visual Design',
+        items:
+          'User flows, information architecture, wireframing, high-fidelity prototyping, design systems, visual hierarchy, micro-interactions, responsive web & mobile',
+      },
+      {
+        id: 'des-s2',
+        label: 'Research & Accessibility',
+        items:
+          'Moderated usability testing, synthesis, heuristic evaluation, WCAG 2.1 AA accessibility, inclusive design, experiment metrics',
+      },
+      {
+        id: 'des-s3',
+        label: 'Tools & Collaboration',
+        items:
+          'Figma (Variables, Auto Layout, Prototyping), FigJam, HTML/CSS/Tailwind fluency, design critiques, engineering handoff & QA',
+      },
+    ],
+    experience: [
+      {
+        id: 'des-e1',
+        role: 'Senior Product Designer',
+        focus: 'Core Workflows & Design Systems',
+        company: 'Northstar Studio',
+        dates: '03/2024 – Present',
+        bullets: [
+          'Owned end-to-end UX for enterprise search, workspace navigation, and AI-assisted drafting flows serving 150,000+ monthly users, increasing task completion by 34%.',
+          'Created a unified Figma variable & token design system with 75+ WCAG AA components, cutting design-to-engineering handoff rework by 40%.',
+          'Partnered with UXR and Engineering on 20+ usability studies and iterative prototypes to de-risk 0-to-1 launches.',
+        ],
+      },
+      {
+        id: 'des-e2',
+        role: 'Product Designer',
+        focus: 'Web & Mobile Interaction Design',
+        company: 'Meridian Collaborative Tools',
+        dates: '07/2022 – 03/2024',
+        bullets: [
+          'Redesigned mobile scheduling and notification workflows, raising weekly retention by 18% while reducing support tickets by 29%.',
+          'Facilitated weekly cross-team design critiques and shipped interactive prototypes for executive and customer reviews.',
+        ],
+      },
+      {
+        id: 'des-e3',
+        role: 'UX Designer',
+        focus: 'Research & Prototyping',
+        company: 'Apex Digital Solutions',
+        dates: '06/2020 – 06/2022',
+        bullets: [
+          'Conducted 25+ user interviews and delivered responsive wireframes, journey maps, and accessible UI specs across 8 client launches.',
+        ],
+      },
+    ],
+    education: [
+      {
+        id: 'des-ed1',
+        degree: 'Bachelor of Fine Arts in Human-Computer Interaction & Communication Design',
+        institution: 'State University of New York',
+        year: '2020',
+      },
+    ],
+    languages: [{ id: 'des-l1', language: 'English', level: 'native / fluent' }],
+  },
 };
 
 export const DEFAULT_COVER_LETTER_TEMPLATE: CoverLetterTemplate = {

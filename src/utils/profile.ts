@@ -1,4 +1,5 @@
 import type {
+  ActiveTracksPair,
   CoverLetterTemplate,
   FormFillField,
   GoogleNetworkContact,
@@ -6,6 +7,7 @@ import type {
   JobTrack,
   ResumeData,
 } from '../types';
+import { DEFAULT_ACTIVE_TRACKS } from '../types';
 import {
   DEFAULT_COVER_LETTER_TEMPLATE as ANASTASIIA_COVER_TEMPLATE,
   DEFAULT_RESUMES as ANASTASIIA_RESUMES,
@@ -147,6 +149,8 @@ export function buildDefaultResumesForProfile(
     return {
       hr: cloneResume(ANASTASIIA_RESUMES.hr),
       pm: cloneResume(ANASTASIIA_RESUMES.pm),
+      eng: cloneResume(ANASTASIIA_RESUMES.eng),
+      design: cloneResume(ANASTASIIA_RESUMES.design),
     };
   }
 
@@ -330,6 +334,22 @@ export function buildDefaultResumesForProfile(
       ],
       languages: [{ id: 'pm-l1', language: 'English', level: 'native / fluent' }],
     },
+
+    eng: {
+      ...cloneResume(ANASTASIIA_RESUMES.eng),
+      fullName: name,
+      location: 'New York, NY',
+      phone: '(555) 014-2890',
+      email,
+    },
+
+    design: {
+      ...cloneResume(ANASTASIIA_RESUMES.design),
+      fullName: name,
+      location: 'New York, NY',
+      phone: '(555) 014-2890',
+      email,
+    },
   };
 }
 
@@ -391,15 +411,16 @@ export function buildDefaultFormFillFieldsForProfile(
 }
 
 export function buildFeaturedContactsForProfile(
-  profile: UserProfile
+  profile: UserProfile,
+  activeTracks: ActiveTracksPair = DEFAULT_ACTIVE_TRACKS
 ): GoogleNetworkContact[] {
   if (profile.mode === 'anastasiia') {
     return ANASTASIIA_FEATURED_CONTACTS;
   }
 
   const first = getFirstName(profile.fullName);
-  return [
-    {
+  const trackStarterMap: Record<JobTrack, GoogleNetworkContact> = {
+    hr: {
       id: 'g-starter-po',
       name: 'Google People Ops Peer',
       roleHint: 'People Operations · NYC / Remote',
@@ -410,7 +431,7 @@ export function buildFeaturedContactsForProfile(
       defaultMessage: `Hi there! I'm ${first}, an HR & People Operations specialist preparing for Google NYC and Remote roles. Would love to connect on LinkedIn and hear about your experience on People Ops at Google!`,
       isFeaturedFriend: true,
     },
-    {
+    pm: {
       id: 'g-starter-pm',
       name: 'Google Program Manager Peer',
       roleHint: 'Program & Project Management · NYC',
@@ -421,35 +442,75 @@ export function buildFeaturedContactsForProfile(
       defaultMessage: `Hi there! I'm ${first}, a Project & Operations Manager preparing for Google PM roles in NYC and Remote. Would love to connect on LinkedIn and learn about your path at Google!`,
       isFeaturedFriend: true,
     },
+    eng: {
+      id: 'g-starter-eng',
+      name: 'Google Software Engineer Peer',
+      roleHint: 'Software Engineering · NYC / Remote',
+      teamFocus: 'eng',
+      locationHint: 'Google Network',
+      linkedinSearchUrl:
+        'https://www.linkedin.com/search/results/people/?keywords=Google%20Software%20Engineer%20New%20York',
+      defaultMessage: `Hi there! I'm ${first}, a Software Engineer preparing for Google NYC and Remote engineering roles. Would love to connect on LinkedIn and hear about the problems your team is building!`,
+      isFeaturedFriend: true,
+    },
+    design: {
+      id: 'g-starter-design',
+      name: 'Google Product Designer Peer',
+      roleHint: 'UX & Interaction Design · NYC / Remote',
+      teamFocus: 'design',
+      locationHint: 'Google Network',
+      linkedinSearchUrl:
+        'https://www.linkedin.com/search/results/people/?keywords=Google%20Product%20Designer%20OR%20UX%20Designer%20New%20York',
+      defaultMessage: `Hi there! I'm ${first}, a Product Designer preparing for Google UX & Interaction Design roles in NYC and Remote. Would love to connect on LinkedIn and hear about design craft on your team!`,
+      isFeaturedFriend: true,
+    },
+  };
+
+  const trackLabelMap: Record<JobTrack, string> = {
+    hr: 'People Ops',
+    pm: 'Program Management',
+    eng: 'Software Engineering',
+    design: 'Product Design',
+  };
+  const pairDesc = `${trackLabelMap[activeTracks[0]]} & ${trackLabelMap[activeTracks[1]]}`;
+
+  return [
+    trackStarterMap[activeTracks[0]],
+    trackStarterMap[activeTracks[1]],
     {
       id: 'g-starter-recruiter',
       name: 'Google Recruiting Partner',
-      roleHint: 'Talent Acquisition · HR & Business Ops',
+      roleHint: `Talent Acquisition · ${pairDesc}`,
       teamFocus: 'both',
       locationHint: 'Google Network',
-      linkedinSearchUrl:
-        'https://www.linkedin.com/search/results/people/?keywords=Google%20Recruiter%20People%20Operations%20OR%20Program%20Manager%20New%20York',
-      defaultMessage: `Hi there! I'm ${first}, an HR & Project Management specialist targeting Google NYC and Remote opportunities. Would love to connect and stay on your radar for People Ops or Program Management roles!`,
+      linkedinSearchUrl: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`Google Recruiter ${pairDesc} New York`)}`,
+      defaultMessage: `Hi there! I'm ${first}, preparing for Google NYC and Remote roles in ${pairDesc}. Would love to connect and stay on your radar for upcoming openings!`,
       isFeaturedFriend: true,
     },
   ];
 }
 
 export function buildDiscoveryPresetsForProfile(
-  profile: UserProfile
+  profile: UserProfile,
+  activeTracks: ActiveTracksPair = DEFAULT_ACTIVE_TRACKS
 ): LinkedInDiscoveryPreset[] {
+  const activeSet = new Set<JobTrack>(activeTracks);
+  const trackFiltered = ANASTASIIA_DISCOVERY_PRESETS.filter(
+    (preset) => preset.track === 'both' || activeSet.has(preset.track)
+  );
   if (profile.mode === 'anastasiia') {
-    return ANASTASIIA_DISCOVERY_PRESETS;
+    return trackFiltered;
   }
-  return ANASTASIIA_DISCOVERY_PRESETS.filter((preset) => preset.id !== 'disc-ukraine').map(
-    (preset) =>
+  return trackFiltered
+    .filter((preset) => preset.id !== 'disc-ukraine')
+    .map((preset) =>
       preset.id === 'disc-pm-health'
         ? {
             ...preset,
             subtitle: 'Connect with Google Health & regulated-operations project managers',
           }
         : preset
-  );
+    );
 }
 
 export function buildInitialJobsForProfile(profile: UserProfile): JobListing[] {

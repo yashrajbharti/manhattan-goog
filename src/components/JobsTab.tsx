@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type {
+  ActiveTracksPair,
   ApplicationRow,
   JobListing,
   JobSource,
@@ -40,6 +41,7 @@ import { ManhattanMap } from './ManhattanMap';
 
 interface JobsTabProps {
   jobs: JobListing[];
+  activeTracks: ActiveTracksPair;
   hiddenIds: string[];
   workspaces: Record<string, JobWorkspaceState>;
   applications: ApplicationRow[];
@@ -52,6 +54,7 @@ interface JobsTabProps {
 
 export const JobsTab: React.FC<JobsTabProps> = ({
   jobs,
+  activeTracks,
   hiddenIds,
   workspaces,
   applications,
@@ -69,6 +72,17 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   const [viewMode, setViewMode] = useState<JobsViewMode>('list');
   const [hoveredJobId, setHoveredJobId] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (track !== 'all' && !activeTracks.includes(track)) {
+      setTrack('all');
+    }
+  }, [activeTracks, track]);
+
+  const activeTrackJobs = useMemo(
+    () => jobs.filter((j) => activeTracks.includes(j.track)),
+    [jobs, activeTracks]
+  );
+
   const hiddenSet = useMemo(() => new Set(hiddenIds), [hiddenIds]);
 
   const statusByJobId = useMemo(() => {
@@ -81,10 +95,10 @@ export const JobsTab: React.FC<JobsTabProps> = ({
 
   const filteredJobs = useMemo(
     () =>
-      filterJobs(jobs, { track, source, locationScope, query, hiddenIds, showHidden }).sort(
+      filterJobs(activeTrackJobs, { track, source, locationScope, query, hiddenIds, showHidden }).sort(
         (a, b) => a.postedDaysAgo - b.postedDaysAgo
       ),
-    [jobs, track, source, locationScope, query, hiddenIds, showHidden]
+    [activeTrackJobs, track, source, locationScope, query, hiddenIds, showHidden]
   );
 
   const [ukSummaries, setUkSummaries] = useState<Record<string, string>>(() => {
@@ -140,15 +154,15 @@ export const JobsTab: React.FC<JobsTabProps> = ({
     };
   }, [lang, filteredJobs]);
 
-  const activeOpenCount = jobs.filter((j) => !hiddenSet.has(j.id)).length;
-  const hiddenCount = jobs.length - activeOpenCount;
+  const activeOpenCount = activeTrackJobs.filter((j) => !hiddenSet.has(j.id)).length;
+  const hiddenCount = activeTrackJobs.length - activeOpenCount;
   const hasActiveFilters =
     track !== 'all' || locationScope !== 'all' || source !== 'all' || query.trim() !== '';
 
   const trackFilters: Array<{ value: JobTrack | 'all'; label: string }> = [
     { value: 'all', label: t.jobs.all },
-    { value: 'hr', label: t.tracks.hr },
-    { value: 'pm', label: t.tracks.pm },
+    { value: activeTracks[0], label: t.tracks[activeTracks[0]] },
+    { value: activeTracks[1], label: t.tracks[activeTracks[1]] },
   ];
 
   const locationFilters: Array<{ value: LocationScope; label: string }> = [
@@ -173,7 +187,9 @@ export const JobsTab: React.FC<JobsTabProps> = ({
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
             {t.jobs.heading}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t.jobs.subtitle}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t.jobs.subtitleForTracks(t.tracks[activeTracks[0]], t.tracks[activeTracks[1]])}
+          </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <p className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
@@ -350,7 +366,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
       {/* Direct Google Careers & LinkedIn links strip */}
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-xs text-muted-foreground">
         <span className="font-medium text-foreground/80">{t.jobs.liveBoardsLabel}</span>
-        {buildGoogleCareerBoardLinks(track).map((board) => (
+        {buildGoogleCareerBoardLinks(track, activeTracks).map((board) => (
           <a
             key={board.name}
             href={board.url}
@@ -371,19 +387,19 @@ export const JobsTab: React.FC<JobsTabProps> = ({
           icon={
             hasActiveFilters ? (
               <SearchX className="h-5 w-5" />
-            ) : jobs.length === 0 ? (
+            ) : activeTrackJobs.length === 0 ? (
               <Briefcase className="h-5 w-5" />
             ) : (
               <EyeOff className="h-5 w-5" />
             )
           }
           title={
-            jobs.length === 0 && !hasActiveFilters ? t.jobs.emptyNoneTitle : t.jobs.emptyTitle
+            activeTrackJobs.length === 0 && !hasActiveFilters ? t.jobs.emptyNoneTitle : t.jobs.emptyTitle
           }
           description={
             hasActiveFilters
               ? t.jobs.emptyFiltered
-              : jobs.length === 0
+              : activeTrackJobs.length === 0
                 ? t.jobs.emptyNoneDesc
                 : t.jobs.emptyAllHidden
           }
@@ -425,6 +441,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
       ) : viewMode === 'map' ? (
         <ManhattanMap
           jobs={filteredJobs}
+          activeTracks={activeTracks}
           activeJobId={hoveredJobId}
           t={t}
           onSelectJob={(id) => onOpenJob(id)}
@@ -458,6 +475,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
           <div className="lg:sticky lg:top-20">
             <ManhattanMap
               jobs={filteredJobs}
+              activeTracks={activeTracks}
               activeJobId={hoveredJobId}
               t={t}
               onSelectJob={(id) => onOpenJob(id)}

@@ -160,10 +160,13 @@ export function tailorResumeForJob(
   const exactKeywords = job.keywords.map((k) => k.trim().toLowerCase()).filter(Boolean);
 
   const roleShort = job.title.split(',')[0].trim();
-  const trackSuffix =
-    job.track === 'hr'
-      ? 'People Operations, Onboarding & Compliance'
-      : 'Cross-Functional Delivery, Operations & Compliance';
+  const trackSuffixMap: Record<JobListing['track'], string> = {
+    hr: 'People Operations, Onboarding & Compliance',
+    pm: 'Cross-Functional Delivery, Operations & Compliance',
+    eng: 'Full-Stack Web, Distributed Systems & Platform Reliability',
+    design: 'Interaction Design, Design Systems & Accessible Workflows',
+  };
+  const trackSuffix = trackSuffixMap[job.track];
 
   const roleLower = roleShort.toLowerCase();
   const distinctKeywords = job.keywords
@@ -261,6 +264,18 @@ export function generateCoverLetter(
           `As a Project Manager at Morion, I delivered a medication-dosage calculator app end to end for Abbott, Servier, and Sandoz with a 6-person team—reaching 14,500+ professionals—and coordinated 18 stakeholders across 12 on-time projects. Those launches built strong habits in scoping, QA coordination, stakeholder alignment, and risk tracking.`,
           `In New York, I applied that same structured execution to high-compliance U.S. workforce operations at Astra True Care and Nurturing Angels, keeping 140+ staff 99% compliant with zero audit lapses and cutting onboarding turnaround time by 28%. I would love to bring that calm, cross-functional delivery discipline to ${job.company}.`,
         ],
+        eng: [
+          latestExp
+            ? `Most recently as ${latestExp.role} at ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I built scalable, well-tested software systems and responsive web platforms.'}`
+            : `Across my software engineering work, I designed reliable TypeScript, Python, and Go systems focused on low latency, automated testing, and clean architecture.`,
+          `I thrive where technical rigor meets clear product impact—writing concise design docs, partnering closely across engineering and design, and raising reliability through observability and thoughtful code reviews at ${job.company}.`,
+        ],
+        design: [
+          latestExp
+            ? `Most recently as ${latestExp.role} at ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I led end-to-end UX and accessible design systems for complex workflows.'}`
+            : `Across my product design work, I turned ambiguous multi-step workflows into calm, accessible web and mobile experiences grounded in user research and design systems.`,
+          `I love collaborating closely with UX researchers, engineers, and product managers to ship clear, inclusive interfaces that scale smoothly across ${job.company}'s platforms.`,
+        ],
       }
     : {
         hr: [
@@ -278,6 +293,18 @@ export function generateCoverLetter(
           latestExp && latestExp !== earlierExp
             ? `Most recently at ${latestExp.company}, I applied that same structured execution to high-compliance workforce operations, keeping processes reliable while streamlining turnaround time. I would love to bring that calm, cross-functional delivery discipline to ${job.company}.`
             : `I would love to bring that calm, structured cross-functional delivery discipline to ${job.company}.`,
+        ],
+        eng: [
+          latestExp
+            ? `Most recently as ${latestExp.role} at ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I architected scalable web interfaces and resilient backend APIs.'} ${base.summary[1] || ''}`.trim()
+            : `In my software engineering work, I designed reliable TypeScript, Python, and Go systems focused on performance, testing, and observability.`,
+          `I bring strong fundamentals in system design, readable code reviews, and pragmatic engineering trade-offs, and would love to help build resilient, user-centric systems at ${job.company}.`,
+        ],
+        design: [
+          latestExp
+            ? `Most recently as ${latestExp.role} at ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I designed accessible end-to-end product workflows and scalable design systems.'} ${base.summary[1] || ''}`.trim()
+            : `In my product design work, I turned ambiguous user problems into calm, accessible web and mobile workflows backed by usability research and design systems.`,
+          `I love partnering tightly with engineers, researchers, and PMs from early problem framing through design QA, and would love to bring that user-first craft to ${job.company}.`,
         ],
       };
 
@@ -326,16 +353,26 @@ export function generateCommonQA(base: ResumeData, job: JobListing): QAItem[] {
     ? {
         hr: `I have 2+ years of hands-on U.S. HR operations and compliance experience in New York (HRIS, I-9, W-4, E-Verify, background checks, benefits, and onboarding for 140+ staff with zero audit lapses), plus earlier Project Management experience coordinating 18 stakeholders. Google's data-informed, human-centered People Operations approach aligns directly with how I work.`,
         pm: `I love turning ambiguous, compliance-heavy initiatives into calm, predictable launches. At Morion I delivered 12 cross-functional projects—including a clinician dosage-calculator app for Abbott, Servier, and Sandoz reaching 14,500+ users—and in NYC I streamlined workforce operations to cut onboarding turnaround by 28%. I want to bring that structured execution to ${job.company}'s ${job.title} team.`,
+        eng: `I enjoy solving high-scale technical challenges with clean architecture, strong automated testing, and measurable performance wins. ${base.summary[0] || base.about} I want to bring that engineering rigor to ${job.company}'s ${job.title} team.`,
+        design: `I love simplifying complex workflows into calm, accessible interfaces grounded in user research and cohesive design systems. ${base.summary[0] || base.about} I want to bring that user-first craft to ${job.company}'s ${job.title} team.`,
       }
     : {
         hr: `I bring hands-on U.S. HR operations and compliance experience (${primarySkill.slice(0, 120)}), paired with cross-functional project coordination. ${job.company}'s data-informed, human-centered People Operations approach aligns directly with how I work.`,
         pm: `I enjoy turning ambiguous, cross-functional initiatives into predictable, high-quality launches. ${base.summary[0] || base.about} I want to bring that structured execution to ${job.company}'s ${job.title} team.`,
+        eng: `I enjoy building reliable, low-latency software systems and clean developer workflows (${primarySkill.slice(0, 120)}). ${base.summary[0] || base.about} I want to bring that engineering craft to ${job.company}'s ${job.title} team.`,
+        design: `I love turning complex user journeys into calm, accessible products backed by research and scalable design systems (${primarySkill.slice(0, 120)}). ${base.summary[0] || base.about} I want to bring that craft to ${job.company}'s ${job.title} team.`,
       };
 
   const challengeByTrack: Record<JobListing['track'], string> = isAnastasiia
     ? {
         hr: `At Astra True Care, I guided 65+ employees through the CDPAP-to-PCA transition while maintaining 99% on-time compliance across 140+ records. By building a structured orientation guide and serving as a calm first point of contact for 45+ weekly requests, we cut onboarding turnaround time by 28% with zero audit lapses.`,
         pm: `At Morion, I coordinated 18 stakeholders across medical, engineering, and marketing teams to deliver a medication-dosage calculator app for Abbott, Servier, and Sandoz from scoping and QA testing through ongoing maintenance, hitting every release milestone cleanly.`,
+        eng: latestExp
+          ? `At ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I diagnosed a high-traffic latency bottleneck and re-architected the pipeline cleanly.'}`
+          : `I diagnosed a production latency bottleneck through tracing and query optimization, cutting p95 latency substantially while adding automated regression guards.`,
+        design: latestExp
+          ? `At ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I redesigned an overwhelming workflow into an accessible, high-completion experience.'}`
+          : `I partnered with UXR and Engineering to simplify a high-friction onboarding flow through rapid prototyping and usability testing, lifting completion significantly.`,
       }
     : {
         hr: latestExp
@@ -344,6 +381,12 @@ export function generateCommonQA(base: ResumeData, job: JobListing): QAItem[] {
         pm: earlierExp
           ? `At ${earlierExp.company}, ${earlierExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I aligned cross-functional stakeholders to ship complex milestones on schedule.'} ${earlierExp.bullets[1] || ''}`.trim()
           : `I aligned cross-functional partners around clear milestones, RACI ownership, and launch-readiness checklists to deliver on time and within scope.`,
+        eng: latestExp
+          ? `At ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I architected a high-throughput service and cut p95 latency.'} ${latestExp.bullets[1] || ''}`.trim()
+          : `I diagnosed and eliminated a production bottleneck with profiling, caching, and automated tests while maintaining 99.95% service availability.`,
+        design: latestExp
+          ? `At ${latestExp.company}, ${latestExp.bullets[0]?.replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'I led an end-to-end UX redesign backed by usability testing and accessible tokens.'} ${latestExp.bullets[1] || ''}`.trim()
+          : `I combined moderated usability research with an accessible Figma token system to lift task completion and cut design-to-engineering handoff rework.`,
       };
 
   const locationAnswer =
@@ -394,8 +437,37 @@ export function generateCommonQA(base: ResumeData, job: JobListing): QAItem[] {
 }
 
 export function generateQuestionsToAsk(job: JobListing): AskQuestionItem[] {
-  const isHr = job.track === 'hr';
   const isRemote = job.workMode === 'Remote';
+
+  const partnerQ: Record<JobListing['track'], string> = {
+    hr: 'Which cross-functional partners—like Legal, Recruiting, or People Partners—will this role collaborate with most closely?',
+    pm: 'How does this team balance competing priorities across engineering, product, and operations stakeholders?',
+    eng: 'How do engineering, product, and design collaborate during RFCs, scoping, and launch readiness on this team?',
+    design: 'How closely do product designers pair with UX researchers and frontend engineers from discovery through design QA?',
+  };
+
+  const craftQ: Record<JobListing['track'], { tag: string; question: string }> = {
+    hr: {
+      tag: 'People Ops',
+      question:
+        'How does the team balance high-touch employee support with scaling HR systems and compliance processes?',
+    },
+    pm: {
+      tag: 'Delivery',
+      question:
+        'What does a typical planning and launch cycle look like for the programs this role owns?',
+    },
+    eng: {
+      tag: 'Engineering',
+      question:
+        'What does the team’s balance between shipping new features and investing in reliability, testing, and tech debt look like?',
+    },
+    design: {
+      tag: 'Design Craft',
+      question:
+        'How does the team run design critiques and evolve shared Material / design system patterns alongside product launches?',
+    },
+  };
 
   return [
     {
@@ -428,16 +500,12 @@ export function generateQuestionsToAsk(job: JobListing): AskQuestionItem[] {
     {
       id: `${job.id}-ask-6`,
       tag: 'Partners',
-      question: isHr
-        ? 'Which cross-functional partners—like Legal, Recruiting, or People Partners—will this role collaborate with most closely?'
-        : 'How does this team balance competing priorities across engineering, product, and operations stakeholders?',
+      question: partnerQ[job.track],
     },
     {
       id: `${job.id}-ask-7`,
-      tag: isHr ? 'People Ops' : 'Delivery',
-      question: isHr
-        ? 'How does the team balance high-touch employee support with scaling HR systems and compliance processes?'
-        : 'What does a typical planning and launch cycle look like for the programs this role owns?',
+      tag: craftQ[job.track].tag,
+      question: craftQ[job.track].question,
     },
     {
       id: `${job.id}-ask-8`,
@@ -456,8 +524,16 @@ export function generateQuestionsToAsk(job: JobListing): AskQuestionItem[] {
 }
 
 function getTrackRolePitch(track: JobListing['track']): string {
-  if (track === 'hr') return 'an HR & People Operations specialist with 2+ years of U.S. compliance experience';
-  return 'a Project & Operations Manager with cross-functional delivery experience';
+  switch (track) {
+    case 'hr':
+      return 'an HR & People Operations specialist with U.S. compliance experience';
+    case 'pm':
+      return 'a Project & Operations Manager with cross-functional delivery experience';
+    case 'eng':
+      return 'a Software Engineer focused on full-stack web & scalable systems';
+    case 'design':
+      return 'a Product Designer focused on accessible workflows & design systems';
+  }
 }
 
 export function generateQuickOutreachMessage(
@@ -468,7 +544,13 @@ export function generateQuickOutreachMessage(
   const senderFirst = (candidateName || 'John').trim().split(/\s+/)[0] || 'John';
   const greeting = recipientFirstName ? `Hi ${recipientFirstName},` : 'Hi!';
   const pitch = getTrackRolePitch(job.track);
-  const full = `${greeting} I'm ${senderFirst}, ${pitch}. I'm preparing for ${job.company} ${job.track === 'hr' ? 'HR/People Ops' : 'PM'} roles (NYC or Remote) and would love to connect and hear about your experience at ${job.company}!`;
+  const trackTag: Record<JobListing['track'], string> = {
+    hr: 'HR/People Ops',
+    pm: 'PM',
+    eng: 'Software Engineering',
+    design: 'Product Design/UX',
+  };
+  const full = `${greeting} I'm ${senderFirst}, ${pitch}. I'm preparing for ${job.company} ${trackTag[job.track]} roles (NYC or Remote) and would love to connect and hear about your experience at ${job.company}!`;
   if (full.length <= 300) return full;
   const compact = `${greeting} I'm ${senderFirst}, ${pitch}. Preparing for ${job.company} roles (NYC/Remote) — would love to connect and learn about your path there!`;
   return compact.length <= 300 ? compact : `${compact.slice(0, 297)}...`;
