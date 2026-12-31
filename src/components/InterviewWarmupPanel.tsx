@@ -53,6 +53,7 @@ import {
 } from '../utils/kokoroTts';
 import { getTodayIso } from '../utils/filters';
 import type { AppLanguage, Dictionary } from '../utils/i18n';
+import { localizeKnownErrorMessage } from '../utils/i18n';
 import { AppSelect } from './AppSelect';
 import { IconTooltip } from './IconTooltip';
 import { WorkerProgressBar } from './WorkerProgressBar';
@@ -409,7 +410,11 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
             setAnswerText((prev) => (prev.trim() ? `${prev.trim()} ${transcript.trim()}` : transcript.trim()));
           }
         } catch (err) {
-          setMicError(err instanceof Error ? err.message : 'Transcription failed.');
+          setMicError(
+            err instanceof Error
+              ? localizeKnownErrorMessage(err.message, t)
+              : t.errors.transcriptionFailed
+          );
         } finally {
           setIsTranscribing(false);
         }
@@ -541,7 +546,9 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
       });
     } catch (err) {
       setJudgeError(
-        err instanceof Error ? err.message : 'Unable to judge your answer right now.'
+        err instanceof Error
+          ? localizeKnownErrorMessage(err.message, t)
+          : t.errors.answerJudgmentFailed
       );
     } finally {
       setJudging(false);
@@ -658,7 +665,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
         <div
           className="grid w-full grid-cols-3 gap-1 rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
           role="group"
-          aria-label="Interview track filter"
+          aria-label={g.filterInterviewTrack}
         >
           {(
             [
@@ -777,7 +784,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-mono font-semibold text-primary tabular-nums">
                     {customActiveQuestion
-                      ? 'Custom Practice'
+                      ? g.customPractice
                       : g.questionOf(sessionIndex + 1, sessionQuestions.length)}
                   </span>
                   <span className="text-muted-foreground" aria-hidden="true">
@@ -829,7 +836,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                     <AppSelect<KokoroVoiceId>
                       value={kokoroVoice}
                       onValueChange={handleVoiceChange}
-                      ariaLabel="Select neural read-aloud voice"
+                      ariaLabel={g.selectReadAloudVoice}
                       size="sm"
                       align="end"
                       triggerLabel={
@@ -860,7 +867,10 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
 
               {/* Thin 5-segment progress rail */}
               {!customActiveQuestion && (
-                <div className="mt-3 flex items-center gap-1.5" aria-label="Warmup progress">
+                <div
+                  className="mt-3 flex items-center gap-1.5"
+                  aria-label={g.warmupProgress}
+                >
                   {sessionQuestions.map((sq, idx) => {
                     const done = Boolean(attempts[sq.id]?.feedback);
                     const current = idx === sessionIndex;
@@ -869,7 +879,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                         key={sq.id}
                         type="button"
                         onClick={() => setSessionIndex(idx)}
-                        aria-label={`Jump to question ${idx + 1}`}
+                        aria-label={g.jumpToQuestion(idx + 1)}
                         className={`h-1 flex-1 rounded-full transition-all ${
                           current
                             ? 'bg-primary'
@@ -971,7 +981,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                           ? g.stopRecording
                           : g.speakAnswer
                     }
-                    className={`relative z-10 inline-flex h-[76px] w-[76px] items-center justify-center rounded-full transition-[transform,box-shadow,background-color] duration-100 ease-out focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-foreground sm:h-24 sm:w-24 ${
+                    className={`relative z-10 inline-flex h-[76px] w-[76px] items-center justify-center rounded-full transition-[transform,box-shadow,background-color] duration-100 ease-out focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 sm:h-24 sm:w-24 ${
                       isRecording
                         ? 'bg-destructive text-white shadow-[0_6px_0_var(--destructive-ledge)] active:translate-y-[6px] active:shadow-none'
                         : 'bg-primary text-primary-foreground shadow-[0_6px_0_var(--primary-ledge)] hover:bg-[var(--primary-hover)] active:translate-y-[6px] active:shadow-none'
@@ -999,7 +1009,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                     </p>
                   ) : (
                     <p className="text-xs font-medium text-muted-foreground">
-                      {lang === 'uk' ? 'Натисніть, щоб говорити' : 'Tap to speak'}
+                      {g.tapToSpeak}
                     </p>
                   )}
                 </div>
@@ -1016,7 +1026,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
               <div className="mx-auto max-w-2xl space-y-2">
                 <Textarea
                   data-testid="interview-answer-textarea"
-                  aria-label="Your interview answer"
+                  aria-label={g.answerLabel}
                   rows={2}
                   value={combinedAnswer}
                   onChange={(e) => {
@@ -1060,6 +1070,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                     workerState={aiWorker.workerState}
                     workerProgress={aiWorker.workerProgress}
                     workerStatusText={aiWorker.workerStatusText}
+                    t={t}
                   />
                 )}
 
@@ -1096,7 +1107,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                       }}
                       className="uppercase tracking-[0.03em] text-xs text-muted-foreground hover:text-foreground"
                     >
-                      {lang === 'uk' ? 'Очистити' : 'Clear'}
+                      {g.clearAnswer}
                     </Button>
                   )}
 
@@ -1109,7 +1120,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                     className="min-w-[120px] uppercase tracking-[0.03em] text-xs"
                   >
                     {customActiveQuestion
-                      ? 'Back to 5-Q Warmup'
+                      ? g.backToWarmup
                       : sessionIndex + 1 >= sessionQuestions.length
                         ? g.finishSession
                         : g.nextQuestion}
@@ -1383,7 +1394,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
             <AppSelect<InterviewCategory | 'all'>
               value={bankCategory}
               onValueChange={setBankCategory}
-              ariaLabel="Filter question category"
+              ariaLabel={g.filterQuestionCategory}
               triggerClassName="w-full min-w-[180px] sm:w-auto"
               options={[
                 { value: 'all', label: g.allCategories },
@@ -1404,9 +1415,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                   className="h-3.5 w-3.5 rounded-xs border-input accent-primary"
                 />
                 <span>
-                  {lang === 'uk'
-                    ? `Сховати завершені (${completedQuestionIds.length})`
-                    : `Hide completed (${completedQuestionIds.length})`}
+                  {g.hideCompletedQuestions(completedQuestionIds.length)}
                 </span>
               </label>
             )}
@@ -1415,7 +1424,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
               data-testid="question-bank-count"
               className="ml-auto text-xs font-bold text-muted-foreground tabular-nums"
             >
-              {filteredBank.length} / {INTERVIEW_QUESTIONS.length} Q&amp;A
+              {g.questionBankCount(filteredBank.length, INTERVIEW_QUESTIONS.length)}
             </span>
           </div>
 
@@ -1494,12 +1503,8 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0 opacity-65" aria-hidden="true" />
                         )}
                         {isCompleted
-                          ? lang === 'uk'
-                            ? 'Завершено'
-                            : 'Completed'
-                          : lang === 'uk'
-                            ? 'Завершити'
-                            : 'Mark complete'}
+                          ? g.completed
+                          : g.markComplete}
                       </button>
 
                       <Button
@@ -1517,7 +1522,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                   {expanded && (
                     <div className="mt-3 space-y-2.5 border-t-2 border-border/70 pt-3 text-xs">
                       <p className="text-muted-foreground">
-                        <strong className="text-foreground">Why Google asks this:</strong>{' '}
+                        <strong className="text-foreground">{g.whyGoogleAsks}</strong>{' '}
                         {q.whyAsked}
                       </p>
                       <div className="rounded-xl border-2 border-primary/25 bg-primary/5 p-3 leading-relaxed text-foreground/95">
@@ -1528,7 +1533,7 @@ export const InterviewWarmupPanel: React.FC<InterviewWarmupPanelProps> = ({
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         <span className="text-[11px] font-semibold text-muted-foreground">
-                          Key terms:
+                          {g.keyTerms}
                         </span>
                         {q.keyTerms.map((kt) => (
                           <span

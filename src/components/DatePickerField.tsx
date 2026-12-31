@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { enUS, uk } from 'date-fns/locale';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -8,8 +9,9 @@ interface DatePickerFieldProps {
   value: string; // YYYY-MM-DD
   onChange: (isoDate: string) => void;
   ariaLabel: string;
+  dateLocale: 'en-US' | 'uk-UA';
   id?: string;
-  placeholder?: string;
+  placeholder: string;
   compact?: boolean;
   className?: string;
 }
@@ -27,10 +29,10 @@ function toIsoDate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-function formatDisplayDate(iso: string): string {
+function formatDisplayDate(iso: string, dateLocale: 'en-US' | 'uk-UA'): string {
   const date = parseIsoDate(iso);
-  if (!date) return iso || 'Pick date';
-  return date.toLocaleDateString('en-US', {
+  if (!date) return iso;
+  return date.toLocaleDateString(dateLocale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -41,8 +43,9 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
   value,
   onChange,
   ariaLabel,
+  dateLocale,
   id,
-  placeholder = 'Pick date',
+  placeholder,
   compact = false,
   className,
 }) => {
@@ -71,11 +74,14 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
           className="h-3.5 w-3.5 shrink-0 text-current"
           aria-hidden="true"
         />
-        <span className="truncate">{value ? formatDisplayDate(value) : placeholder}</span>
+        <span className="truncate">
+          {value ? formatDisplayDate(value, dateLocale) : placeholder}
+        </span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto rounded-2xl border-2 border-border bg-popover p-0 shadow-[0_5px_0_var(--surface-ledge)]">
         <Calendar
           mode="single"
+          locale={dateLocale === 'uk-UA' ? uk : enUS}
           selected={selected}
           defaultMonth={selected}
           onSelect={(date) => {

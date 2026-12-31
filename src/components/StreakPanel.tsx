@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { enUS, uk } from 'date-fns/locale';
 import type { DayButton } from 'react-day-picker';
 import {
   CalendarCheck2,
@@ -87,6 +88,7 @@ export const StreakPanel: React.FC<StreakPanelProps> = ({
       day: 'numeric',
     }).format(selectedDate);
   }, [selectedDate, lang]);
+  const calendarLocale = lang === 'uk' ? uk : enUS;
 
   const StreakDayButton = useMemo(() => {
     const CustomDayButton = ({
@@ -109,6 +111,7 @@ export const StreakPanel: React.FC<StreakPanelProps> = ({
         <CalendarDayButton
           day={day}
           modifiers={modifiers}
+          locale={calendarLocale}
           className={cn(
             'relative flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-xl border-2 text-[13px] font-bold transition-[transform,box-shadow,background-color,border-color] duration-100 sm:h-14 sm:gap-1 sm:rounded-2xl sm:text-sm',
             isOutside &&
@@ -303,6 +306,7 @@ export const StreakPanel: React.FC<StreakPanelProps> = ({
 
             <Calendar
               mode="single"
+              locale={calendarLocale}
               selected={selectedDate}
               month={displayMonth}
               onMonthChange={setDisplayMonth}

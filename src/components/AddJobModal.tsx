@@ -58,16 +58,16 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAd
 
   const workModeOptions = useMemo(
     () => [
-      { value: 'Hybrid' as WorkMode, label: 'Hybrid' },
-      { value: 'Remote' as WorkMode, label: 'Remote' },
-      { value: 'On-site' as WorkMode, label: 'On-site' },
+      { value: 'Hybrid' as WorkMode, label: t.workModes.Hybrid },
+      { value: 'Remote' as WorkMode, label: t.workModes.Remote },
+      { value: 'On-site' as WorkMode, label: t.workModes['On-site'] },
     ],
-    []
+    [t.workModes]
   );
 
   const sourceOptions = useMemo(
-    () => JOB_SOURCES.map((s) => ({ value: s, label: s })),
-    []
+    () => JOB_SOURCES.map((s) => ({ value: s, label: t.jobSources[s] })),
+    [t.jobSources]
   );
 
   const reset = () => {
@@ -225,7 +225,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAd
                 id="nj-title"
                 type="text"
                 required
-                placeholder="e.g. People Operations Specialist"
+                placeholder={t.addJob.jobTitlePlaceholder}
                 value={title}
                 onChange={(e) => {
                   setTitle(e.target.value);
@@ -316,7 +316,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAd
               <Input
                 id="nj-salary"
                 type="text"
-                placeholder="e.g. $115,000–$150,000"
+                placeholder={t.addJob.salaryPlaceholder}
                 value={salaryRange}
                 onChange={(e) => setSalaryRange(e.target.value)}
               />
@@ -329,7 +329,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAd
               <Input
                 id="nj-address"
                 type="text"
-                placeholder="e.g. 111 8th Ave, New York, NY 10011 or Remote US"
+                placeholder={t.addJob.addressPlaceholder}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
               />
@@ -355,7 +355,7 @@ export const AddJobModal: React.FC<AddJobModalProps> = ({ open, t, onClose, onAd
               <Textarea
                 id="nj-summary"
                 rows={3}
-                placeholder="Paste role summary or qualifications..."
+                placeholder={t.addJob.summaryPlaceholder}
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
               />

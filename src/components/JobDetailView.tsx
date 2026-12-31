@@ -64,6 +64,7 @@ import {
   sortContacts,
 } from '../utils/filters';
 import type { AppLanguage, Dictionary } from '../utils/i18n';
+import { localizeKnownErrorMessage } from '../utils/i18n';
 import {
   aiRefineCoverLetter,
   aiTailorResume,
@@ -316,7 +317,11 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
       });
       triggerResumeReveal();
     } catch (err) {
-      setAiResumeError(err instanceof Error ? err.message : 'AI refinement failed.');
+      setAiResumeError(
+        err instanceof Error
+          ? localizeKnownErrorMessage(err.message, t)
+          : t.errors.aiRefinementFailed
+      );
     } finally {
       setAiResumeLoading(false);
     }
@@ -338,7 +343,11 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
       patchWorkspace({ coverLetter });
       triggerLetterReveal();
     } catch (err) {
-      setAiLetterError(err instanceof Error ? err.message : 'AI refinement failed.');
+      setAiLetterError(
+        err instanceof Error
+          ? localizeKnownErrorMessage(err.message, t)
+          : t.errors.aiRefinementFailed
+      );
     } finally {
       setAiLetterLoading(false);
     }
@@ -459,7 +468,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
   ];
 
   return (
-    <section aria-label={`${job.title} at ${job.company} workspace`}>
+    <section aria-label={t.detail.jobWorkspace(job.title, job.company)}>
       {/* Top action bar */}
       <div className="mb-5 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
@@ -489,11 +498,11 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
               </a>
             </IconTooltip>
             <span aria-hidden="true">·</span>
-            <span>{job.workMode}</span>
+            <span>{t.workModes[job.workMode]}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">{job.salaryRange}</span>
             <span aria-hidden="true">·</span>
-            <span>{job.source}</span>
+            <span>{t.jobSources[job.source]}</span>
             {trackerStatus && (
               <>
                 <span aria-hidden="true">·</span>
@@ -530,7 +539,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
               onClick={() => onMarkApplied(job, resumeLabelForTracker)}
               className="text-xs"
             >
-              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               {storyCompleteLabel ?? t.detail.markAppliedHide}
             </Button>
           )}
@@ -545,7 +554,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
               'text-xs uppercase tracking-[0.03em]'
             )}
           >
-            {t.detail.applyOn} {job.source}
+            {t.detail.applyOn} {t.jobSources[job.source]}
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
@@ -567,7 +576,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
       {showAppliedPrompt && canMarkApplied && (
         <div
           role="region"
-          aria-label="Confirm application status"
+          aria-label={t.detail.confirmApplicationStatus}
           className="mb-5 flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/[0.04] px-4 py-3.5 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between dark:border-primary/25 dark:bg-primary/[0.06]"
         >
           <p className="text-sm text-foreground">
@@ -815,8 +824,8 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                   <Input
                     type="text"
                     required
-                    aria-label="Contact full name"
-                    placeholder="Full name *"
+                    aria-label={t.detail.contactFullName}
+                    placeholder={t.detail.contactFullNamePlaceholder}
                     value={newPersonName}
                     onChange={(e) => setNewPersonName(e.target.value)}
                     className="h-7 bg-card text-xs"
@@ -824,24 +833,24 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                   <Input
                     type="text"
                     required
-                    aria-label="Contact role"
-                    placeholder="Role / title *"
+                    aria-label={t.detail.contactRole}
+                    placeholder={t.detail.contactRolePlaceholder}
                     value={newPersonRole}
                     onChange={(e) => setNewPersonRole(e.target.value)}
                     className="h-7 bg-card text-xs"
                   />
                   <Input
                     type="url"
-                    aria-label="LinkedIn profile URL"
-                    placeholder="LinkedIn URL (optional)"
+                    aria-label={t.detail.contactLinkedInProfile}
+                    placeholder={t.detail.contactLinkedInPlaceholder}
                     value={newPersonUrl}
                     onChange={(e) => setNewPersonUrl(e.target.value)}
                     className="h-7 bg-card text-xs"
                   />
                   <Input
                     type="text"
-                    aria-label="Outreach note"
-                    placeholder="Context (e.g. hiring manager)"
+                    aria-label={t.detail.outreachNote}
+                    placeholder={t.detail.outreachContextPlaceholder}
                     value={newPersonNote}
                     onChange={(e) => setNewPersonNote(e.target.value)}
                     className="h-7 bg-card text-xs"
@@ -850,7 +859,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                 <div className="flex justify-end gap-2">
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="xs"
                     onClick={() => setShowAddPerson(false)}
                   >
@@ -995,7 +1004,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
           <div
             className="chips-scroll flex items-center gap-4 overflow-x-auto border-b border-border px-3 sm:gap-6 sm:px-5"
             role="tablist"
-            aria-label="Application kit sections"
+            aria-label={t.detail.applicationKitSections}
           >
             {(
               [
@@ -1039,13 +1048,13 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                       id="detail-base-track"
                       value={workspace.selectedTrack}
                       onValueChange={handleSelectBaseTrack}
-                      ariaLabel="Select base resume track"
+                      ariaLabel={t.detail.selectBaseResumeTrack}
                       size="sm"
                       triggerClassName="h-9 bg-card px-3 font-semibold dark:bg-card"
                       options={trackOptions}
                     />
 
-                    <IconTooltip label="Instant local keyword reorder using your base resume">
+                    <IconTooltip label={t.detail.localKeywordReorderHint}>
                       <Button
                         variant="outline"
                         size="sm"
@@ -1059,7 +1068,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
 
                     <IconTooltip label={t.detail.syncBase}>
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
                         onClick={handleResetToBase}
                         className="text-xs text-muted-foreground hover:text-foreground"
@@ -1132,7 +1141,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <Input
                       type="text"
-                      aria-label="AI resume refinement instruction"
+                      aria-label={t.detail.aiResumeRefinementInstruction}
                       placeholder={t.detail.aiPromptPlaceholder}
                       value={aiResumePrompt}
                       onChange={(e) => setAiResumePrompt(e.target.value)}
@@ -1162,6 +1171,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     workerState={aiWorker.workerState}
                     workerProgress={aiWorker.workerProgress}
                     workerStatusText={aiWorker.workerStatusText}
+                    t={t}
                   />
                 </div>
 
@@ -1253,7 +1263,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                 >
                   {resumeMode === 'preview' ? (
                     <div className="rounded-lg bg-muted/50 p-3 sm:p-4 dark:bg-muted/20">
-                      <ResumePreview resume={workspace.tailoredResume} />
+                      <ResumePreview resume={workspace.tailoredResume} t={t} />
                     </div>
                   ) : (
                     <ResumeEditorForm
@@ -1335,7 +1345,9 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                       <Input
                         id="cl-manager"
                         type="text"
-                        placeholder={coverLetterTemplate.greetingDefault || 'Hiring Team'}
+                        placeholder={
+                          coverLetterTemplate.greetingDefault || t.detail.hiringTeamPlaceholder
+                        }
                         value={workspace.hiringManager}
                         onChange={(e) => patchWorkspace({ hiringManager: e.target.value })}
                         className="h-9 w-44 text-xs"
@@ -1359,7 +1371,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <Input
                       type="text"
-                      aria-label="AI cover letter refinement instruction"
+                      aria-label={t.detail.aiCoverLetterRefinementInstruction}
                       placeholder={t.detail.aiPromptPlaceholder}
                       value={aiLetterPrompt}
                       onChange={(e) => setAiLetterPrompt(e.target.value)}
@@ -1389,6 +1401,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     workerState={aiWorker.workerState}
                     workerProgress={aiWorker.workerProgress}
                     workerStatusText={aiWorker.workerStatusText}
+                    t={t}
                   />
                 </div>
 
@@ -1556,16 +1569,16 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     <Input
                       type="text"
                       required
-                      aria-label="New portal question"
-                      placeholder="Question from application form *"
+                      aria-label={t.detail.newPortalQuestion}
+                      placeholder={t.detail.portalQuestionPlaceholder}
                       value={newQaQ}
                       onChange={(e) => setNewQaQ(e.target.value)}
                       className="h-8 bg-card text-xs"
                     />
                     <Textarea
                       rows={2}
-                      aria-label="Answer draft"
-                      placeholder="Draft your answer..."
+                      aria-label={t.detail.answerDraft}
+                      placeholder={t.detail.answerDraftPlaceholder}
                       value={newQaA}
                       onChange={(e) => setNewQaA(e.target.value)}
                       className="bg-card text-xs"
@@ -1573,7 +1586,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     <div className="flex justify-end gap-2">
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="xs"
                         onClick={() => setShowAddQa(false)}
                       >
@@ -1652,7 +1665,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                             {item.isCustom && (
                               <button
                                 type="button"
-                                aria-label={`Delete question ${item.question}`}
+                                aria-label={t.detail.deleteQuestion(item.question)}
                                 onClick={() =>
                                   patchWorkspace({
                                     qa: workspace.qa.filter((q) => q.id !== item.id),
@@ -1719,7 +1732,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                     <div className="flex justify-end gap-2">
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="xs"
                         onClick={() => setShowAddAsk(false)}
                       >
@@ -1806,7 +1819,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                           </Button>
                           <button
                             type="button"
-                            aria-label={`Remove question: ${item.question}`}
+                            aria-label={t.detail.removeQuestion(item.question)}
                             onClick={() =>
                               patchWorkspace({
                                 questionsToAsk: questionsToAsk.filter((q) => q.id !== item.id),

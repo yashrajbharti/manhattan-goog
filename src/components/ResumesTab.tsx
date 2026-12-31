@@ -22,6 +22,7 @@ import {
   downloadTextFile,
 } from '../utils/pdfExport';
 import type { Dictionary } from '../utils/i18n';
+import { localizeKnownErrorMessage } from '../utils/i18n';
 import {
   aiGenerateCoverTemplate,
   aiRefineBaseResume,
@@ -99,7 +100,11 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
       setResumeReveal(true);
       window.setTimeout(() => setResumeReveal(false), 1200);
     } catch (err) {
-      setResumeError(err instanceof Error ? err.message : 'Could not refine base resume.');
+      setResumeError(
+        err instanceof Error
+          ? localizeKnownErrorMessage(err.message, t)
+          : t.errors.baseResumeRefinementFailed
+      );
     } finally {
       setResumeLoading(false);
     }
@@ -119,7 +124,11 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
       setTplReveal(true);
       window.setTimeout(() => setTplReveal(false), 1200);
     } catch (err) {
-      setTplError(err instanceof Error ? err.message : 'Could not generate cover letter template.');
+      setTplError(
+        err instanceof Error
+          ? localizeKnownErrorMessage(err.message, t)
+          : t.errors.coverTemplateGenerationFailed
+      );
     } finally {
       setTplLoading(false);
     }
@@ -153,15 +162,15 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
 
       {/* Selector & action bar */}
       <div className="mb-5 rounded-2xl border-2 border-border bg-card p-3 shadow-[0_4px_0_var(--surface-ledge)] lg:px-3.5">
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+        <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between xl:gap-3">
           <div
-          className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-border bg-muted/70 p-1 sm:grid-cols-4 lg:inline-flex lg:w-auto lg:shrink-0"
+          className="grid w-full grid-cols-2 gap-1 rounded-xl border-2 border-border bg-muted/70 p-1 md:grid-cols-4 xl:inline-flex xl:w-auto xl:shrink-0"
           role="tablist"
-          aria-label="Select base document"
+          aria-label={t.resumes.selectBaseDocument}
         >
           {(
             [
-              { id: 'hr', label: t.tracks.hr },
+              { id: 'hr', label: t.tracksShort.hr },
               { id: 'pm', label: t.tracks.pm },
               { id: 'cover-template', label: t.resumes.coverTemplateTab },
               { id: 'form-fill', label: t.resumes.formFillTab },
@@ -178,7 +187,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   setActive(item.id);
                   setConfirmReset(false);
                 }}
-                className={`truncate rounded-lg border-2 px-2 py-1.5 text-center text-xs font-bold transition-[transform,box-shadow,background-color,color] duration-100 lg:px-3 lg:whitespace-nowrap lg:shrink-0 ${
+                className={`truncate rounded-lg border-2 px-2 py-1.5 text-center text-xs font-bold transition-[transform,box-shadow,background-color,color] duration-100 xl:px-3 xl:whitespace-nowrap xl:shrink-0 ${
                   isActive
                     ? 'border-border bg-card text-foreground shadow-[0_2px_0_var(--surface-ledge)]'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -190,12 +199,12 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           })}
         </div>
 
-        <div className="flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:flex-nowrap lg:justify-end">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 xl:w-auto xl:flex-nowrap xl:justify-end">
           {isResumeTrack && (
             <div
               className="inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-border bg-muted/70 p-1"
               role="group"
-              aria-label="Resume view mode"
+              aria-label={t.resumes.resumeViewMode}
             >
               <IconTooltip label={t.resumes.livePreview}>
                 <button
@@ -248,7 +257,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           <div
             className={cn(
               'flex shrink-0 items-center',
-              isResumeTrack ? 'sm:ml-auto lg:ml-0' : 'ml-auto lg:ml-0'
+              isResumeTrack ? 'sm:ml-auto xl:ml-0' : 'ml-auto xl:ml-0'
             )}
           >
             <IconTooltip label={t.resumes.restoreDefaults}>
@@ -273,7 +282,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           </div>
 
           {isResumeTrack && (
-            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center lg:flex-nowrap">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center xl:flex-nowrap">
               <IconTooltip label={t.actions.originalPdf}>
                 <a
                   href={activeResume.originalPdfPath}
@@ -303,7 +312,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           )}
 
           {active === 'cover-template' && (
-            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center lg:flex-nowrap">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center xl:flex-nowrap">
               <IconTooltip label={t.detail.downloadTxt}>
                 <Button
                   variant="outline"
@@ -391,7 +400,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Input
                   type="text"
-                  aria-label="Company name, role info, and experience to generate base cover letter"
+                  aria-label={t.resumes.coverLetterPromptLabel}
                   data-testid="cover-template-ai-input"
                   placeholder={t.resumes.templateAiPlaceholder}
                   value={tplPrompt}
@@ -422,6 +431,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                 workerState={aiWorker.workerState}
                 workerProgress={aiWorker.workerProgress}
                 workerStatusText={aiWorker.workerStatusText}
+                t={t}
               />
             </form>
             {tplError && (
@@ -488,7 +498,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
               <Textarea
                 id="tpl-extra"
                 rows={2}
-                placeholder="e.g. Available for hybrid work in Google NYC (Chelsea / Pier 57) or remote collaboration across US and EMEA time zones."
+                placeholder={t.resumes.availabilityPlaceholder}
                 value={coverLetterTemplate.customNote}
                 onChange={(e) =>
                   onUpdateCoverTemplate({ ...coverLetterTemplate, customNote: e.target.value })
@@ -579,7 +589,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
             >
               <Input
                 type="text"
-                aria-label="Prompt to refine base resume"
+                aria-label={t.resumes.baseResumePromptLabel}
                 data-testid="base-resume-ai-input"
                 placeholder={t.resumes.resumeAiPlaceholder}
                 value={resumePrompt}
@@ -610,6 +620,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
               workerState={aiWorker.workerState}
               workerProgress={aiWorker.workerProgress}
               workerStatusText={aiWorker.workerStatusText}
+              t={t}
             />
             {resumeError && (
               <p
@@ -643,7 +654,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           >
             {viewMode === 'preview' ? (
               <div className="rounded-2xl border-2 border-border bg-muted/50 p-4 shadow-[0_5px_0_var(--surface-ledge)] sm:p-8 dark:bg-muted/20">
-                <ResumePreview resume={activeResume} />
+                <ResumePreview resume={activeResume} t={t} />
               </div>
             ) : viewMode === 'edit' ? (
               <div className="mx-auto max-w-3xl rounded-2xl border-2 border-border bg-card p-6 shadow-[0_5px_0_var(--surface-ledge)]">
@@ -663,7 +674,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   />
                 </div>
                 <div className="xl:sticky xl:top-20">
-                  <ResumePreview resume={activeResume} />
+                  <ResumePreview resume={activeResume} t={t} />
                 </div>
               </div>
             )}

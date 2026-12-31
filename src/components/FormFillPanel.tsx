@@ -174,23 +174,23 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
             <Input
               type="text"
               required
-              aria-label="Custom field label"
-              placeholder="Field label (e.g. Portfolio, License #, Reference) *"
+              aria-label={t.detail.customFieldLabel}
+              placeholder={t.detail.customFieldLabelPlaceholder}
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
               className="h-8 bg-card text-xs"
             />
             <Input
               type="text"
-              aria-label="Custom field default value"
-              placeholder="Default answer (saved locally)"
+              aria-label={t.detail.customFieldDefaultValue}
+              placeholder={t.detail.customFieldDefaultPlaceholder}
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}
               className="h-8 bg-card text-xs"
             />
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="xs" onClick={() => setShowAddField(false)}>
+            <Button type="button" variant="outline" size="xs" onClick={() => setShowAddField(false)}>
               {t.actions.cancel}
             </Button>
             <Button type="submit" size="xs">
@@ -220,6 +220,9 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
         {resolvedRows.map(({ field, value, source }) => {
           const hasJobOverride =
             isJobMode && Object.prototype.hasOwnProperty.call(jobOverrides, field.id);
+          const fieldCopy = t.formFillFields[field.id];
+          const fieldLabel = fieldCopy?.label ?? field.label;
+          const fieldPlaceholder = fieldCopy?.placeholder ?? field.placeholder;
 
           return (
             <div
@@ -233,7 +236,7 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
                   htmlFor={`ff-input-${isJobMode ? job?.id : 'base'}-${field.id}`}
                   className="block text-xs font-medium text-foreground"
                 >
-                  {field.label}
+                  {fieldLabel}
                 </label>
                 {isJobMode && (
                   <span
@@ -249,7 +252,7 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
                   id={`ff-input-${isJobMode ? job?.id : 'base'}-${field.id}`}
                   type="text"
                   value={value}
-                  placeholder={field.placeholder}
+                  placeholder={fieldPlaceholder}
                   onChange={(e) => handleFieldChange(field.id, e.target.value)}
                   className="h-8 bg-background/60 text-xs focus-visible:bg-card"
                 />
@@ -260,7 +263,7 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
                     variant="outline"
                     size="icon-xs"
                     disabled={!value.trim()}
-                    aria-label={`Copy ${field.label}`}
+                    aria-label={t.detail.copyField(fieldLabel)}
                     onClick={() => copyValue(field.id, value)}
                     className="h-8 w-8 shrink-0"
                   >
@@ -285,7 +288,7 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        aria-label={`Save ${field.label} as default`}
+                        aria-label={t.detail.saveFieldAsDefault(fieldLabel)}
                         onClick={() => handleSaveAsGlobalDefault(field.id, value)}
                         className="h-8 w-8 shrink-0 text-primary hover:bg-accent"
                       >
@@ -298,7 +301,7 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        aria-label={`Reset ${field.label} to fallback`}
+                        aria-label={t.detail.resetFieldToFallback(fieldLabel)}
                         onClick={() => handleResetJobOverride(field.id)}
                         className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
                       >
@@ -312,7 +315,7 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
                   <IconTooltip label={t.actions.delete}>
                     <button
                       type="button"
-                      aria-label={`Delete ${field.label}`}
+                      aria-label={t.detail.deleteField(fieldLabel)}
                       onClick={() => handleDeleteCustomField(field.id)}
                       className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
                     >

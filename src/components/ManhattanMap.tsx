@@ -128,7 +128,7 @@ export const ManhattanMap: React.FC<ManhattanMapProps> = ({
       popupEl.className = 'min-w-[210px]';
       popupEl.innerHTML = `
         <div style="font-size:11px;color:var(--muted-foreground);margin-bottom:2px;">
-          ${escapeHtml(t.tracks[job.track])} · ${escapeHtml(job.neighborhood)} · ${escapeHtml(job.workMode)}
+          ${escapeHtml(t.tracks[job.track])} · ${escapeHtml(job.neighborhood)} · ${escapeHtml(t.workModes[job.workMode])}
         </div>
         <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:13px;color:var(--foreground);margin-bottom:2px;">
           ${escapeHtml(job.title)}
@@ -171,7 +171,7 @@ export const ManhattanMap: React.FC<ManhattanMapProps> = ({
         <div
           ref={containerRef}
           data-testid="manhattan-map"
-          aria-label="Interactive Google NYC campuses map"
+          aria-label={t.jobs.interactiveMap}
           className={`w-full ${heightClass}`}
         />
 

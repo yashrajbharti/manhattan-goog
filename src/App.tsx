@@ -991,7 +991,7 @@ export function App() {
 
         {/* Floating 4-item bottom navigation dock — Tactile Brutalist with horizontal scroll on small screens */}
         <nav
-          aria-label="Primary sections"
+          aria-label={t.nav.primarySections}
           role="tablist"
           data-testid="floating-bottom-nav"
           className="fixed bottom-3.5 left-1/2 z-40 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-2xl border-2 border-border bg-card/95 px-1 pt-1 pb-1.5 shadow-[0_5px_0_var(--surface-ledge)] backdrop-blur-md transition-all [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:bottom-4 sm:gap-1.5 sm:px-1.5 sm:pt-1.5 sm:pb-2"

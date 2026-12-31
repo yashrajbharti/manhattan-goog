@@ -115,7 +115,7 @@ export const DailyGrindMode: React.FC<DailyGrindModeProps> = ({
         <div
           className="grid w-full grid-cols-3 gap-1 rounded-2xl border-2 border-border bg-muted/70 p-1.5 sm:mt-0.5 sm:inline-flex sm:w-auto"
           role="tablist"
-          aria-label="Practice mode"
+          aria-label={lang === 'uk' ? 'Режим практики' : 'Practice mode'}
         >
           <button
             type="button"

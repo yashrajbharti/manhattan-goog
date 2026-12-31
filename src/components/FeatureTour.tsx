@@ -357,7 +357,11 @@ export const FeatureTour: React.FC<FeatureTourProps> = ({
         )}
 
         {/* Progress dots */}
-        <div className="mt-3.5 flex items-center gap-1.5" role="tablist" aria-label="Tour steps">
+        <div
+          className="mt-3.5 flex items-center gap-1.5"
+          role="tablist"
+          aria-label={lang === 'uk' ? 'Кроки туру' : 'Tour steps'}
+        >
           {steps.map((s, idx) => (
             <button
               key={s.id}

@@ -170,7 +170,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
             {resume.summary.map((bullet, idx) => (
               <div key={idx} className="flex items-start gap-2">
                 <Textarea
-                  aria-label={`Summary bullet ${idx + 1}`}
+                  aria-label={s.summaryBulletField(idx + 1)}
                   rows={2}
                   className="min-h-12 leading-snug"
                   value={bullet}
@@ -183,7 +183,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                 <IconTooltip label={s.remove}>
                   <button
                     type="button"
-                    aria-label={`Remove summary bullet ${idx + 1}`}
+                    aria-label={s.removeSummaryBullet(idx + 1)}
                     onClick={() =>
                       update({ summary: resume.summary.filter((_, i) => i !== idx) })
                     }
@@ -212,7 +212,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
               update({
                 skills: [
                   ...resume.skills,
-                  { id: `sk-${Date.now()}`, label: 'Category', items: '' },
+                  { id: `sk-${Date.now()}`, label: s.newSkillCategory, items: '' },
                 ],
               })
             }
@@ -234,7 +234,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
               size="xs"
               onClick={() =>
                 update({
-                  skills: [{ id: `sk-${Date.now()}`, label: 'Category', items: '' }],
+                  skills: [{ id: `sk-${Date.now()}`, label: s.newSkillCategory, items: '' }],
                 })
               }
             >
@@ -247,7 +247,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
             {resume.skills.map((group, idx) => (
               <div key={group.id} className="grid grid-cols-1 gap-2 sm:grid-cols-[150px_1fr_auto]">
                 <Input
-                  aria-label={`Skill category ${idx + 1}`}
+                  aria-label={s.skillCategoryField(idx + 1)}
                   type="text"
                   value={group.label}
                   onChange={(e) => {
@@ -258,7 +258,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   }}
                 />
                 <Input
-                  aria-label={`Skills in ${group.label}`}
+                  aria-label={s.skillsInCategory(group.label)}
                   type="text"
                   value={group.items}
                   onChange={(e) => {
@@ -271,7 +271,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                 <IconTooltip label={s.remove}>
                   <button
                     type="button"
-                    aria-label={`Remove skill group ${group.label}`}
+                    aria-label={s.removeSkillGroup(group.label)}
                     onClick={() =>
                       update({ skills: resume.skills.filter((sk) => sk.id !== group.id) })
                     }
@@ -302,10 +302,10 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   ...resume.experience,
                   {
                     id: `exp-${Date.now()}`,
-                    role: 'Role title',
+                    role: s.newExperienceRole,
                     focus: '',
-                    company: 'Company',
-                    dates: 'MM/YYYY – Present',
+                    company: s.newExperienceCompany,
+                    dates: s.newExperienceDates,
                     bullets: [''],
                   },
                 ],
@@ -332,10 +332,10 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   experience: [
                     {
                       id: `exp-${Date.now()}`,
-                      role: 'Role title',
+                      role: s.newExperienceRole,
                       focus: '',
-                      company: 'Company',
-                      dates: 'MM/YYYY – Present',
+                      company: s.newExperienceCompany,
+                      dates: s.newExperienceDates,
                       bullets: [''],
                     },
                   ],
@@ -355,11 +355,11 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-muted-foreground">
-                    #{eIdx + 1} · {exp.company || 'Untitled'}
+                    #{eIdx + 1} · {exp.company || s.untitled}
                   </span>
                   <button
                     type="button"
-                    aria-label={`Remove role ${exp.role} at ${exp.company}`}
+                    aria-label={s.removeRole(exp.role, exp.company)}
                     onClick={() =>
                       update({ experience: resume.experience.filter((x) => x.id !== exp.id) })
                     }
@@ -371,9 +371,9 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Input
-                    aria-label={`Role title ${eIdx + 1}`}
+                    aria-label={s.roleTitleField(eIdx + 1)}
                     type="text"
-                    placeholder="Role title"
+                    placeholder={s.roleTitlePlaceholder}
                     value={exp.role}
                     onChange={(e) =>
                       update({
@@ -384,9 +384,9 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                     }
                   />
                   <Input
-                    aria-label={`Focus ${eIdx + 1}`}
+                    aria-label={s.focusField(eIdx + 1)}
                     type="text"
-                    placeholder="Focus (optional)"
+                    placeholder={s.focusPlaceholder}
                     value={exp.focus}
                     onChange={(e) =>
                       update({
@@ -397,9 +397,9 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                     }
                   />
                   <Input
-                    aria-label={`Company ${eIdx + 1}`}
+                    aria-label={s.companyField(eIdx + 1)}
                     type="text"
-                    placeholder="Company"
+                    placeholder={s.companyPlaceholder}
                     value={exp.company}
                     onChange={(e) =>
                       update({
@@ -410,9 +410,9 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                     }
                   />
                   <Input
-                    aria-label={`Dates ${eIdx + 1}`}
+                    aria-label={s.datesField(eIdx + 1)}
                     type="text"
-                    placeholder="Dates"
+                    placeholder={s.datesPlaceholder}
                     value={exp.dates}
                     onChange={(e) =>
                       update({
@@ -432,7 +432,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   {exp.bullets.map((bullet, bIdx) => (
                     <div key={bIdx} className="flex items-start gap-2">
                       <Textarea
-                        aria-label={`${exp.company} bullet ${bIdx + 1}`}
+                        aria-label={s.experienceBullet(exp.company, bIdx + 1)}
                         rows={2}
                         className="min-h-12 text-[13px] leading-snug"
                         value={bullet}
@@ -449,7 +449,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                       <IconTooltip label={s.remove}>
                         <button
                           type="button"
-                          aria-label={`Remove ${exp.company} bullet ${bIdx + 1}`}
+                          aria-label={s.removeExperienceBullet(exp.company, bIdx + 1)}
                           onClick={() =>
                             update({
                               experience: resume.experience.map((x) =>
@@ -538,9 +538,9 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
             {resume.education.map((ed, idx) => (
               <div key={ed.id} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_110px_auto]">
                 <Input
-                  aria-label={`Degree ${idx + 1}`}
+                  aria-label={s.degreeField(idx + 1)}
                   type="text"
-                  placeholder="Degree"
+                  placeholder={s.degreePlaceholder}
                   value={ed.degree}
                   onChange={(e) =>
                     update({
@@ -551,9 +551,9 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   }
                 />
                 <Input
-                  aria-label={`Institution ${idx + 1}`}
+                  aria-label={s.institutionField(idx + 1)}
                   type="text"
-                  placeholder="Institution"
+                  placeholder={s.institutionPlaceholder}
                   value={ed.institution}
                   onChange={(e) =>
                     update({
@@ -564,9 +564,9 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   }
                 />
                 <Input
-                  aria-label={`Year ${idx + 1}`}
+                  aria-label={s.yearField(idx + 1)}
                   type="text"
-                  placeholder="Year"
+                  placeholder={s.yearPlaceholder}
                   value={ed.year}
                   onChange={(e) =>
                     update({
@@ -579,7 +579,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                 <IconTooltip label={s.remove}>
                   <button
                     type="button"
-                    aria-label={`Remove education ${idx + 1}`}
+                    aria-label={s.removeEducation(idx + 1)}
                     onClick={() =>
                       update({ education: resume.education.filter((x) => x.id !== ed.id) })
                     }
@@ -643,9 +643,9 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
             {resume.languages.map((l, idx) => (
               <div key={l.id} className="flex items-center gap-1.5">
                 <Input
-                  aria-label={`Language ${idx + 1}`}
+                  aria-label={s.languageField(idx + 1)}
                   type="text"
-                  placeholder="Language"
+                  placeholder={s.languagePlaceholder}
                   value={l.language}
                   onChange={(e) =>
                     update({
@@ -656,9 +656,9 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   }
                 />
                 <Input
-                  aria-label={`${l.language || 'Language'} level`}
+                  aria-label={s.languageLevel(l.language || s.languagePlaceholder)}
                   type="text"
-                  placeholder="Level"
+                  placeholder={s.levelPlaceholder}
                   value={l.level}
                   onChange={(e) =>
                     update({
@@ -671,7 +671,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                 <IconTooltip label={s.remove}>
                   <button
                     type="button"
-                    aria-label={`Remove ${l.language || 'language'}`}
+                    aria-label={s.removeLanguage(l.language || s.languagePlaceholder)}
                     onClick={() =>
                       update({ languages: resume.languages.filter((x) => x.id !== l.id) })
                     }

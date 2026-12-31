@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
   CalendarClock,
+  Check,
+  ChevronDown,
   ClipboardList,
   Download,
   ExternalLink,
@@ -21,6 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Table,
   TableBody,
@@ -29,8 +32,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { ApplicationRow, ApplicationStatus, JobTrack, MonthlyQuotaStatus } from '../types';
-import { APPLICATION_STATUSES, TRACK_LABELS } from '../types';
+import type {
+  ApplicationRow,
+  ApplicationStatus,
+  JobTrack,
+  MonthlyQuotaStatus,
+} from '../types';
+import { APPLICATION_STATUSES, JOB_SOURCES, TRACK_LABELS } from '../types';
 import {
   applicationsToCsv,
   computeApplicationCounts,
@@ -44,6 +52,7 @@ import { AppSelect } from './AppSelect';
 import { DatePickerField } from './DatePickerField';
 import { EmptyState } from './EmptyState';
 import { IconTooltip } from './IconTooltip';
+import { loadFromStorage, saveToStorage } from '../utils/storage';
 
 interface TrackerTabProps {
   applications: ApplicationRow[];
@@ -86,6 +95,50 @@ const TRACK_DOT_CLS: Record<JobTrack, string> = {
   pm: 'bg-[#EA580C]',
 };
 
+const TRACKER_COLUMNS_STORAGE_KEY = 'gdesk_tracker_columns_v1';
+const TRACKER_COLUMNS = [
+  'company',
+  'role',
+  'status',
+  'date',
+  'track',
+  'source',
+  'salary',
+  'notes',
+] as const;
+type TrackerColumn = (typeof TRACKER_COLUMNS)[number];
+
+const DEFAULT_PHONE_COLUMNS: TrackerColumn[] = [
+  'role',
+  'status',
+  'date',
+  'track',
+  'salary',
+  'notes',
+];
+
+function isTrackerColumn(value: unknown): value is TrackerColumn {
+  return typeof value === 'string' && TRACKER_COLUMNS.some((column) => column === value);
+}
+
+function localizeJobSource(source: string, t: Dictionary): string {
+  const canonicalSource = JOB_SOURCES.find((knownSource) => knownSource === source);
+  return canonicalSource ? t.jobSources[canonicalSource] : source;
+}
+
+function normalizeJobSource(source: string, t: Dictionary): string {
+  const canonicalSource = JOB_SOURCES.find(
+    (knownSource) => t.jobSources[knownSource] === source
+  );
+  return canonicalSource ?? source;
+}
+
+function readStoredTrackerColumns(): TrackerColumn[] | null {
+  const stored = loadFromStorage<unknown>(TRACKER_COLUMNS_STORAGE_KEY, null);
+  if (!Array.isArray(stored) || !stored.every(isTrackerColumn)) return null;
+  return TRACKER_COLUMNS.filter((column) => stored.includes(column));
+}
+
 export const TrackerTab: React.FC<TrackerTabProps> = ({
   applications,
   quota,
@@ -101,6 +154,23 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all');
   const [trackFilter, setTrackFilter] = useState<JobTrack | 'all'>('all');
   const [query, setQuery] = useState('');
+  const [selectedColumns, setSelectedColumns] = useState<TrackerColumn[] | null>(
+    readStoredTrackerColumns
+  );
+  const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
+  const [activeColumnIndex, setActiveColumnIndex] = useState(0);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    window.matchMedia('(min-width: 768px)').matches
+  );
+  const [columnPreferencesError, setColumnPreferencesError] = useState(false);
+  const columnCheckboxRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(min-width: 768px)');
+    const handleChange = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
 
   // Add-row modal state
   const [company, setCompany] = useState('Google');
@@ -154,6 +224,56 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
     () => [{ value: 'all' as const, label: t.tracker.allTracks }, ...trackFullOptions],
     [t.tracker.allTracks, trackFullOptions]
   );
+
+  const defaultColumnsForViewport = () =>
+    isDesktop ? [...TRACKER_COLUMNS] : [...DEFAULT_PHONE_COLUMNS];
+  const isColumnVisible = (column: TrackerColumn) =>
+    selectedColumns === null || selectedColumns.includes(column);
+  const checkboxColumns = selectedColumns ?? (isDesktop ? TRACKER_COLUMNS : DEFAULT_PHONE_COLUMNS);
+
+  const handleToggleColumn = (column: TrackerColumn) => {
+    const current = selectedColumns ?? defaultColumnsForViewport();
+    const next = current.includes(column)
+      ? current.filter((item) => item !== column)
+      : [...current, column];
+    const ordered = TRACKER_COLUMNS.filter((item) => next.includes(item));
+    if (saveToStorage(TRACKER_COLUMNS_STORAGE_KEY, ordered)) {
+      setSelectedColumns(ordered);
+      setColumnPreferencesError(false);
+    } else {
+      setColumnPreferencesError(true);
+    }
+  };
+
+  const focusColumnOption = (index: number) => {
+    setActiveColumnIndex(index);
+    if (!columnsMenuOpen) setColumnsMenuOpen(true);
+    window.setTimeout(() => columnCheckboxRefs.current[index]?.focus(), 0);
+  };
+
+  const handleColumnOptionKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+    index: number
+  ) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      const nextIndex = (index + direction + TRACKER_COLUMNS.length) % TRACKER_COLUMNS.length;
+      setActiveColumnIndex(nextIndex);
+      columnCheckboxRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  const handleResetColumns = () => {
+    try {
+      window.localStorage.removeItem(TRACKER_COLUMNS_STORAGE_KEY);
+      setSelectedColumns(null);
+      setColumnPreferencesError(false);
+    } catch (error) {
+      console.error('Unable to reset tracker column preferences.', error);
+      setColumnPreferencesError(true);
+    }
+  };
 
   const resetForm = () => {
     setCompany('Google');
@@ -343,7 +463,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             />
             <Input
               type="search"
-              aria-label="Search applications"
+              aria-label={t.tracker.searchApplications}
               placeholder={t.tracker.searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -354,7 +474,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
           <AppSelect<ApplicationStatus | 'all'>
             value={statusFilter}
             onValueChange={setStatusFilter}
-            ariaLabel="Filter tracker by status"
+            ariaLabel={t.tracker.filterByStatus}
             size="default"
             triggerClassName="h-10 px-3 text-xs"
             options={statusFilterOptions}
@@ -363,11 +483,83 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
           <AppSelect<JobTrack | 'all'>
             value={trackFilter}
             onValueChange={setTrackFilter}
-            ariaLabel="Filter tracker by track"
+            ariaLabel={t.tracker.filterByTrack}
             size="default"
             triggerClassName="h-10 px-3 text-xs"
             options={trackFilterOptions}
           />
+
+          <Popover open={columnsMenuOpen} onOpenChange={setColumnsMenuOpen}>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label={t.tracker.columns}
+                  data-testid="tracker-columns-trigger"
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      focusColumnOption(
+                        event.key === 'ArrowDown' ? 0 : TRACKER_COLUMNS.length - 1
+                      );
+                    }
+                  }}
+                  className="h-10 gap-2 px-3 text-xs font-semibold bg-card text-foreground border-border hover:bg-muted/50 dark:bg-card dark:hover:bg-muted/60 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 aria-expanded:bg-card dark:aria-expanded:bg-card aria-expanded:hover:bg-muted/50 dark:aria-expanded:hover:bg-muted/60 active:translate-y-[2px] active:shadow-[0_1px_0_var(--surface-ledge)]"
+                >
+                  {t.tracker.columns}
+                  <ChevronDown className="h-4 w-4 text-current" aria-hidden="true" />
+                </Button>
+              }
+            />
+            <PopoverContent
+              align="start"
+              className="w-56 gap-1 rounded-xl border-2 border-border bg-popover p-1 pb-2 text-popover-foreground shadow-[0_5px_0_var(--surface-ledge)] ring-0"
+            >
+              <div role="group" aria-label={t.tracker.columns} className="space-y-0.5">
+                {TRACKER_COLUMNS.map((column, index) => (
+                  <label
+                    key={column}
+                    className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-popover-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-within:bg-accent focus-within:text-accent-foreground"
+                  >
+                    <input
+                      type="checkbox"
+                      data-testid={`tracker-column-${column}`}
+                      checked={checkboxColumns.includes(column)}
+                      tabIndex={activeColumnIndex === index ? 0 : -1}
+                      onChange={() => handleToggleColumn(column)}
+                      onKeyDown={(event) => handleColumnOptionKeyDown(event, index)}
+                      onFocus={() => setActiveColumnIndex(index)}
+                      ref={(element) => {
+                        columnCheckboxRefs.current[index] = element;
+                      }}
+                      className="peer sr-only"
+                    />
+                    <span>{t.tracker.cols[column]}</span>
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center text-accent-foreground">
+                      {checkboxColumns.includes(column) && (
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleResetColumns}
+                className="h-9 w-full text-xs"
+              >
+                {t.tracker.resetColumns}
+              </Button>
+              {columnPreferencesError && (
+                <p role="alert" className="px-1 text-[11px] text-destructive">
+                  {t.tracker.columnPreferencesError}
+                </p>
+              )}
+            </PopoverContent>
+          </Popover>
         </div>
 
         <p className="text-xs text-muted-foreground tabular-nums">
@@ -425,173 +617,55 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
         />
       ) : (
         <>
-          {/* Mobile stacked cards (< md): all fields visible and editable without horizontal scroll */}
-          <div className="space-y-3 md:hidden" data-testid="tracker-mobile-cards">
-            {filteredRows.map((row) => {
-              const closed = isClosedStatus(row.status);
-              return (
-                <article
-                  key={row.id}
-                  data-status={row.status}
-                  className={`rounded-2xl border-2 border-border bg-card p-3.5 shadow-[0_4px_0_var(--surface-ledge)] ${
-                    closed ? 'opacity-75' : ''
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <input
-                        type="text"
-                        aria-label={`Company for ${row.role}`}
-                        value={row.company}
-                        onChange={(e) => onUpdateRow(row.id, { company: e.target.value })}
-                        className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 text-xs font-bold text-foreground focus:bg-background focus:outline-1 focus:outline-primary"
-                      />
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="text"
-                          aria-label={`Role at ${row.company}`}
-                          value={row.role}
-                          onChange={(e) => onUpdateRow(row.id, { role: e.target.value })}
-                          className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 text-xs font-medium text-foreground/90 focus:bg-background focus:outline-1 focus:outline-primary"
-                        />
-                        {row.jobId && (
-                          <button
-                            type="button"
-                            aria-label={`Open workspace for ${row.role} at ${row.company}`}
-                            onClick={() => onOpenLinkedJob(row.jobId!)}
-                            className="shrink-0 rounded-md p-1 text-muted-foreground hover:text-primary"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      aria-label={`Delete application for ${row.role} at ${row.company}`}
-                      onClick={() => onDeleteRow(row.id)}
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] hover:border-destructive/60 hover:bg-red-50 hover:text-destructive active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                    <AppSelect<ApplicationStatus>
-                      value={row.status}
-                      onValueChange={(next) => onUpdateRow(row.id, { status: next })}
-                      ariaLabel={`Status for ${row.role} at ${row.company}`}
-                      size="sm"
-                      triggerClassName={`h-7 w-auto rounded-full border py-0.5 pl-2.5 pr-2 text-[11px] font-medium leading-tight shadow-none ${STATUS_PILL_CLS[row.status]}`}
-                      contentClassName="min-w-[140px]"
-                      options={statusOptions}
-                    />
-
-                    <AppSelect<JobTrack>
-                      value={row.track}
-                      onValueChange={(next) =>
-                        onUpdateRow(row.id, { track: next, resumeUsed: TRACK_LABELS[next] })
-                      }
-                      ariaLabel={`Track for ${row.role} at ${row.company}`}
-                      size="sm"
-                      leadingIcon={
-                        <span
-                          className={`inline-block h-2 w-2 shrink-0 rounded-full ${TRACK_DOT_CLS[row.track]}`}
-                          aria-hidden="true"
-                        />
-                      }
-                      triggerClassName={`h-7 w-auto rounded-full border py-0.5 pl-2 pr-2 text-[11px] font-medium leading-tight shadow-none ${TRACK_PILL_CLS[row.track]}`}
-                      contentClassName="min-w-[126px]"
-                      options={trackShortOptions}
-                    />
-
-                    <div className="ml-auto">
-                      <DatePickerField
-                        compact
-                        value={row.dateApplied}
-                        onChange={(iso) => onUpdateRow(row.id, { dateApplied: iso })}
-                        ariaLabel={`Date applied for ${row.company}`}
-                        placeholder={t.tracker.pickDate}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-border/70 pt-2.5">
-                    <div>
-                      <span className="block px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        {t.tracker.cols.source}
-                      </span>
-                      <input
-                        type="text"
-                        aria-label={`Source for ${row.company}`}
-                        value={row.source}
-                        onChange={(e) => onUpdateRow(row.id, { source: e.target.value })}
-                        className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 text-xs text-muted-foreground focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
-                      />
-                    </div>
-                    <div>
-                      <span className="block px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        {t.tracker.cols.salary}
-                      </span>
-                      <input
-                        type="text"
-                        aria-label={`Salary for ${row.company}`}
-                        value={row.salary}
-                        placeholder="—"
-                        onChange={(e) => onUpdateRow(row.id, { salary: e.target.value })}
-                        className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <span className="block px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        {t.tracker.cols.notes}
-                      </span>
-                      <input
-                        type="text"
-                        aria-label={`Notes for ${row.company}`}
-                        value={row.notes}
-                        placeholder="..."
-                        onChange={(e) => onUpdateRow(row.id, { notes: e.target.value })}
-                        className="w-full truncate rounded-xs bg-transparent px-1 py-0.5 text-xs text-foreground/90 focus:bg-background focus:outline-1 focus:outline-primary"
-                      />
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          {/* Tablet & Desktop sheet table (>= md) with zero horizontal clipping */}
-          <div className="hidden overflow-hidden rounded-2xl border-2 border-border bg-card shadow-[0_5px_0_var(--surface-ledge)] md:block">
+          <div className="overflow-hidden rounded-2xl border-2 border-border bg-card shadow-[0_5px_0_var(--surface-ledge)]">
             <Table className="w-full table-fixed text-xs">
               <TableHeader>
                 <TableRow className="border-b-2 border-border bg-muted/70 hover:bg-muted/70">
-                  <TableHead className="h-9 w-[14%] px-2.5 text-[11px] font-medium text-muted-foreground lg:w-[13%] xl:w-[12%]">
-                    {t.tracker.cols.company}
-                  </TableHead>
-                  <TableHead className="h-9 w-[24%] px-2 text-[11px] font-medium text-muted-foreground lg:w-[22%] xl:w-[20%]">
-                    {t.tracker.cols.role}
-                  </TableHead>
-                  <TableHead className="h-9 w-[16%] px-1.5 text-[11px] font-medium text-muted-foreground lg:w-[13%] xl:w-[12%]">
-                    {t.tracker.cols.status}
-                  </TableHead>
-                  <TableHead className="h-9 w-[15%] px-1.5 text-[11px] font-medium text-muted-foreground lg:w-[13%] xl:w-[11%]">
-                    {t.tracker.cols.date}
-                  </TableHead>
-                  <TableHead className="h-9 w-[12%] px-1.5 text-[11px] font-medium text-muted-foreground lg:w-[10%] xl:w-[9%]">
-                    {t.tracker.cols.track}
-                  </TableHead>
-                  <TableHead className="hidden h-9 px-1.5 text-[11px] font-medium text-muted-foreground xl:table-cell xl:w-[9%]">
-                    {t.tracker.cols.source}
-                  </TableHead>
-                  <TableHead className="h-9 w-[13%] px-1.5 text-[11px] font-medium text-muted-foreground lg:w-[12%] xl:w-[11%]">
-                    {t.tracker.cols.salary}
-                  </TableHead>
-                  <TableHead className="hidden h-9 px-1.5 text-[11px] font-medium text-muted-foreground lg:table-cell lg:w-[12%] xl:w-[12%]">
-                    {t.tracker.cols.notes}
-                  </TableHead>
-                  <TableHead className="h-9 w-[6%] bg-muted/90 px-1.5 text-right lg:w-[5%] xl:w-[4%]">
+                  {isColumnVisible('company') && (
+                    <TableHead
+                      className={`${selectedColumns === null ? 'hidden md:table-cell' : ''} h-9 w-[120px] px-0.5 text-[11px] font-medium text-muted-foreground md:w-[130px] md:px-1.5`}
+                    >
+                      {t.tracker.cols.company}
+                    </TableHead>
+                  )}
+                  {isColumnVisible('role') && (
+                    <TableHead className="h-9 w-[140px] pl-2 pr-1 text-[11px] font-medium text-muted-foreground md:w-[180px] md:px-2">
+                      {t.tracker.cols.role}
+                    </TableHead>
+                  )}
+                  {isColumnVisible('status') && (
+                    <TableHead className="h-9 w-[110px] px-0.5 text-[11px] font-medium text-muted-foreground md:w-[140px] md:px-1.5">
+                      {t.tracker.cols.status}
+                    </TableHead>
+                  )}
+                  {isColumnVisible('date') && (
+                    <TableHead className="h-9 w-[140px] px-0.5 md:px-1.5 text-[11px] font-medium text-muted-foreground">
+                      {t.tracker.cols.date}
+                    </TableHead>
+                  )}
+                  {isColumnVisible('track') && (
+                    <TableHead className="h-9 w-[80px] px-0.5 text-[11px] font-medium text-muted-foreground md:w-[125px] md:px-1.5">
+                      {t.tracker.cols.track}
+                    </TableHead>
+                  )}
+                  {isColumnVisible('source') && (
+                    <TableHead
+                      className={`${selectedColumns === null ? 'hidden md:table-cell' : ''} h-9 w-[130px] px-0.5 text-[11px] font-medium text-muted-foreground md:px-1.5`}
+                    >
+                      {t.tracker.cols.source}
+                    </TableHead>
+                  )}
+                  {isColumnVisible('salary') && (
+                    <TableHead className="h-9 w-[100px] px-0.5 text-[11px] font-medium text-muted-foreground md:w-[120px] md:px-1.5">
+                      {t.tracker.cols.salary}
+                    </TableHead>
+                  )}
+                  {isColumnVisible('notes') && (
+                    <TableHead className="h-9 w-[130px] px-0.5 text-[11px] font-medium text-muted-foreground md:w-[200px] md:px-1.5">
+                      {t.tracker.cols.notes}
+                    </TableHead>
+                  )}
+                  <TableHead className="h-9 w-[50px] bg-muted/90 pl-0.5 pr-2 md:px-1.5 text-right">
                     <span className="sr-only">{t.tracker.cols.actions}</span>
                   </TableHead>
                 </TableRow>
@@ -613,126 +687,156 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                         closed ? 'opacity-70 hover:opacity-100' : ''
                       } ${isFirstClosedDivider ? 'border-t-2 border-t-border' : ''}`}
                     >
-                      <TableCell className="px-1.5 py-1.5">
-                        <input
-                          type="text"
-                          title={row.company}
-                          aria-label={`Company for ${row.role}`}
-                          value={row.company}
-                          onChange={(e) => onUpdateRow(row.id, { company: e.target.value })}
-                          className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs font-medium text-foreground hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary"
-                        />
-                      </TableCell>
-
-                      <TableCell className="px-1.5 py-1.5">
-                        <div className="flex items-center gap-0.5">
+                      {isColumnVisible('company') && (
+                        <TableCell
+                          className={`${selectedColumns === null ? 'hidden md:table-cell' : ''} px-0.5 py-1.5 md:px-1`}
+                        >
                           <input
                             type="text"
-                            title={row.role}
-                            aria-label={`Role at ${row.company}`}
-                            value={row.role}
-                            onChange={(e) => onUpdateRow(row.id, { role: e.target.value })}
-                            className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs text-foreground/90 hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary"
+                            title={row.company}
+                            aria-label={t.tracker.companyForRole(row.role)}
+                            value={row.company}
+                            onChange={(e) => onUpdateRow(row.id, { company: e.target.value })}
+                            className="w-full truncate rounded-xs bg-transparent px-0.5 py-1 text-xs font-medium text-foreground hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary md:px-1"
                           />
-                          {row.jobId && (
-                            <IconTooltip label={t.jobs.openJobWorkspace}>
-                              <button
-                                type="button"
-                                aria-label={`Open workspace for ${row.role} at ${row.company}`}
-                                onClick={() => onOpenLinkedJob(row.jobId!)}
-                                className="shrink-0 rounded-xs p-1 text-muted-foreground hover:text-primary"
-                              >
-                                <ExternalLink className="h-3 w-3" />
-                              </button>
-                            </IconTooltip>
-                          )}
-                        </div>
-                      </TableCell>
+                        </TableCell>
+                      )}
+                      {isColumnVisible('role') && (
+                        <TableCell className="pl-2 pr-0.5 py-1.5 md:px-1.5">
+                          <div className="flex items-center gap-0.5">
+                            <input
+                              type="text"
+                              title={row.role}
+                              aria-label={t.tracker.roleAtCompany(row.company)}
+                              value={row.role}
+                              onChange={(e) => onUpdateRow(row.id, { role: e.target.value })}
+                              className="w-full truncate rounded-xs bg-transparent px-0.5 py-1 text-xs text-foreground/90 hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary md:px-1"
+                            />
+                            {row.jobId && (
+                              <IconTooltip label={t.jobs.openJobWorkspace}>
+                                <button
+                                  type="button"
+                                  aria-label={t.tracker.openWorkspaceForRole(
+                                    row.role,
+                                    row.company
+                                  )}
+                                  onClick={() => onOpenLinkedJob(row.jobId!)}
+                                  className="shrink-0 rounded-xs p-1 text-muted-foreground hover:text-primary"
+                                >
+                                  <ExternalLink className="h-3 w-3" />
+                                </button>
+                              </IconTooltip>
+                            )}
+                          </div>
+                        </TableCell>
+                      )}
 
                       {/* Custom Pill UI status selector */}
-                      <TableCell className="px-1.5 py-1.5">
-                        <AppSelect<ApplicationStatus>
-                          value={row.status}
-                          onValueChange={(next) => onUpdateRow(row.id, { status: next })}
-                          ariaLabel={`Status for ${row.role} at ${row.company}`}
-                          size="sm"
-                          triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-2.5 pr-2 text-[11px] font-medium leading-tight shadow-none ${STATUS_PILL_CLS[row.status]}`}
-                          contentClassName="min-w-[140px]"
-                          options={statusOptions}
-                        />
-                      </TableCell>
+                      {isColumnVisible('status') && (
+                        <TableCell className="px-0.5 py-1.5 md:px-1.5">
+                          <AppSelect<ApplicationStatus>
+                            value={row.status}
+                            onValueChange={(next) => onUpdateRow(row.id, { status: next })}
+                            ariaLabel={t.tracker.statusForRole(row.role, row.company)}
+                            size="sm"
+                            triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-1.5 pr-1.5 text-[11px] font-medium leading-tight shadow-none md:pl-2.5 md:pr-2 ${STATUS_PILL_CLS[row.status]}`}
+                            contentClassName="min-w-[140px]"
+                            options={statusOptions}
+                          />
+                        </TableCell>
+                      )}
 
-                      <TableCell className="px-1 py-1.5">
-                        <DatePickerField
-                          compact
-                          value={row.dateApplied}
-                          onChange={(iso) => onUpdateRow(row.id, { dateApplied: iso })}
-                          ariaLabel={`Date applied for ${row.company}`}
-                          placeholder={t.tracker.pickDate}
-                        />
-                      </TableCell>
+                      {isColumnVisible('date') && (
+                        <TableCell className="px-0.5 py-1.5 md:px-1">
+                          <DatePickerField
+                            compact
+                            value={row.dateApplied}
+                            onChange={(iso) => onUpdateRow(row.id, { dateApplied: iso })}
+                            dateLocale={t.dateLocale}
+                            ariaLabel={t.tracker.dateAppliedForCompany(row.company)}
+                            placeholder={t.tracker.pickDate}
+                          />
+                        </TableCell>
+                      )}
 
                       {/* Map-color-coded Track selector (replaces redundant Resume column) */}
-                      <TableCell className="px-1.5 py-1.5">
-                        <AppSelect<JobTrack>
-                          value={row.track}
-                          onValueChange={(next) =>
-                            onUpdateRow(row.id, { track: next, resumeUsed: TRACK_LABELS[next] })
-                          }
-                          ariaLabel={`Track for ${row.role} at ${row.company}`}
-                          size="sm"
-                          leadingIcon={
-                            <span
-                              className={`inline-block h-2 w-2 shrink-0 rounded-full ${TRACK_DOT_CLS[row.track]}`}
-                              aria-hidden="true"
-                            />
-                          }
-                          triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-2 pr-2 text-[11px] font-medium leading-tight shadow-none ${TRACK_PILL_CLS[row.track]}`}
-                          contentClassName="min-w-[126px]"
-                          options={trackShortOptions}
-                        />
-                      </TableCell>
+                      {isColumnVisible('track') && (
+                        <TableCell className="px-0.5 py-1.5 md:px-1.5">
+                          <AppSelect<JobTrack>
+                            value={row.track}
+                            onValueChange={(next) =>
+                              onUpdateRow(row.id, { track: next, resumeUsed: TRACK_LABELS[next] })
+                            }
+                            ariaLabel={t.tracker.trackForRole(row.role, row.company)}
+                            size="sm"
+                            leadingIcon={
+                              <span
+                                className={`inline-block h-2 w-2 shrink-0 rounded-full ${TRACK_DOT_CLS[row.track]}`}
+                                aria-hidden="true"
+                              />
+                            }
+                            triggerClassName={`h-6 w-auto max-w-full rounded-full border py-0.5 pl-1.5 pr-1.5 text-[11px] font-medium leading-tight shadow-none md:pl-2 md:pr-2 ${TRACK_PILL_CLS[row.track]}`}
+                            contentClassName="min-w-[126px]"
+                            options={trackShortOptions}
+                          />
+                        </TableCell>
+                      )}
 
-                      <TableCell className="hidden px-1 py-1.5 xl:table-cell">
-                        <input
-                          type="text"
-                          title={row.source}
-                          aria-label={`Source for ${row.company}`}
-                          value={row.source}
-                          onChange={(e) => onUpdateRow(row.id, { source: e.target.value })}
-                          className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs text-muted-foreground hover:bg-background/80 focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
-                        />
-                      </TableCell>
+                      {isColumnVisible('source') && (
+                        <TableCell
+                          className={`${selectedColumns === null ? 'hidden md:table-cell' : ''} px-0.5 py-1.5 md:px-1`}
+                        >
+                          <input
+                            type="text"
+                            title={localizeJobSource(row.source, t)}
+                            aria-label={t.tracker.sourceForCompany(row.company)}
+                            value={localizeJobSource(row.source, t)}
+                            onChange={(e) =>
+                              onUpdateRow(row.id, {
+                                source: normalizeJobSource(e.target.value, t),
+                              })
+                            }
+                            className="w-full truncate rounded-xs bg-transparent px-0.5 py-1 text-xs text-muted-foreground hover:bg-background/80 focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary md:px-1"
+                          />
+                        </TableCell>
+                      )}
 
-                      <TableCell className="px-1 py-1.5">
-                        <input
-                          type="text"
-                          title={row.salary}
-                          aria-label={`Salary for ${row.company}`}
-                          value={row.salary}
-                          placeholder="—"
-                          onChange={(e) => onUpdateRow(row.id, { salary: e.target.value })}
-                          className="w-full truncate rounded-xs bg-transparent px-1 py-1 font-mono text-[11px] tabular-nums text-muted-foreground hover:bg-background/80 focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary"
-                        />
-                      </TableCell>
+                      {isColumnVisible('salary') && (
+                        <TableCell className="px-0.5 py-1.5 md:px-1">
+                          <input
+                            type="text"
+                            title={row.salary}
+                            aria-label={t.tracker.salaryForCompany(row.company)}
+                            value={row.salary}
+                            placeholder="—"
+                            onChange={(e) => onUpdateRow(row.id, { salary: e.target.value })}
+                            className="w-full truncate rounded-xs bg-transparent px-0.5 py-1 font-mono text-[11px] tabular-nums text-muted-foreground hover:bg-background/80 focus:bg-background focus:text-foreground focus:outline-1 focus:outline-primary md:px-1"
+                          />
+                        </TableCell>
+                      )}
 
-                      <TableCell className="hidden px-1 py-1.5 lg:table-cell">
-                        <input
-                          type="text"
-                          title={row.notes}
-                          aria-label={`Notes for ${row.company}`}
-                          value={row.notes}
-                          placeholder="..."
-                          onChange={(e) => onUpdateRow(row.id, { notes: e.target.value })}
-                          className="w-full truncate rounded-xs bg-transparent px-1 py-1 text-xs text-foreground/90 hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary"
-                        />
-                      </TableCell>
+                      {isColumnVisible('notes') && (
+                        <TableCell className="px-0.5 py-1.5 md:px-1">
+                          <input
+                            type="text"
+                            title={row.notes}
+                            aria-label={t.tracker.notesForCompany(row.company)}
+                            value={row.notes}
+                            placeholder="..."
+                            onChange={(e) => onUpdateRow(row.id, { notes: e.target.value })}
+                            className="w-full truncate rounded-xs bg-transparent px-0.5 py-1 text-xs text-foreground/90 hover:bg-background/80 focus:bg-background focus:outline-1 focus:outline-primary md:px-1"
+                          />
+                        </TableCell>
+                      )}
 
-                      <TableCell className="px-1.5 py-1.5 text-right whitespace-nowrap">
+                      <TableCell className="pl-0.5 pr-2 py-1.5 text-right whitespace-nowrap md:px-1.5">
                         <IconTooltip label={t.actions.delete} side="left">
                           <button
                             type="button"
-                            aria-label={`Delete application for ${row.role} at ${row.company}`}
+                            aria-label={t.tracker.deleteApplicationForRole(
+                              row.role,
+                              row.company
+                            )}
                             onClick={() => onDeleteRow(row.id)}
                             className="inline-flex h-7 w-7 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
                           >
@@ -787,7 +891,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                     setCompany(e.target.value);
                     setFormError('');
                   }}
-                  placeholder="Google"
+                  placeholder={t.tracker.companyPlaceholder}
                 />
               </div>
               <div>
@@ -803,7 +907,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                     setRole(e.target.value);
                     setFormError('');
                   }}
-                  placeholder="e.g. People Operations Specialist"
+                  placeholder={t.tracker.rolePlaceholder}
                 />
               </div>
               <div>
@@ -843,6 +947,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                   id="aa-date"
                   value={dateApplied}
                   onChange={setDateApplied}
+                  dateLocale={t.dateLocale}
                   ariaLabel={t.tracker.cols.date}
                   placeholder={t.tracker.pickDate}
                 />
@@ -867,7 +972,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                   type="text"
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
-                  placeholder="Google Careers, LinkedIn..."
+                  placeholder={t.tracker.sourcePlaceholder}
                 />
               </div>
               <div>
@@ -879,7 +984,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                   type="text"
                   value={salary}
                   onChange={(e) => setSalary(e.target.value)}
-                  placeholder="$110,000–$165,000"
+                  placeholder={t.tracker.salaryPlaceholder}
                 />
               </div>
               <div>
@@ -895,14 +1000,14 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
               </div>
               <div>
                 <label htmlFor="aa-contact" className="mb-1 block text-xs font-medium text-foreground">
-                  Contact / referral
+                  {t.tracker.contactReferral}
                 </label>
                 <Input
                   id="aa-contact"
                   type="text"
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
-                  placeholder="Optional"
+                  placeholder={t.tracker.optionalPlaceholder}
                 />
               </div>
               <div className="sm:col-span-2">
@@ -914,7 +1019,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                   type="url"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  placeholder="https://..."
+                  placeholder={t.tracker.urlPlaceholder}
                 />
               </div>
               <div className="sm:col-span-2">
@@ -926,7 +1031,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Next steps, recruiter info..."
+                  placeholder={t.tracker.notesPlaceholder}
                 />
               </div>
             </div>

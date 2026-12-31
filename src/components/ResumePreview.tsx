@@ -1,8 +1,10 @@
 import React from 'react';
 import type { ResumeData } from '../types';
+import type { Dictionary } from '../utils/i18n';
 
 interface ResumePreviewProps {
   resume: ResumeData;
+  t: Dictionary;
   highlightPlaceholders?: boolean;
 }
 
@@ -25,6 +27,7 @@ function renderTextWithPlaceholders(text: string, highlight: boolean): React.Rea
 
 export const ResumePreview: React.FC<ResumePreviewProps> = ({
   resume,
+  t,
   highlightPlaceholders = true,
 }) => {
   const contactParts = [resume.location, resume.phone, resume.email, resume.linkedinUrl]
@@ -33,7 +36,7 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
 
   return (
     <article
-      aria-label={`${resume.fullName} resume preview`}
+      aria-label={t.resumes.resumePreview(resume.fullName)}
       className="mx-auto w-full max-w-[780px] rounded-lg border border-slate-200 bg-white px-7 py-8 text-[12px] leading-[1.45] text-slate-900 shadow-sm dark:border-slate-700/80 dark:shadow-lg sm:px-10 sm:py-10"
     >
       <header className="mb-4">

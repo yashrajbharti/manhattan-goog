@@ -160,7 +160,7 @@ export const GoogleNetworkPanel: React.FC<GoogleNetworkPanelProps> = ({
             {contact.isCustom && (
               <button
                 type="button"
-                aria-label={`Remove ${contact.name}`}
+                aria-label={g.removeContact(contact.name)}
                 onClick={() => onDeleteCustomContact(contact.id)}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
               >
@@ -173,13 +173,13 @@ export const GoogleNetworkPanel: React.FC<GoogleNetworkPanelProps> = ({
         {/* Editable <300-char LinkedIn intro note */}
         <div className="mt-3">
           <div className="mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>Intro note</span>
+            <span>{g.introNote}</span>
             <span className="font-mono tabular-nums">
               {note.length}/300 {t.detail.charsLimit}
             </span>
           </div>
           <Textarea
-            aria-label={`LinkedIn intro note for ${contact.name}`}
+            aria-label={g.linkedinIntroFor(contact.name)}
             rows={2}
             value={note}
             onChange={(e) =>
@@ -291,7 +291,7 @@ export const GoogleNetworkPanel: React.FC<GoogleNetworkPanelProps> = ({
             />
           </div>
           <div className="mt-3 flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setShowAddForm(false)}>
+            <Button type="button" variant="outline" size="sm" onClick={() => setShowAddForm(false)}>
               {t.actions.cancel}
             </Button>
             <Button type="submit" size="sm">

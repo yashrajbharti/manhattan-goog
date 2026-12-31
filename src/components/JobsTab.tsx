@@ -160,9 +160,9 @@ export const JobsTab: React.FC<JobsTabProps> = ({
   const sourceOptions = useMemo(
     () => [
       { value: 'all' as const, label: t.jobs.allSources },
-      ...JOB_SOURCES.map((s) => ({ value: s as JobSource | 'all', label: s })),
+      ...JOB_SOURCES.map((s) => ({ value: s as JobSource | 'all', label: t.jobSources[s] })),
     ],
-    [t.jobs.allSources]
+    [t.jobSources, t.jobs.allSources]
   );
 
   return (
@@ -175,35 +175,48 @@ export const JobsTab: React.FC<JobsTabProps> = ({
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{t.jobs.subtitle}</p>
         </div>
-        <p className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-          <span className="font-mono font-medium text-foreground">
-            {hasActiveFilters ? filteredJobs.length : activeOpenCount}
-          </span>
-          {hasActiveFilters && (
-            <>
-              {' / '}
-              <span className="font-mono">{activeOpenCount}</span>
-            </>
-          )}{' '}
-          {t.jobs.visible}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <p className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+            <span className="font-mono font-medium text-foreground">
+              {hasActiveFilters ? filteredJobs.length : activeOpenCount}
+            </span>
+            {hasActiveFilters && (
+              <>
+                {' / '}
+                <span className="font-mono">{activeOpenCount}</span>
+              </>
+            )}{' '}
+            {t.jobs.visible}
+            {hiddenCount > 0 && (
+              <>
+                {' '}
+                <span aria-hidden="true">·</span>{' '}
+                <span className="font-mono">{hiddenCount}</span> {t.jobs.hidden}
+              </>
+            )}
+          </p>
           {hiddenCount > 0 && (
-            <>
-              {' '}
-              <span aria-hidden="true">·</span>{' '}
-              <span className="font-mono">{hiddenCount}</span> {t.jobs.hidden}
-            </>
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border-2 border-border bg-background px-3 text-xs font-bold text-foreground select-none hover:bg-muted/60 whitespace-nowrap">
+              <input
+                type="checkbox"
+                checked={showHidden}
+                onChange={(e) => setShowHidden(e.target.checked)}
+                className="h-3.5 w-3.5 rounded-xs border-input accent-primary"
+              />
+              <span>{t.jobs.showHidden} ({hiddenCount})</span>
+            </label>
           )}
-        </p>
+        </div>
       </div>
 
       {/* Filter & view toolbar */}
-      <div className="mb-5 flex flex-col gap-2.5 rounded-2xl border-2 border-border bg-card p-3 shadow-[0_4px_0_var(--surface-ledge)] xl:flex-row xl:items-center xl:justify-between">
+      <div className="mb-5 flex flex-col gap-2.5 rounded-2xl border-2 border-border bg-card p-3 shadow-[0_4px_0_var(--surface-ledge)] lg:px-3.5">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           {/* Track segmented filter (2 tracks: HR & PM) */}
           <div
-            className="chips-scroll flex w-full max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
+            className="chips-scroll flex w-max max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
             role="group"
-            aria-label="Filter by career track"
+            aria-label={t.jobs.filterByCareerTrack}
           >
             {trackFilters.map((opt) => {
               const active = track === opt.value;
@@ -225,11 +238,11 @@ export const JobsTab: React.FC<JobsTabProps> = ({
             })}
           </div>
 
-          {/* Location Scope segmented filter: NYC + Remote / Google NYC / Remote */}
+          {/* Location Scope segmented filter: All / Google NYC / Remote */}
           <div
-            className="chips-scroll flex w-full max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
+            className="chips-scroll flex w-max max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border-2 border-border bg-muted/70 p-1 sm:inline-flex sm:w-auto"
             role="group"
-            aria-label="Filter by location"
+            aria-label={t.jobs.filterByLocation}
           >
             {locationFilters.map((opt) => {
               const active = locationScope === opt.value;
@@ -253,7 +266,7 @@ export const JobsTab: React.FC<JobsTabProps> = ({
           </div>
 
           {/* Search */}
-          <div className="relative w-full min-w-[200px] flex-1 sm:min-w-[240px]">
+          <div className="relative w-full min-w-[180px] flex-1 sm:min-w-[220px] xl:min-w-[300px] xl:max-w-none">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -272,31 +285,19 @@ export const JobsTab: React.FC<JobsTabProps> = ({
           <AppSelect<JobSource | 'all'>
             value={source}
             onValueChange={setSource}
-            ariaLabel="Filter by job source"
+            ariaLabel={t.jobs.filterBySource}
             size="default"
             triggerClassName="h-10 bg-background px-2.5 text-xs dark:bg-background"
             options={sourceOptions}
           />
-
-          {hiddenCount > 0 && (
-            <label className="inline-flex items-center gap-1.5 px-1 text-xs text-muted-foreground select-none">
-              <input
-                type="checkbox"
-                checked={showHidden}
-                onChange={(e) => setShowHidden(e.target.checked)}
-                className="h-3.5 w-3.5 rounded-xs border-input accent-primary"
-              />
-              {t.jobs.showHidden} ({hiddenCount})
-            </label>
-          )}
         </div>
 
         {/* View switcher: Cards / Split / Map */}
         <div
           data-testid="jobs-view-switcher"
-          className="inline-flex w-max max-w-full shrink-0 self-start items-center gap-1 rounded-xl border-2 border-border bg-muted/70 p-1 xl:self-auto"
+          className="inline-flex w-max max-w-full shrink-0 self-start items-center gap-1 rounded-xl border-2 border-border bg-muted/70 p-1"
           role="group"
-          aria-label="Switch layout view"
+          aria-label={t.jobs.switchLayoutView}
         >
           <IconTooltip label={t.jobs.cards}>
             <button

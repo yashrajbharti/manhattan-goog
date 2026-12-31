@@ -4,11 +4,14 @@ import type {
   CoverLetterTone,
   InterviewCategory,
   JobTrack,
+  JobSource,
   ResumeTailorStyle,
+  WorkMode,
 } from '../types';
 import { INTERVIEW_QUESTIONS } from '../data/interviewQuestions';
 
 const QUESTION_COUNT = INTERVIEW_QUESTIONS.length;
+type FormFillFieldCopy = { label: string; placeholder: string };
 
 export type AppLanguage = 'en' | 'uk';
 export type ThemeMode = 'light' | 'dark';
@@ -37,11 +40,29 @@ export function resolveInitialTheme(
 export interface Dictionary {
   brandName: string;
   brandShort: string;
+  dateLocale: 'en-US' | 'uk-UA';
+  errors: {
+    webWorkersUnsupported: string;
+    browserAiGenerationFailed: string;
+    browserAiWorkerFailed: string;
+    browserAiTimedOut: string;
+    webAudioUnavailable: string;
+    transcriptionTimedOut: string;
+    shortAiDraft: string;
+    aiModelInitializationFailed: string;
+    speechTranscriptionFailed: string;
+    aiRefinementFailed: string;
+    baseResumeRefinementFailed: string;
+    coverTemplateGenerationFailed: string;
+    transcriptionFailed: string;
+    answerJudgmentFailed: string;
+  };
   nav: {
     practice: string;
     jobs: string;
     resumes: string;
     tracker: string;
+    primarySections: string;
   };
   actions: {
     addListing: string;
@@ -70,7 +91,9 @@ export interface Dictionary {
   };
   tracks: Record<JobTrack, string>;
   tracksShort: Record<JobTrack, string>;
+  workModes: Record<WorkMode, string>;
   statuses: Record<ApplicationStatus, string>;
+  jobSources: Record<JobSource, string>;
   connectionStatuses: Record<ConnectionStatus, string>;
   interviewCategories: Record<InterviewCategory, string>;
   tones: Record<CoverLetterTone, string>;
@@ -94,6 +117,11 @@ export interface Dictionary {
     locationNyc: string;
     locationRemote: string;
     searchPlaceholder: string;
+    filterByCareerTrack: string;
+    filterByLocation: string;
+    filterBySource: string;
+    switchLayoutView: string;
+    interactiveMap: string;
     allSources: string;
     showHidden: string;
     cards: string;
@@ -119,6 +147,12 @@ export interface Dictionary {
     openJobWorkspace: string;
     mapLegend: string;
     liveBoardsLabel: string;
+    linkedinPeersTitle: (track: JobTrack, location: string) => string;
+    linkedinPeersSubtitle: string;
+    linkedinRecruitersTitle: (company: string, track: string) => string;
+    linkedinRecruitersSubtitle: string;
+    hideRole: (title: string, company: string) => string;
+    restoreRole: (title: string, company: string) => string;
   };
   detail: {
     backToJobs: string;
@@ -128,6 +162,8 @@ export interface Dictionary {
     markAppliedHide: string;
     applyOn: string;
     tracked: string;
+    jobWorkspace: (title: string, company: string) => string;
+    confirmApplicationStatus: string;
     appliedPromptTitle: string;
     appliedPromptBody: string;
     yesApplied: string;
@@ -141,6 +177,25 @@ export interface Dictionary {
     linkedinHeading: string;
     linkedinSubtitle: string;
     addPerson: string;
+    contactFullName: string;
+    contactFullNamePlaceholder: string;
+    contactRole: string;
+    contactRolePlaceholder: string;
+    contactLinkedInProfile: string;
+    contactLinkedInPlaceholder: string;
+    outreachNote: string;
+    outreachContextPlaceholder: string;
+    applicationKitSections: string;
+    selectBaseResumeTrack: string;
+    localKeywordReorderHint: string;
+    aiResumeRefinementInstruction: string;
+    aiCoverLetterRefinementInstruction: string;
+    newPortalQuestion: string;
+    portalQuestionPlaceholder: string;
+    answerDraft: string;
+    answerDraftPlaceholder: string;
+    deleteQuestion: (question: string) => string;
+    removeQuestion: (question: string) => string;
     noContactsTitle: string;
     noContacts: string;
     noDescriptionTitle: string;
@@ -177,6 +232,7 @@ export interface Dictionary {
     copyText: string;
     tone: string;
     hiringManager: string;
+    hiringTeamPlaceholder: string;
     regenerate: string;
     emptyCoverLetterHint: string;
     generateDraft: string;
@@ -195,11 +251,19 @@ export interface Dictionary {
     add: string;
     formFillHint: string;
     addField: string;
+    customFieldLabel: string;
+    customFieldLabelPlaceholder: string;
+    customFieldDefaultValue: string;
+    customFieldDefaultPlaceholder: string;
     emptyFormFillTitle: string;
     emptyFormFillDesc: string;
     saveAsDefault: string;
     savedAsDefault: string;
     resetFallback: string;
+    copyField: (label: string) => string;
+    saveFieldAsDefault: (label: string) => string;
+    resetFieldToFallback: (label: string) => string;
+    deleteField: (label: string) => string;
     sourceJobCustom: string;
     sourceSavedDefault: string;
     sourceAutoJob: string;
@@ -221,6 +285,12 @@ export interface Dictionary {
     templateDesc: string;
     templateAiPlaceholder: string;
     resumeAiPlaceholder: string;
+    selectBaseDocument: string;
+    resumeViewMode: string;
+    coverLetterPromptLabel: string;
+    baseResumePromptLabel: string;
+    availabilityPlaceholder: string;
+    resumePreview: (name: string) => string;
     templateAiGenerate: string;
     templateAiGenerating: string;
     greetingDefault: string;
@@ -255,6 +325,39 @@ export interface Dictionary {
       emptyBullets: string;
       emptyEducation: string;
       emptyLanguages: string;
+      untitled: string;
+      roleTitlePlaceholder: string;
+      focusPlaceholder: string;
+      companyPlaceholder: string;
+      datesPlaceholder: string;
+      degreePlaceholder: string;
+      institutionPlaceholder: string;
+      yearPlaceholder: string;
+      languagePlaceholder: string;
+      levelPlaceholder: string;
+      newSkillCategory: string;
+      newExperienceRole: string;
+      newExperienceCompany: string;
+      newExperienceDates: string;
+      summaryBulletField: (index: number) => string;
+      removeSummaryBullet: (index: number) => string;
+      skillCategoryField: (index: number) => string;
+      skillsInCategory: (category: string) => string;
+      removeSkillGroup: (category: string) => string;
+      removeRole: (role: string, company: string) => string;
+      roleTitleField: (index: number) => string;
+      focusField: (index: number) => string;
+      companyField: (index: number) => string;
+      datesField: (index: number) => string;
+      experienceBullet: (company: string, index: number) => string;
+      removeExperienceBullet: (company: string, index: number) => string;
+      degreeField: (index: number) => string;
+      institutionField: (index: number) => string;
+      yearField: (index: number) => string;
+      removeEducation: (index: number) => string;
+      languageField: (index: number) => string;
+      languageLevel: (language: string) => string;
+      removeLanguage: (language: string) => string;
     };
   };
   tracker: {
@@ -265,8 +368,32 @@ export interface Dictionary {
     searchPlaceholder: string;
     allStatuses: string;
     allTracks: string;
+    columns: string;
+    resetColumns: string;
+    columnPreferencesError: string;
     showingOf: string;
     pickDate: string;
+    searchApplications: string;
+    filterByStatus: string;
+    filterByTrack: string;
+    companyForRole: (role: string) => string;
+    roleAtCompany: (company: string) => string;
+    openWorkspaceForRole: (role: string, company: string) => string;
+    statusForRole: (role: string, company: string) => string;
+    dateAppliedForCompany: (company: string) => string;
+    trackForRole: (role: string, company: string) => string;
+    sourceForCompany: (company: string) => string;
+    salaryForCompany: (company: string) => string;
+    notesForCompany: (company: string) => string;
+    deleteApplicationForRole: (role: string, company: string) => string;
+    companyPlaceholder: string;
+    rolePlaceholder: string;
+    sourcePlaceholder: string;
+    salaryPlaceholder: string;
+    contactReferral: string;
+    optionalPlaceholder: string;
+    urlPlaceholder: string;
+    notesPlaceholder: string;
     emptyNoneTitle: string;
     emptyNoneDesc: string;
     emptyFilteredTitle: string;
@@ -293,21 +420,26 @@ export interface Dictionary {
     title: string;
     desc: string;
     jobTitle: string;
+    jobTitlePlaceholder: string;
     company: string;
     track: string;
     neighborhood: string;
     workSchedule: string;
     source: string;
     salaryRange: string;
+    salaryPlaceholder: string;
     streetAddress: string;
+    addressPlaceholder: string;
     postingUrl: string;
     summary: string;
+    summaryPlaceholder: string;
     saveListing: string;
     validationRequired: string;
     quickPasteLabel: string;
     quickPastePlaceholder: string;
     autoFillBtn: string;
   };
+  formFillFields: Partial<Record<string, FormFillFieldCopy>>;
   toasts: {
     hidden: (company: string) => string;
     markedApplied: (company: string) => string;
@@ -324,6 +456,21 @@ export interface Dictionary {
     connectionsToday: (done: number, goal: number) => string;
     warmupSubSession: string;
     warmupSubBank: (total: number) => string;
+    filterInterviewTrack: string;
+    customPractice: string;
+    selectReadAloudVoice: string;
+    warmupProgress: string;
+    jumpToQuestion: (index: number) => string;
+    tapToSpeak: string;
+    clearAnswer: string;
+    backToWarmup: string;
+    filterQuestionCategory: string;
+    hideCompletedQuestions: (count: number) => string;
+    questionBankCount: (filtered: number, total: number) => string;
+    completed: string;
+    markComplete: string;
+    whyGoogleAsks: string;
+    keyTerms: string;
     newSession: string;
     questionOf: (idx: number, total: number) => string;
     listenQuestion: string;
@@ -334,6 +481,7 @@ export interface Dictionary {
     stopRecording: string;
     transcribing: string;
     answerPlaceholder: string;
+    answerLabel: string;
     judgeWithAi: string;
     judgingWithAi: string;
     showModelAnswer: string;
@@ -364,6 +512,9 @@ export interface Dictionary {
     practicedBadge: string;
     connectionsHeading: string;
     connectionsSubtitle: string;
+    introNote: string;
+    removeContact: (name: string) => string;
+    linkedinIntroFor: (name: string) => string;
     featuredFriendsHeading: string;
     discoverMoreHeading: string;
     discoverMoreSubtitle: string;
@@ -380,18 +531,62 @@ export interface Dictionary {
     rubricStructure: string;
     rubricRole: string;
     rubricGoogleyness: string;
+    workerRunning: string;
+    workerLoading: string;
+    workerGenerating: string;
+    workerTranscribing: string;
   };
+}
+
+const KNOWN_ERROR_KEYS: Record<string, keyof Dictionary['errors']> = {
+  'Web Workers are not supported in this browser.': 'webWorkersUnsupported',
+  'In-browser AI generation failed.': 'browserAiGenerationFailed',
+  'In-browser AI worker error.': 'browserAiWorkerFailed',
+  'In-browser AI timed out.': 'browserAiTimedOut',
+  'Web Audio API unavailable for local transcription.': 'webAudioUnavailable',
+  'Local speech transcription timed out.': 'transcriptionTimedOut',
+  'Browser AI returned too short a draft. Try again with a short instruction.': 'shortAiDraft',
+  'Failed to initialize in-browser AI model.': 'aiModelInitializationFailed',
+  'In-browser speech transcription failed.': 'speechTranscriptionFailed',
+  'AI refinement failed.': 'aiRefinementFailed',
+  'Could not refine base resume.': 'baseResumeRefinementFailed',
+  'Could not generate cover letter template.': 'coverTemplateGenerationFailed',
+  'Transcription failed.': 'transcriptionFailed',
+  'Unable to judge your answer right now.': 'answerJudgmentFailed',
+};
+
+export function localizeKnownErrorMessage(message: string, t: Dictionary): string {
+  const key = KNOWN_ERROR_KEYS[message];
+  return key ? t.errors[key] : message;
 }
 
 export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
   en: {
     brandName: 'Manhattan Goog',
     brandShort: 'Manhattan Goog',
+    dateLocale: 'en-US',
+    errors: {
+      webWorkersUnsupported: 'Web Workers are not supported in this browser.',
+      browserAiGenerationFailed: 'In-browser AI generation failed.',
+      browserAiWorkerFailed: 'In-browser AI worker error.',
+      browserAiTimedOut: 'In-browser AI timed out.',
+      webAudioUnavailable: 'Web Audio API unavailable for local transcription.',
+      transcriptionTimedOut: 'Local speech transcription timed out.',
+      shortAiDraft: 'Browser AI returned too short a draft. Try again with a short instruction.',
+      aiModelInitializationFailed: 'Failed to initialize in-browser AI model.',
+      speechTranscriptionFailed: 'In-browser speech transcription failed.',
+      aiRefinementFailed: 'AI refinement failed.',
+      baseResumeRefinementFailed: 'Could not refine base resume.',
+      coverTemplateGenerationFailed: 'Could not generate cover letter template.',
+      transcriptionFailed: 'Transcription failed.',
+      answerJudgmentFailed: 'Unable to judge your answer right now.',
+    },
     nav: {
       practice: 'Interview',
       jobs: 'Roles',
       resumes: 'Resumes',
       tracker: 'Tracker',
+      primarySections: 'Primary sections',
     },
     actions: {
       addListing: 'Add Google role',
@@ -426,6 +621,11 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       hr: 'HR',
       pm: 'PM',
     },
+    workModes: {
+      'On-site': 'On-site',
+      Hybrid: 'Hybrid',
+      Remote: 'Remote',
+    },
     statuses: {
       Saved: 'Saved',
       Applied: 'Applied',
@@ -434,6 +634,12 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       Offered: 'Offered',
       Rejected: 'Rejected',
       Withdrawn: 'Withdrawn',
+    },
+    jobSources: {
+      'Google Careers': 'Google Careers',
+      LinkedIn: 'LinkedIn',
+      Referral: 'Referral',
+      Direct: 'Direct',
     },
     connectionStatuses: {
       not_started: 'Not reached out',
@@ -479,10 +685,15 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       visible: 'visible',
       hidden: 'hidden',
       all: 'All',
-      locationAll: 'NYC + Remote',
+      locationAll: 'All',
       locationNyc: 'Google NYC',
       locationRemote: 'Remote',
       searchPlaceholder: 'Search Google HR, People Ops, PM, remote...',
+      filterByCareerTrack: 'Filter by career track',
+      filterByLocation: 'Filter by location',
+      filterBySource: 'Filter by job source',
+      switchLayoutView: 'Switch layout view',
+      interactiveMap: 'Interactive Google NYC campuses map',
       allSources: 'All sources',
       showHidden: 'Show hidden',
       cards: 'Cards',
@@ -509,6 +720,15 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       openJobWorkspace: 'Open role workspace',
       mapLegend: 'Google NYC Campuses',
       liveBoardsLabel: 'Google Careers:',
+      linkedinPeersTitle: (track, location) =>
+        track === 'hr'
+          ? `Google People Ops & HR (${location})`
+          : `Google Program & Project Managers (${location})`,
+      linkedinPeersSubtitle: 'Search peers on LinkedIn',
+      linkedinRecruitersTitle: (company, track) => `${company} Recruiters · ${track}`,
+      linkedinRecruitersSubtitle: 'Search recruiting team on LinkedIn',
+      hideRole: (title, company) => `Hide ${title} at ${company}`,
+      restoreRole: (title, company) => `Unhide ${title} at ${company}`,
     },
     detail: {
       backToJobs: 'Back to Google roles',
@@ -518,6 +738,8 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       markAppliedHide: 'Mark applied & hide',
       applyOn: 'Search / Apply on',
       tracked: 'Tracked',
+      jobWorkspace: (title, company) => `${title} at ${company} workspace`,
+      confirmApplicationStatus: 'Confirm application status',
       appliedPromptTitle: 'Did you submit this Google application?',
       appliedPromptBody:
         'Confirming logs this role as Applied in your Tracker (counting toward Google’s 3-per-30-day limit) and hides it from the feed.',
@@ -532,6 +754,25 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       linkedinHeading: 'LinkedIn contacts',
       linkedinSubtitle: 'Copy a short note and connect on LinkedIn.',
       addPerson: 'Add person',
+      contactFullName: 'Contact full name',
+      contactFullNamePlaceholder: 'Full name *',
+      contactRole: 'Contact role',
+      contactRolePlaceholder: 'Role / title *',
+      contactLinkedInProfile: 'LinkedIn profile URL',
+      contactLinkedInPlaceholder: 'LinkedIn URL (optional)',
+      outreachNote: 'Outreach note',
+      outreachContextPlaceholder: 'Context (e.g. hiring manager)',
+      applicationKitSections: 'Application kit sections',
+      selectBaseResumeTrack: 'Select base resume track',
+      localKeywordReorderHint: 'Instant local keyword reorder using your base resume',
+      aiResumeRefinementInstruction: 'AI resume refinement instruction',
+      aiCoverLetterRefinementInstruction: 'AI cover letter refinement instruction',
+      newPortalQuestion: 'New portal question',
+      portalQuestionPlaceholder: 'Question from application form *',
+      answerDraft: 'Answer draft',
+      answerDraftPlaceholder: 'Draft your answer...',
+      deleteQuestion: (question) => `Delete question ${question}`,
+      removeQuestion: (question) => `Remove question: ${question}`,
       noContactsTitle: 'No contacts attached yet',
       noContacts: 'Search Googlers on LinkedIn or add a contact manually.',
       noDescriptionTitle: 'No description saved yet',
@@ -568,6 +809,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       copyText: 'Copy text',
       tone: 'Tone',
       hiringManager: 'Hiring manager (optional)',
+      hiringTeamPlaceholder: 'Hiring Team',
       regenerate: 'Regenerate',
       emptyCoverLetterHint: 'Your cover letter draft is empty. Generate a tailored draft in one click.',
       generateDraft: 'Generate draft',
@@ -587,6 +829,10 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       formFillHint:
         'Common application fields with 1-click copy. Edits here override only this role unless saved as your global default.',
       addField: 'Add field',
+      customFieldLabel: 'Custom field label',
+      customFieldLabelPlaceholder: 'Field label (e.g. Portfolio, License #, Reference) *',
+      customFieldDefaultValue: 'Custom field default value',
+      customFieldDefaultPlaceholder: 'Default answer (saved locally)',
       emptyFormFillTitle: 'No form-fill fields yet',
       emptyFormFillDesc: 'Add reusable details like work authorization, LinkedIn URL, or compensation.',
       saveAsDefault: 'Save as default',
@@ -596,6 +842,10 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       sourceSavedDefault: 'Saved default',
       sourceAutoJob: 'Auto from role',
       sourceEmpty: 'Fill in',
+      copyField: (label) => `Copy ${label}`,
+      saveFieldAsDefault: (label) => `Save ${label} as default`,
+      resetFieldToFallback: (label) => `Reset ${label} to fallback`,
+      deleteField: (label) => `Delete ${label}`,
     },
     resumes: {
       heading: 'Resumes',
@@ -614,6 +864,13 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       templateAiPlaceholder:
         'Target Google team & experience (e.g. Google NYC People Ops · onboarding & compliance)...',
       resumeAiPlaceholder: 'Target Google role or skills to highlight...',
+      selectBaseDocument: 'Select base document',
+      resumeViewMode: 'Resume view mode',
+      coverLetterPromptLabel: 'Company name, role info, and experience to generate base cover letter',
+      baseResumePromptLabel: 'Prompt to refine base resume',
+      availabilityPlaceholder:
+        'e.g. Available for hybrid work in Google NYC (Chelsea / Pier 57) or remote collaboration across US and EMEA time zones.',
+      resumePreview: (name) => `${name} resume preview`,
       templateAiGenerate: 'Generate base',
       templateAiGenerating: 'Generating...',
       greetingDefault: 'Default greeting name',
@@ -648,6 +905,39 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         emptyBullets: 'No achievement bullets yet for this role.',
         emptyEducation: 'No education entries yet.',
         emptyLanguages: 'No languages listed yet.',
+        untitled: 'Untitled',
+        roleTitlePlaceholder: 'Role title',
+        focusPlaceholder: 'Focus (optional)',
+        companyPlaceholder: 'Company',
+        datesPlaceholder: 'Dates',
+        degreePlaceholder: 'Degree',
+        institutionPlaceholder: 'Institution',
+        yearPlaceholder: 'Year',
+        languagePlaceholder: 'Language',
+        levelPlaceholder: 'Level',
+        newSkillCategory: 'Category',
+        newExperienceRole: 'Role title',
+        newExperienceCompany: 'Company',
+        newExperienceDates: 'MM/YYYY – Present',
+        summaryBulletField: (index) => `Summary bullet ${index}`,
+        removeSummaryBullet: (index) => `Remove summary bullet ${index}`,
+        skillCategoryField: (index) => `Skill category ${index}`,
+        skillsInCategory: (category) => `Skills in ${category}`,
+        removeSkillGroup: (category) => `Remove skill group ${category}`,
+        removeRole: (role, company) => `Remove role ${role} at ${company}`,
+        roleTitleField: (index) => `Role title ${index}`,
+        focusField: (index) => `Focus ${index}`,
+        companyField: (index) => `Company ${index}`,
+        datesField: (index) => `Dates ${index}`,
+        experienceBullet: (company, index) => `${company} bullet ${index}`,
+        removeExperienceBullet: (company, index) => `Remove ${company} bullet ${index}`,
+        degreeField: (index) => `Degree ${index}`,
+        institutionField: (index) => `Institution ${index}`,
+        yearField: (index) => `Year ${index}`,
+        removeEducation: (index) => `Remove education ${index}`,
+        languageField: (index) => `Language ${index}`,
+        languageLevel: (language) => `${language} level`,
+        removeLanguage: (language) => `Remove ${language}`,
       },
     },
     tracker: {
@@ -658,8 +948,32 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       searchPlaceholder: 'Search role, location, notes...',
       allStatuses: 'All statuses',
       allTracks: 'All tracks',
+      columns: 'Columns',
+      resetColumns: 'Use defaults',
+      columnPreferencesError: 'Could not save column preferences. Check your browser storage settings.',
       showingOf: 'Showing',
       pickDate: 'Pick date',
+      searchApplications: 'Search applications',
+      filterByStatus: 'Filter tracker by status',
+      filterByTrack: 'Filter tracker by track',
+      companyForRole: (role) => `Company for ${role}`,
+      roleAtCompany: (company) => `Role at ${company}`,
+      openWorkspaceForRole: (role, company) => `Open workspace for ${role} at ${company}`,
+      statusForRole: (role, company) => `Status for ${role} at ${company}`,
+      dateAppliedForCompany: (company) => `Date applied for ${company}`,
+      trackForRole: (role, company) => `Track for ${role} at ${company}`,
+      sourceForCompany: (company) => `Source for ${company}`,
+      salaryForCompany: (company) => `Salary for ${company}`,
+      notesForCompany: (company) => `Notes for ${company}`,
+      deleteApplicationForRole: (role, company) => `Delete application for ${role} at ${company}`,
+      companyPlaceholder: 'Google',
+      rolePlaceholder: 'e.g. People Operations Specialist',
+      sourcePlaceholder: 'Google Careers, LinkedIn...',
+      salaryPlaceholder: '$110,000–$165,000',
+      contactReferral: 'Contact / referral',
+      optionalPlaceholder: 'Optional',
+      urlPlaceholder: 'https://...',
+      notesPlaceholder: 'Next steps, recruiter info...',
       emptyNoneTitle: 'No Google applications logged yet',
       emptyNoneDesc: 'Mark a role as applied from Google Roles or log an application manually.',
       emptyFilteredTitle: 'No matching rows',
@@ -686,21 +1000,77 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       title: 'Add Google role',
       desc: 'Paste an active Google Careers or LinkedIn posting to prep Common Q&A, tailor your HR or PM resume, and track it.',
       jobTitle: 'Google role title *',
+      jobTitlePlaceholder: 'e.g. People Operations Specialist',
       company: 'Company *',
       track: 'Track',
       neighborhood: 'Google NYC campus or Remote',
       workSchedule: 'Work schedule',
       source: 'Source',
       salaryRange: 'Salary range',
+      salaryPlaceholder: 'e.g. $115,000–$150,000',
       streetAddress: 'Office / location note',
+      addressPlaceholder: 'e.g. 111 8th Ave, New York, NY 10011 or Remote US',
       postingUrl: 'Google Careers / LinkedIn URL',
       summary: 'Summary / pasted description',
+      summaryPlaceholder: 'Paste role summary or qualifications...',
       saveListing: 'Save Google role',
       validationRequired: 'Please enter both a role title and company name.',
       quickPasteLabel: 'Quick paste from Google Careers or LinkedIn',
       quickPastePlaceholder:
         'Paste a Google Careers or LinkedIn job page (title, NYC/Remote location, salary, URL, and qualifications) to auto-fill below...',
       autoFillBtn: 'Auto-fill fields',
+    },
+    formFillFields: {
+      'ff-full-name': { label: 'Full legal name', placeholder: 'Full legal name' },
+      'ff-email': { label: 'Email address', placeholder: 'you@example.com' },
+      'ff-phone': { label: 'Phone number', placeholder: '347-000-0000' },
+      'ff-street': {
+        label: 'Street address',
+        placeholder: 'Add your street & apartment (saved locally)',
+      },
+      'ff-city-state': { label: 'City & State', placeholder: 'Brooklyn, NY' },
+      'ff-zip': {
+        label: 'ZIP / Postal code',
+        placeholder: 'Add Brooklyn ZIP code (e.g. 11225)',
+      },
+      'ff-linkedin': { label: 'LinkedIn URL', placeholder: 'https://linkedin.com/in/...' },
+      'ff-work-auth': {
+        label: 'Authorized to work in the U.S.?',
+        placeholder: 'Yes / No',
+      },
+      'ff-visa': {
+        label: 'Will you now or in the future require visa sponsorship?',
+        placeholder: 'No',
+      },
+      'ff-education': {
+        label: 'Highest level of education',
+        placeholder: 'Degree & school',
+      },
+      'ff-recent-employer': {
+        label: 'Current / most recent employer & title',
+        placeholder: 'Company — Title',
+      },
+      'ff-languages': { label: 'Languages spoken', placeholder: 'Languages' },
+      'ff-years': {
+        label: 'Relevant years of experience',
+        placeholder: 'Auto-filled by track if blank',
+      },
+      'ff-start-date': {
+        label: 'Earliest start date / notice period',
+        placeholder: 'e.g. Immediate / 2 weeks',
+      },
+      'ff-salary': {
+        label: 'Desired salary / compensation',
+        placeholder: 'Auto-uses job range when blank',
+      },
+      'ff-commute': {
+        label: 'Work location readiness (Google NYC / Remote)',
+        placeholder: 'Auto-uses job location & schedule',
+      },
+      'ff-source': {
+        label: 'How did you hear about this position?',
+        placeholder: 'Auto-uses listing source when blank',
+      },
     },
     toasts: {
       hidden: (company) => `Hidden ${company} role from the feed.`,
@@ -718,6 +1088,21 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       connectionsToday: (done, goal) => `${done} / ${goal} connections today`,
       warmupSubSession: '5-Question Warmup',
       warmupSubBank: (total) => `All ${total} Q&A`,
+      filterInterviewTrack: 'Filter by interview track',
+      customPractice: 'Custom practice',
+      selectReadAloudVoice: 'Select neural read-aloud voice',
+      warmupProgress: 'Warmup progress',
+      jumpToQuestion: (index) => `Jump to question ${index}`,
+      tapToSpeak: 'Tap to speak',
+      clearAnswer: 'Clear',
+      backToWarmup: 'Back to 5-question warmup',
+      filterQuestionCategory: 'Filter question category',
+      hideCompletedQuestions: (count) => `Hide completed (${count})`,
+      questionBankCount: (filtered, total) => `${filtered} / ${total} Q&A`,
+      completed: 'Completed',
+      markComplete: 'Mark complete',
+      whyGoogleAsks: 'Why Google asks this:',
+      keyTerms: 'Key terms:',
       newSession: 'New set',
       questionOf: (idx, total) => `Question ${idx} of ${total}`,
       listenQuestion: 'Read aloud',
@@ -728,6 +1113,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       stopRecording: 'Stop mic',
       transcribing: 'Transcribing audio...',
       answerPlaceholder: 'Speak or type your answer...',
+      answerLabel: 'Your interview answer',
       judgeWithAi: 'Check with AI',
       judgingWithAi: 'Checking...',
       showModelAnswer: 'Model answer',
@@ -759,6 +1145,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       practicedBadge: 'Practiced',
       connectionsHeading: 'Connect with Googlers',
       connectionsSubtitle: 'Copy a short note and reach out directly on LinkedIn.',
+      introNote: 'Intro note',
+      removeContact: (name) => `Remove ${name}`,
+      linkedinIntroFor: (name) => `LinkedIn intro note for ${name}`,
       featuredFriendsHeading: 'Google friends',
       discoverMoreHeading: 'Discover more on LinkedIn',
       discoverMoreSubtitle: '',
@@ -775,17 +1164,39 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       rubricStructure: 'STAR Structure',
       rubricRole: 'Role Knowledge',
       rubricGoogleyness: 'Googleyness',
+      workerRunning: 'Running in background worker...',
+      workerLoading: 'Loading the AI model...',
+      workerGenerating: 'Generating with AI in the background...',
+      workerTranscribing: 'Transcribing speech in the browser...',
     },
   },
 
   uk: {
     brandName: 'Manhattan Goog',
     brandShort: 'Manhattan Goog',
+    dateLocale: 'uk-UA',
+    errors: {
+      webWorkersUnsupported: 'У цьому браузері не підтримуються Web Workers.',
+      browserAiGenerationFailed: 'Не вдалося згенерувати текст за допомогою AI у браузері.',
+      browserAiWorkerFailed: 'Помилка фонового AI-процесу браузера.',
+      browserAiTimedOut: 'Час очікування відповіді AI у браузері минув.',
+      webAudioUnavailable: 'Web Audio API недоступний для локального розпізнавання мовлення.',
+      transcriptionTimedOut: 'Час очікування локального розпізнавання мовлення минув.',
+      shortAiDraft: 'Чернетка AI надто коротка. Спробуйте ще раз із короткою вказівкою.',
+      aiModelInitializationFailed: 'Не вдалося ініціалізувати модель AI у браузері.',
+      speechTranscriptionFailed: 'Не вдалося розпізнати мовлення у браузері.',
+      aiRefinementFailed: 'Не вдалося вдосконалити текст за допомогою AI.',
+      baseResumeRefinementFailed: 'Не вдалося вдосконалити базове резюме.',
+      coverTemplateGenerationFailed: 'Не вдалося створити шаблон супровідного листа.',
+      transcriptionFailed: 'Не вдалося розпізнати мовлення.',
+      answerJudgmentFailed: 'Не вдалося оцінити вашу відповідь зараз.',
+    },
     nav: {
       practice: 'Інтерв’ю',
       jobs: 'Ролі',
       resumes: 'Резюме',
       tracker: 'Трекер',
+      primarySections: 'Основні розділи',
     },
     actions: {
       addListing: 'Додати роль Google',
@@ -814,11 +1225,16 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     },
     tracks: {
       hr: 'HR та People Ops',
-      pm: 'Project Manager',
+      pm: 'Менеджер проєктів',
     },
     tracksShort: {
       hr: 'HR',
       pm: 'PM',
+    },
+    workModes: {
+      'On-site': 'На місці',
+      Hybrid: 'Гібридний формат',
+      Remote: 'Віддалено',
     },
     statuses: {
       Saved: 'Збережено',
@@ -828,6 +1244,12 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       Offered: 'Офер',
       Rejected: 'Відмова',
       Withdrawn: 'Скасовано',
+    },
+    jobSources: {
+      'Google Careers': 'Google Careers',
+      LinkedIn: 'LinkedIn',
+      Referral: 'Рекомендація',
+      Direct: 'Напряму',
     },
     connectionStatuses: {
       not_started: 'Ще не писала',
@@ -869,14 +1291,19 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     },
     jobs: {
       heading: 'Ролі Google',
-      subtitle: 'NYC та Remote · HR і Project Manager',
+      subtitle: 'Нью-Йорк і віддалено · HR та менеджер проєктів',
       visible: 'активних',
       hidden: 'прихованих',
       all: 'Усі',
-      locationAll: 'NYC + Remote',
-      locationNyc: 'Google NYC',
-      locationRemote: 'Remote',
+      locationAll: 'Усі',
+      locationNyc: 'Google Нью-Йорк',
+      locationRemote: 'Віддалено',
       searchPlaceholder: 'Пошук Google HR, People Ops, PM, remote...',
+      filterByCareerTrack: 'Фільтр за напрямом кар’єри',
+      filterByLocation: 'Фільтр за локацією',
+      filterBySource: 'Фільтр за джерелом вакансії',
+      switchLayoutView: 'Змінити вигляд',
+      interactiveMap: 'Інтерактивна мапа кампусів Google у Нью-Йорку',
       allSources: 'Усі джерела',
       showHidden: 'Показати приховані',
       cards: 'Картки',
@@ -902,6 +1329,15 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       openJobWorkspace: 'Відкрити роль',
       mapLegend: 'Кампуси Google NYC',
       liveBoardsLabel: 'Google Careers:',
+      linkedinPeersTitle: (track, location) =>
+        track === 'hr'
+          ? `Google HR та People Ops (${location})`
+          : `Менеджери програм і проєктів Google (${location})`,
+      linkedinPeersSubtitle: 'Пошук колег у LinkedIn',
+      linkedinRecruitersTitle: (company, track) => `Рекрутери · ${track} · ${company}`,
+      linkedinRecruitersSubtitle: 'Пошук команди рекрутингу в LinkedIn',
+      hideRole: (title, company) => `Сховати ${title} у ${company}`,
+      restoreRole: (title, company) => `Показати ${title} у ${company}`,
     },
     detail: {
       backToJobs: 'Назад до ролей Google',
@@ -911,6 +1347,8 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       markAppliedHide: 'Подано і сховати',
       applyOn: 'Пошук / Подача на',
       tracked: 'У трекері',
+      jobWorkspace: (title, company) => `Робочий простір для ролі ${title} у ${company}`,
+      confirmApplicationStatus: 'Підтвердження статусу заявки',
       appliedPromptTitle: 'Ви вже надіслали заявку в Google?',
       appliedPromptBody:
         'Підтвердження додасть роль як «Подано» у трекер (врахує у ліміті 3/30 днів) та приховає зі стрічки.',
@@ -925,6 +1363,25 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       linkedinHeading: 'Контакти у LinkedIn',
       linkedinSubtitle: 'Скопіюйте привітання та напишіть у LinkedIn.',
       addPerson: 'Додати контакт',
+      contactFullName: 'Повне ім’я контакту',
+      contactFullNamePlaceholder: 'Ім’я та прізвище *',
+      contactRole: 'Посада контакту',
+      contactRolePlaceholder: 'Посада / роль *',
+      contactLinkedInProfile: 'Профіль LinkedIn',
+      contactLinkedInPlaceholder: 'Посилання LinkedIn (необов’язково)',
+      outreachNote: 'Нотатка для звернення',
+      outreachContextPlaceholder: 'Контекст (напр., менеджер з найму)',
+      applicationKitSections: 'Розділи набору заявки',
+      selectBaseResumeTrack: 'Обрати напрям базового резюме',
+      localKeywordReorderHint: 'Миттєво впорядкувати ключові слова за базовим резюме локально',
+      aiResumeRefinementInstruction: 'Вказівка для AI щодо вдосконалення резюме',
+      aiCoverLetterRefinementInstruction: 'Вказівка для AI щодо вдосконалення супровідного листа',
+      newPortalQuestion: 'Нове питання з анкети',
+      portalQuestionPlaceholder: 'Питання з форми заявки *',
+      answerDraft: 'Чернетка відповіді',
+      answerDraftPlaceholder: 'Напишіть чернетку відповіді...',
+      deleteQuestion: (question) => `Видалити питання ${question}`,
+      removeQuestion: (question) => `Видалити питання: ${question}`,
       noContactsTitle: 'Контактів ще немає',
       noContacts: 'Знайдіть співробітників Google у LinkedIn або додайте вручну.',
       noDescriptionTitle: 'Опис ролі ще не додано',
@@ -961,6 +1418,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       copyText: 'Копіювати текст',
       tone: 'Тон',
       hiringManager: 'Менеджер з найму (необов’язково)',
+      hiringTeamPlaceholder: 'Команда з найму',
       regenerate: 'Перегенерувати',
       emptyCoverLetterHint: 'Чернетка листа порожня. Згенеруйте адаптований варіант в один клік.',
       generateDraft: 'Згенерувати чернетку',
@@ -980,6 +1438,10 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       formFillHint:
         'Типові поля анкет для копіювання в 1 клік. Зміни тут діють лише для цієї ролі, або збережіть як базові.',
       addField: 'Додати поле',
+      customFieldLabel: 'Назва користувацького поля',
+      customFieldLabelPlaceholder: 'Назва поля (напр., портфоліо, ліцензія, рекомендація) *',
+      customFieldDefaultValue: 'Значення поля за замовчуванням',
+      customFieldDefaultPlaceholder: 'Відповідь за замовчуванням (зберігається локально)',
       emptyFormFillTitle: 'Полів ще немає',
       emptyFormFillDesc: 'Додайте дані, які часто запитують в анкетах (LinkedIn, дозвіл на роботу, зарплата).',
       saveAsDefault: 'Зберегти як базове',
@@ -989,6 +1451,10 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       sourceSavedDefault: 'Базове',
       sourceAutoJob: 'Авто з ролі',
       sourceEmpty: 'Заповнити',
+      copyField: (label) => `Копіювати ${label}`,
+      saveFieldAsDefault: (label) => `Зберегти ${label} як базове`,
+      resetFieldToFallback: (label) => `Відновити базове значення для ${label}`,
+      deleteField: (label) => `Видалити ${label}`,
     },
     resumes: {
       heading: 'Резюме',
@@ -1006,6 +1472,13 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       templateDesc: 'Для нових чернеток.',
       templateAiPlaceholder: 'Команда Google та досвід (напр., Google NYC People Ops · комплаєнс)...',
       resumeAiPlaceholder: 'Цільова роль Google або досягнення для підсилення цього базового резюме...',
+      selectBaseDocument: 'Обрати базовий документ',
+      resumeViewMode: 'Режим перегляду резюме',
+      coverLetterPromptLabel: 'Назва компанії, посада й досвід для базового супровідного листа',
+      baseResumePromptLabel: 'Вказівка для вдосконалення базового резюме',
+      availabilityPlaceholder:
+        'Напр., готова працювати в офісі Google NYC (Chelsea / Pier 57) або віддалено зі США та EMEA.',
+      resumePreview: (name) => `Попередній перегляд резюме: ${name}`,
       templateAiGenerate: 'Згенерувати базу',
       templateAiGenerating: 'Генерація...',
       greetingDefault: 'Привітання за замовчуванням',
@@ -1040,6 +1513,39 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         emptyBullets: 'Для цієї посади ще немає пунктів.',
         emptyEducation: 'Записів про освіту ще немає.',
         emptyLanguages: 'Мови ще не додано.',
+        untitled: 'Без назви',
+        roleTitlePlaceholder: 'Назва посади',
+        focusPlaceholder: 'Фокус (необов’язково)',
+        companyPlaceholder: 'Компанія',
+        datesPlaceholder: 'Дати',
+        degreePlaceholder: 'Ступінь',
+        institutionPlaceholder: 'Заклад освіти',
+        yearPlaceholder: 'Рік',
+        languagePlaceholder: 'Мова',
+        levelPlaceholder: 'Рівень',
+        newSkillCategory: 'Категорія',
+        newExperienceRole: 'Назва посади',
+        newExperienceCompany: 'Компанія',
+        newExperienceDates: 'ММ/РРРР – дотепер',
+        summaryBulletField: (index) => `Пункт резюме ${index}`,
+        removeSummaryBullet: (index) => `Видалити пункт резюме ${index}`,
+        skillCategoryField: (index) => `Категорія навичок ${index}`,
+        skillsInCategory: (category) => `Навички в категорії ${category}`,
+        removeSkillGroup: (category) => `Видалити групу навичок ${category}`,
+        removeRole: (role, company) => `Видалити посаду ${role} у ${company}`,
+        roleTitleField: (index) => `Назва посади ${index}`,
+        focusField: (index) => `Фокус ${index}`,
+        companyField: (index) => `Компанія ${index}`,
+        datesField: (index) => `Дати ${index}`,
+        experienceBullet: (company, index) => `${company}, пункт ${index}`,
+        removeExperienceBullet: (company, index) => `Видалити пункт ${index} для ${company}`,
+        degreeField: (index) => `Ступінь ${index}`,
+        institutionField: (index) => `Заклад освіти ${index}`,
+        yearField: (index) => `Рік ${index}`,
+        removeEducation: (index) => `Видалити запис про освіту ${index}`,
+        languageField: (index) => `Мова ${index}`,
+        languageLevel: (language) => `Рівень володіння мовою ${language}`,
+        removeLanguage: (language) => `Видалити мову ${language}`,
       },
     },
     tracker: {
@@ -1050,8 +1556,32 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       searchPlaceholder: 'Пошук посади, локації, нотаток...',
       allStatuses: 'Усі статуси',
       allTracks: 'Усі напрями',
+      columns: 'Стовпці',
+      resetColumns: 'За замовчуванням',
+      columnPreferencesError: 'Не вдалося зберегти налаштування стовпців. Перевірте сховище браузера.',
       showingOf: 'Показано',
       pickDate: 'Обрати дату',
+      searchApplications: 'Пошук заявок',
+      filterByStatus: 'Фільтр трекера за статусом',
+      filterByTrack: 'Фільтр трекера за напрямом',
+      companyForRole: (role) => `Компанія для посади ${role}`,
+      roleAtCompany: (company) => `Посада в компанії ${company}`,
+      openWorkspaceForRole: (role, company) => `Відкрити робочий простір для ${role} у ${company}`,
+      statusForRole: (role, company) => `Статус ${role} у компанії ${company}`,
+      dateAppliedForCompany: (company) => `Дата подання заявки до ${company}`,
+      trackForRole: (role, company) => `Напрям ${role} у компанії ${company}`,
+      sourceForCompany: (company) => `Джерело вакансії ${company}`,
+      salaryForCompany: (company) => `Зарплата для ${company}`,
+      notesForCompany: (company) => `Нотатки для ${company}`,
+      deleteApplicationForRole: (role, company) => `Видалити заявку ${role} у компанії ${company}`,
+      companyPlaceholder: 'Google',
+      rolePlaceholder: 'напр., People Operations Specialist',
+      sourcePlaceholder: 'Google Careers, LinkedIn...',
+      salaryPlaceholder: '$110,000–$165,000',
+      contactReferral: 'Контакт / рекомендація',
+      optionalPlaceholder: 'Необов’язково',
+      urlPlaceholder: 'https://...',
+      notesPlaceholder: 'Наступні кроки, контакт рекрутера...',
       emptyNoneTitle: 'Заявок Google ще немає',
       emptyNoneDesc: 'Позначте роль як подану на вкладці «Ролі Google» або додайте рядок вручну.',
       emptyFilteredTitle: 'Збігів не знайдено',
@@ -1078,21 +1608,77 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       title: 'Додати роль Google',
       desc: 'Вставте актуальну вакансію з Google Careers або LinkedIn, щоб підготувати питання й резюме.',
       jobTitle: 'Назва посади Google *',
+      jobTitlePlaceholder: 'Напр., People Operations Specialist',
       company: 'Компанія *',
       track: 'Напрям',
       neighborhood: 'Кампус Google NYC або Remote',
       workSchedule: 'Формат роботи',
       source: 'Джерело',
       salaryRange: 'Зарплата',
+      salaryPlaceholder: 'Напр., $115,000–$150,000',
       streetAddress: 'Офіс / локація',
+      addressPlaceholder: 'Напр., 111 8th Ave, New York, NY 10011 або Remote US',
       postingUrl: 'Посилання Google Careers / LinkedIn',
       summary: 'Опис або нотатки',
+      summaryPlaceholder: 'Вставте опис посади або вимоги...',
       saveListing: 'Зберегти роль Google',
       validationRequired: 'Введіть назву посади та компанію.',
       quickPasteLabel: 'Швидка вставка з Google Careers або LinkedIn',
       quickPastePlaceholder:
         'Скопіюйте вакансію з Google Careers чи LinkedIn (назва, NYC/Remote, зарплата, посилання, вимоги) і вставте сюди...',
       autoFillBtn: 'Автозаповнити',
+    },
+    formFillFields: {
+      'ff-full-name': { label: 'Повне офіційне ім’я', placeholder: 'Повне офіційне ім’я' },
+      'ff-email': { label: 'Електронна пошта', placeholder: 'you@example.com' },
+      'ff-phone': { label: 'Номер телефону', placeholder: '347-000-0000' },
+      'ff-street': {
+        label: 'Адреса',
+        placeholder: 'Вкажіть вулицю та номер квартири (зберігається локально)',
+      },
+      'ff-city-state': { label: 'Місто та штат', placeholder: 'Brooklyn, NY' },
+      'ff-zip': {
+        label: 'Поштовий індекс',
+        placeholder: 'Вкажіть ZIP-код Брукліна (напр., 11225)',
+      },
+      'ff-linkedin': { label: 'Посилання LinkedIn', placeholder: 'https://linkedin.com/in/...' },
+      'ff-work-auth': {
+        label: 'Маєте дозвіл на роботу у США?',
+        placeholder: 'Так / Ні',
+      },
+      'ff-visa': {
+        label: 'Чи знадобиться вам візове спонсорство зараз або в майбутньому?',
+        placeholder: 'Ні',
+      },
+      'ff-education': {
+        label: 'Найвищий рівень освіти',
+        placeholder: 'Ступінь та заклад освіти',
+      },
+      'ff-recent-employer': {
+        label: 'Поточний / останній роботодавець і посада',
+        placeholder: 'Компанія — посада',
+      },
+      'ff-languages': { label: 'Мови', placeholder: 'Мови' },
+      'ff-years': {
+        label: 'Роки відповідного досвіду',
+        placeholder: 'Автозаповнення за напрямом, якщо поле порожнє',
+      },
+      'ff-start-date': {
+        label: 'Найраніша дата початку / термін попередження',
+        placeholder: 'Напр., негайно / за 2 тижні',
+      },
+      'ff-salary': {
+        label: 'Бажана зарплата / винагорода',
+        placeholder: 'Буде використано діапазон зарплати вакансії, якщо поле порожнє',
+      },
+      'ff-commute': {
+        label: 'Готовність до локації (Google NYC / віддалено)',
+        placeholder: 'Буде використано локацію та формат роботи вакансії',
+      },
+      'ff-source': {
+        label: 'Звідки ви дізналися про цю вакансію?',
+        placeholder: 'Буде використано джерело вакансії, якщо поле порожнє',
+      },
     },
     toasts: {
       hidden: (company) => `Роль ${company} приховано зі стрічки.`,
@@ -1103,13 +1689,28 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
     grind: {
       heading: 'Щоденна практика інтерв’ю',
       subtitle: `${QUESTION_COUNT} питань Google HR і PM та контакти LinkedIn.`,
-      tabWarmup: 'Interview Warmup',
+      tabWarmup: 'Розминка до інтерв’ю',
       tabConnections: 'Контакти',
       tabStreak: 'Серія',
       questionsToday: (done, goal) => `${done} / ${goal} питань сьогодні`,
       connectionsToday: (done, goal) => `${done} / ${goal} контактів сьогодні`,
       warmupSubSession: '5 питань',
-      warmupSubBank: (total) => `Усі ${total} Q&A`,
+      warmupSubBank: (total) => `Банк питань (${total})`,
+      filterInterviewTrack: 'Фільтр за напрямом інтерв’ю',
+      customPractice: 'Власна практика',
+      selectReadAloudVoice: 'Оберіть голос для озвучення',
+      warmupProgress: 'Прогрес розминки',
+      jumpToQuestion: (index) => `Перейти до питання ${index}`,
+      tapToSpeak: 'Натисніть, щоб говорити',
+      clearAnswer: 'Очистити',
+      backToWarmup: 'Повернутися до розминки з 5 питань',
+      filterQuestionCategory: 'Фільтр категорії питань',
+      hideCompletedQuestions: (count) => `Сховати завершені (${count})`,
+      questionBankCount: (filtered, total) => `${filtered} / ${total} запитань`,
+      completed: 'Завершено',
+      markComplete: 'Позначити завершеним',
+      whyGoogleAsks: 'Чому Google запитує про це:',
+      keyTerms: 'Ключові терміни:',
       newSession: 'Новий набір',
       questionOf: (idx, total) => `Питання ${idx} із ${total}`,
       listenQuestion: 'Озвучити',
@@ -1120,6 +1721,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       stopRecording: 'Зупинити',
       transcribing: 'Розпізнаємо голос...',
       answerPlaceholder: 'Говоріть або введіть відповідь...',
+      answerLabel: 'Ваша відповідь на інтерв’ю',
       judgeWithAi: 'Перевірити з AI',
       judgingWithAi: 'Перевіряємо...',
       showModelAnswer: 'Зразок відповіді',
@@ -1150,6 +1752,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       practicedBadge: 'Пройдено',
       connectionsHeading: 'Контакти в Google',
       connectionsSubtitle: 'Скопіюйте привітання та напишіть у LinkedIn.',
+      introNote: 'Привітальне повідомлення',
+      removeContact: (name) => `Видалити контакт ${name}`,
+      linkedinIntroFor: (name) => `Привітання LinkedIn для ${name}`,
       featuredFriendsHeading: 'Друзі з Google',
       discoverMoreHeading: 'Більше у LinkedIn',
       discoverMoreSubtitle: '',
@@ -1166,6 +1771,10 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       rubricStructure: 'Структура STAR',
       rubricRole: 'Знання ролі',
       rubricGoogleyness: 'Googleyness',
+      workerRunning: 'Працює у фоновому процесі...',
+      workerLoading: 'Завантаження моделі AI...',
+      workerGenerating: 'AI генерує відповідь у фоновому режимі...',
+      workerTranscribing: 'Розпізнаємо мовлення у браузері...',
     },
   },
 };

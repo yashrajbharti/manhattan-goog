@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, ExternalLink, Eye, EyeOff, MapPin, Search, Users } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, Eye, EyeOff, MapPin, Search } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import type { ApplicationStatus, JobListing, LinkedInContact } from '../types';
 import { isRemoteJob } from '../utils/filters';
@@ -31,7 +31,7 @@ const STATUS_TEXT_CLS: Record<ApplicationStatus, string> = {
   Withdrawn: 'text-muted-foreground',
 };
 
-function buildGeneralLinkedInSearches(job: JobListing): Array<{
+function buildGeneralLinkedInSearches(job: JobListing, t: Dictionary): Array<{
   id: string;
   title: string;
   subtitle: string;
@@ -55,17 +55,14 @@ function buildGeneralLinkedInSearches(job: JobListing): Array<{
   return [
     {
       id: 'peers',
-      title:
-        job.track === 'hr'
-          ? `Google People Ops & HR (${locLabel})`
-          : `Google Program & Project Managers (${locLabel})`,
-      subtitle: 'Search peers on LinkedIn',
+      title: t.jobs.linkedinPeersTitle(job.track, locLabel),
+      subtitle: t.jobs.linkedinPeersSubtitle,
       url: makeUrl(`${job.company} ${teamKeyword} ${locTerm}`),
     },
     {
       id: 'recruiters',
-      title: `${job.company} Recruiters · ${job.track === 'hr' ? 'HR' : 'PM'}`,
-      subtitle: 'Search recruiting team on LinkedIn',
+      title: t.jobs.linkedinRecruitersTitle(job.company, t.tracksShort[job.track]),
+      subtitle: t.jobs.linkedinRecruitersSubtitle,
       url: makeUrl(`${job.company} ${recruiterKeyword} ${locTerm}`),
     },
   ];
@@ -84,7 +81,7 @@ export const JobCard: React.FC<JobCardProps> = ({
   onHover,
 }) => {
   const summaryText = (translatedSummary || job.summary || '').trim();
-  const linkedInSearches = buildGeneralLinkedInSearches(job);
+  const linkedInSearches = buildGeneralLinkedInSearches(job, t);
 
   return (
     <Card
@@ -114,7 +111,7 @@ export const JobCard: React.FC<JobCardProps> = ({
           <div className="flex items-center gap-1.5">
             <span className="font-medium text-primary">{t.tracks[job.track]}</span>
             <span aria-hidden="true">·</span>
-            <span>{job.workMode}</span>
+            <span>{t.workModes[job.workMode]}</span>
           </div>
           {trackerStatus ? (
             <span className={`text-xs font-medium ${STATUS_TEXT_CLS[trackerStatus]}`}>
@@ -162,57 +159,44 @@ export const JobCard: React.FC<JobCardProps> = ({
           </p>
         )}
 
-        {/* General LinkedIn discovery section (no specific friend names to avoid stale outreach) */}
-        <div
-          data-testid={`job-card-linkedin-${job.id}`}
-          className="mt-4 rounded-xl border border-border/80 bg-muted/30 p-3"
-        >
-          <div className="mb-2 flex items-center justify-between gap-2 text-[11.5px] font-semibold text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-primary/85" aria-hidden="true" />
-              {t.jobs.peopleAt} {job.company}
-            </span>
-            <span className="text-[11px] font-medium">LinkedIn</span>
-          </div>
-
-          <div className="space-y-1.5">
-            {linkedInSearches.map((item) => (
-              <a
-                key={item.id}
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="group/search flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-card/90 px-2.5 py-1.5 text-left transition-colors hover:border-primary/55 hover:bg-card"
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-primary/85"
-                    aria-hidden="true"
-                  >
-                    <Search className="h-3 w-3" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-foreground group-hover/search:text-primary">
-                      {item.title}
-                    </p>
-                    <p className="truncate text-[11px] text-muted-foreground">
-                      {item.subtitle}
-                    </p>
-                  </div>
-                </div>
-                <ExternalLink
-                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground/65 transition-colors group-hover/search:text-primary"
+        {/* General LinkedIn discovery links (no specific friend names to avoid stale outreach) */}
+        <div data-testid={`job-card-linkedin-${job.id}`} className="mt-4 space-y-1.5">
+          {linkedInSearches.map((item) => (
+            <a
+              key={item.id}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="group/search flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-card/90 px-2.5 py-1.5 text-left transition-colors hover:border-primary/55 hover:bg-card"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-primary/85"
                   aria-hidden="true"
-                />
-              </a>
-            ))}
-          </div>
+                >
+                  <Search className="h-3 w-3" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-foreground group-hover/search:text-primary">
+                    {item.title}
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {item.subtitle}
+                  </p>
+                </div>
+              </div>
+              <ExternalLink
+                className="h-3.5 w-3.5 shrink-0 text-muted-foreground/65 transition-colors group-hover/search:text-primary"
+                aria-hidden="true"
+              />
+            </a>
+          ))}
         </div>
       </div>
 
       {/* Footer */}
-      <div className="mt-5 flex items-center justify-between gap-3 border-t-2 border-border/80 pt-4">
+      <div className="mt-5 flex items-center justify-between gap-3 pt-4">
         <button
           type="button"
           onClick={(e) => {
@@ -234,8 +218,8 @@ export const JobCard: React.FC<JobCardProps> = ({
             }}
             aria-label={
               isHidden
-                ? `Unhide ${job.title} at ${job.company}`
-                : `Hide ${job.title} at ${job.company}`
+                ? t.jobs.restoreRole(job.title, job.company)
+                : t.jobs.hideRole(job.title, job.company)
             }
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-border bg-card px-3 text-xs font-semibold text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,color] duration-100 hover:bg-muted hover:text-foreground active:translate-y-[2px] active:shadow-none whitespace-nowrap"
           >
