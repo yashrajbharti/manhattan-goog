@@ -95,6 +95,7 @@ interface JobDetailViewProps {
   focusContactId?: string;
   lang: AppLanguage;
   t: Dictionary;
+  onShowUndoToast?: (message: string, onUndo: () => void) => void;
   storyMode?: boolean;
   storyBackLabel?: string;
   storyCompleteLabel?: string;
@@ -119,6 +120,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
   focusContactId,
   lang,
   t,
+  onShowUndoToast,
   storyMode = false,
   storyBackLabel,
   storyCompleteLabel,
@@ -470,7 +472,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
   return (
     <section aria-label={t.detail.jobWorkspace(job.title, job.company)}>
       {/* Top action bar */}
-      <div className="mb-5 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-5 flex flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <button
             type="button"
@@ -1271,6 +1273,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                       onChange={(next) => patchWorkspace({ tailoredResume: next })}
                       compact
                       t={t}
+                      onShowUndoToast={onShowUndoToast}
                     />
                   )}
 
@@ -1539,6 +1542,7 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                 job={job}
                 jobOverrides={workspace.formFillOverrides ?? {}}
                 t={t}
+                onShowUndoToast={onShowUndoToast}
                 onUpdateBaseFields={onUpdateBaseFormFillFields}
                 onUpdateJobOverrides={(nextOverrides) =>
                   patchWorkspace({ formFillOverrides: nextOverrides })
@@ -1666,11 +1670,15 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                               <button
                                 type="button"
                                 aria-label={t.detail.deleteQuestion(item.question)}
-                                onClick={() =>
+                                onClick={() => {
+                                  const snapshot = workspace;
                                   patchWorkspace({
                                     qa: workspace.qa.filter((q) => q.id !== item.id),
-                                  })
-                                }
+                                  });
+                                  onShowUndoToast?.(t.toasts.removedItem(item.question), () =>
+                                    onUpdateWorkspace(job.id, snapshot)
+                                  );
+                                }}
                                 className="inline-flex h-7 w-7 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1820,11 +1828,15 @@ export const JobDetailView: React.FC<JobDetailViewProps> = ({
                           <button
                             type="button"
                             aria-label={t.detail.removeQuestion(item.question)}
-                            onClick={() =>
+                            onClick={() => {
+                              const snapshot = workspace;
                               patchWorkspace({
                                 questionsToAsk: questionsToAsk.filter((q) => q.id !== item.id),
-                              })
-                            }
+                              });
+                              onShowUndoToast?.(t.toasts.removedItem(item.question), () =>
+                                onUpdateWorkspace(job.id, snapshot)
+                              );
+                            }}
                             className="inline-flex h-7 w-7 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

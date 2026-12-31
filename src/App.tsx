@@ -367,7 +367,13 @@ export function App() {
   }, [connectionRecords]);
 
   const showToastWithUndo = useCallback((message: string, onUndo: () => void) => {
-    setUndoBanner({ message, onUndo });
+    setUndoBanner({
+      message,
+      onUndo: () => {
+        onUndo();
+        setUndoBanner(null);
+      },
+    });
   }, []);
 
   useEffect(() => {
@@ -528,8 +534,20 @@ export function App() {
   }, []);
 
   const handleDeleteCustomContact = useCallback((contactId: string) => {
-    setCustomContacts((prev) => prev.filter((c) => c.id !== contactId));
-  }, []);
+    const removed = customContacts.find((contact) => contact.id === contactId);
+    if (!removed) return;
+    const removedIndex = customContacts.findIndex((contact) => contact.id === contactId);
+    setCustomContacts((prev) => prev.filter((contact) => contact.id !== contactId));
+    showToastWithUndo(t.toasts.removedItem(removed.name), () => {
+      setCustomContacts((prev) => {
+        if (prev.some((contact) => contact.id === removed.id)) return prev;
+        const next = [...prev];
+        next.splice(Math.max(0, Math.min(removedIndex, next.length)), 0, removed);
+        return next;
+      });
+      setUndoBanner(null);
+    });
+  }, [customContacts, showToastWithUndo, t.toasts]);
 
   const ensureWorkspace = useCallback(
     (job: JobListing): JobWorkspaceState => {
@@ -899,10 +917,10 @@ export function App() {
                   aria-label={
                     activeTab === 'tracker' ? t.actions.addApplication : t.actions.addListing
                   }
-                  className="h-9 w-9 px-0 text-xs font-bold uppercase tracking-[0.03em] whitespace-nowrap shrink-0 sm:h-10 sm:w-auto sm:px-4"
+                  className="h-9 w-9 px-0 text-xs font-bold uppercase tracking-[0.03em] whitespace-nowrap shrink-0 md:h-10 md:w-auto md:px-4"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">
+                  <span className="hidden md:inline">
                     {activeTab === 'tracker' ? t.actions.addApplication : t.actions.addListing}
                   </span>
                 </Button>
@@ -941,6 +959,7 @@ export function App() {
               focusContactId={focusContactId}
               lang={lang}
               t={t}
+              onShowUndoToast={showToastWithUndo}
               onUpdateWorkspace={handleUpdateWorkspace}
               onUpdateBaseFormFillFields={handleUpdateFormFillFields}
               onMarkApplied={handleMarkApplied}
@@ -969,6 +988,7 @@ export function App() {
               formFillFields={formFillFields}
               lastSavedLabel={lastSavedLabel}
               t={t}
+              onShowUndoToast={showToastWithUndo}
               onUpdateResume={handleUpdateResume}
               onUpdateCoverTemplate={handleUpdateCoverTemplate}
               onUpdateFormFillFields={handleUpdateFormFillFields}

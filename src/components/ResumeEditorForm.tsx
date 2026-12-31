@@ -13,6 +13,7 @@ interface ResumeEditorFormProps {
   onChange: (next: ResumeData) => void;
   compact?: boolean;
   t?: Dictionary;
+  onShowUndoToast?: (message: string, onUndo: () => void) => void;
 }
 
 const labelCls = 'block text-xs font-medium text-muted-foreground mb-1';
@@ -22,6 +23,7 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
   onChange,
   compact = false,
   t = TRANSLATIONS.en,
+  onShowUndoToast,
 }) => {
   const s = t.resumes.sections;
   const update = (patch: Partial<ResumeData>) => onChange({ ...resume, ...patch });
@@ -184,9 +186,13 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   <button
                     type="button"
                     aria-label={s.removeSummaryBullet(idx + 1)}
-                    onClick={() =>
-                      update({ summary: resume.summary.filter((_, i) => i !== idx) })
-                    }
+                    onClick={() => {
+                      const snapshot = resume;
+                      update({ summary: resume.summary.filter((_, i) => i !== idx) });
+                      onShowUndoToast?.(t.toasts.removedItem(s.removeSummaryBullet(idx + 1)), () =>
+                       onChange(snapshot)
+                      );
+                    }}
                     className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -272,9 +278,13 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   <button
                     type="button"
                     aria-label={s.removeSkillGroup(group.label)}
-                    onClick={() =>
-                      update({ skills: resume.skills.filter((sk) => sk.id !== group.id) })
-                    }
+                    onClick={() => {
+                      const snapshot = resume;
+                      update({ skills: resume.skills.filter((sk) => sk.id !== group.id) });
+                      onShowUndoToast?.(t.toasts.removedItem(s.removeSkillGroup(group.label)), () =>
+                       onChange(snapshot)
+                      );
+                    }}
                     className="inline-flex h-10 w-10 shrink-0 items-center justify-center justify-self-end rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -360,9 +370,13 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   <button
                     type="button"
                     aria-label={s.removeRole(exp.role, exp.company)}
-                    onClick={() =>
-                      update({ experience: resume.experience.filter((x) => x.id !== exp.id) })
-                    }
+                    onClick={() => {
+                      const snapshot = resume;
+                      update({ experience: resume.experience.filter((x) => x.id !== exp.id) });
+                      onShowUndoToast?.(t.toasts.removedItem(s.removeRole(exp.role, exp.company)), () =>
+                       onChange(snapshot)
+                      );
+                    }}
                     className="inline-flex h-8 items-center gap-1.5 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -450,15 +464,20 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                         <button
                           type="button"
                           aria-label={s.removeExperienceBullet(exp.company, bIdx + 1)}
-                          onClick={() =>
+                          onClick={() => {
+                            const snapshot = resume;
                             update({
                               experience: resume.experience.map((x) =>
                                 x.id === exp.id
                                   ? { ...x, bullets: x.bullets.filter((_, i) => i !== bIdx) }
                                   : x
                               ),
-                            })
-                          }
+                            });
+                            onShowUndoToast?.(
+                              t.toasts.removedItem(s.removeExperienceBullet(exp.company, bIdx + 1)),
+                              () => onChange(snapshot)
+                            );
+                          }}
                           className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -580,9 +599,13 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   <button
                     type="button"
                     aria-label={s.removeEducation(idx + 1)}
-                    onClick={() =>
-                      update({ education: resume.education.filter((x) => x.id !== ed.id) })
-                    }
+                    onClick={() => {
+                      const snapshot = resume;
+                      update({ education: resume.education.filter((x) => x.id !== ed.id) });
+                      onShowUndoToast?.(t.toasts.removedItem(s.removeEducation(idx + 1)), () =>
+                        onChange(snapshot)
+                      );
+                    }}
                     className="inline-flex h-10 w-10 shrink-0 items-center justify-center justify-self-end rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -672,9 +695,13 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                   <button
                     type="button"
                     aria-label={s.removeLanguage(l.language || s.languagePlaceholder)}
-                    onClick={() =>
-                      update({ languages: resume.languages.filter((x) => x.id !== l.id) })
-                    }
+                    onClick={() => {
+                      const snapshot = resume;
+                      update({ languages: resume.languages.filter((x) => x.id !== l.id) });
+                      onShowUndoToast?.(t.toasts.removedItem(s.removeLanguage(l.language)), () =>
+                        onChange(snapshot)
+                      );
+                    }}
                     className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

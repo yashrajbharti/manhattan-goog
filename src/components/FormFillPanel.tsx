@@ -11,6 +11,7 @@ import { IconTooltip } from './IconTooltip';
 interface FormFillPanelProps {
   baseFields: FormFillField[];
   t: Dictionary;
+  onShowUndoToast?: (message: string, onUndo: () => void) => void;
   onUpdateBaseFields: (next: FormFillField[]) => void;
   // When provided, renders in per-job override + fallback mode
   job?: JobListing;
@@ -32,6 +33,7 @@ const SOURCE_BADGE_CLS: Record<FormFillValueSource, string> = {
 export const FormFillPanel: React.FC<FormFillPanelProps> = ({
   baseFields,
   t,
+  onShowUndoToast,
   onUpdateBaseFields,
   job,
   jobOverrides = {},
@@ -127,7 +129,21 @@ export const FormFillPanel: React.FC<FormFillPanelProps> = ({
   };
 
   const handleDeleteCustomField = (fieldId: string) => {
-    onUpdateBaseFields(baseFields.filter((f) => f.id !== fieldId));
+    const removed = baseFields.find((field) => field.id === fieldId);
+    if (!removed) return;
+    const removedIndex = baseFields.findIndex((field) => field.id === fieldId);
+    onUpdateBaseFields(baseFields.filter((field) => field.id !== fieldId));
+    const overrideSnapshot = jobOverrides?.[fieldId];
+    onShowUndoToast?.(t.toasts.removedItem(removed.label), () => {
+      onUpdateBaseFields((() => {
+        const next = [...baseFields];
+        next.splice(Math.max(0, Math.min(removedIndex, next.length)), 0, removed);
+        return next;
+      })());
+      if (overrideSnapshot !== undefined && onUpdateJobOverrides) {
+        onUpdateJobOverrides({ ...jobOverrides, [fieldId]: overrideSnapshot });
+      }
+    });
     if (onUpdateJobOverrides && Object.prototype.hasOwnProperty.call(jobOverrides, fieldId)) {
       const next = { ...jobOverrides };
       delete next[fieldId];

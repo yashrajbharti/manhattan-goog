@@ -40,6 +40,7 @@ interface ResumesTabProps {
   formFillFields: FormFillField[];
   lastSavedLabel: string;
   t: Dictionary;
+  onShowUndoToast?: (message: string, onUndo: () => void) => void;
   onUpdateResume: (track: JobTrack, next: ResumeData) => void;
   onUpdateCoverTemplate: (next: CoverLetterTemplate) => void;
   onUpdateFormFillFields: (next: FormFillField[]) => void;
@@ -54,6 +55,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
   formFillFields,
   lastSavedLabel,
   t,
+  onShowUndoToast,
   onUpdateResume,
   onUpdateCoverTemplate,
   onUpdateFormFillFields,
@@ -377,6 +379,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
             <FormFillPanel
               baseFields={formFillFields}
               t={t}
+              onShowUndoToast={onShowUndoToast}
               onUpdateBaseFields={onUpdateFormFillFields}
             />
           </div>
@@ -662,6 +665,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                   resume={activeResume}
                   onChange={(next) => onUpdateResume(active, next)}
                   t={t}
+                  onShowUndoToast={onShowUndoToast}
                 />
               </div>
             ) : (
@@ -671,6 +675,7 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
                     resume={activeResume}
                     onChange={(next) => onUpdateResume(active, next)}
                     t={t}
+                    onShowUndoToast={onShowUndoToast}
                   />
                 </div>
                 <div className="xl:sticky xl:top-20">

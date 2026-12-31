@@ -445,6 +445,7 @@ export interface Dictionary {
     markedApplied: (company: string) => string;
     loggedApplied: (company: string) => string;
     removedRow: (company: string) => string;
+    removedItem: (item: string) => string;
   };
   grind: {
     heading: string;
@@ -1077,6 +1078,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       markedApplied: (company) => `Marked ${company} role as Applied and hid it from the feed.`,
       loggedApplied: (company) => `Logged ${company} application in Tracker.`,
       removedRow: (company) => `Removed ${company} row from tracker.`,
+      removedItem: (item) => `Removed ${item}.`,
     },
     grind: {
       heading: 'Daily interview practice',
@@ -1685,6 +1687,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       markedApplied: (company) => `Роль ${company} позначено як «Подано» та приховано.`,
       loggedApplied: (company) => `Заявку ${company} додано до трекера.`,
       removedRow: (company) => `Рядок ${company} видалено з трекера.`,
+      removedItem: (item) => `${item} видалено.`,
     },
     grind: {
       heading: 'Щоденна практика інтерв’ю',
