@@ -69,11 +69,22 @@ export function downloadResumePdf(resume: ResumeData, filename?: string): void {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(...MUTED_RGB);
-  const contactParts = [resume.location, resume.phone, resume.email, resume.linkedinUrl]
-    .map((p) => p.trim())
+  const contactParts = [resume.location, resume.phone, resume.email]
+    .map((part) => part.trim())
     .filter(Boolean);
-  doc.text(contactParts.join('  |  '), marginX, y);
-  y += 11;
+  const resumeLinks = (resume.links ?? []).filter((link) => link.label.trim() || link.url.trim());
+  const headerLinks = [
+    resume.linkedinUrl.trim(),
+    ...resumeLinks.map((link) =>
+      link.label.trim() ? `${link.label.trim()}: ${link.url.trim()}` : link.url.trim()
+    ),
+  ].filter(Boolean);
+  const contactLines = doc.splitTextToSize(
+    [...contactParts, ...headerLinks].join('  |  '),
+    contentWidth
+  );
+  doc.text(contactLines, marginX, y);
+  y += Math.max(11, contactLines.length * 11);
 
   if (resume.workAuth.trim()) {
     doc.setTextColor(...INK_RGB);
@@ -159,6 +170,34 @@ export function downloadResumePdf(resume: ResumeData, filename?: string): void {
         const focusStr = `${exp.focus}, `;
         doc.text(focusStr, cursorX, y);
         cursorX += doc.getTextWidth(focusStr);
+      }
+
+      const extracurricular = resume.extracurricular ?? [];
+      if (extracurricular.length > 0) {
+        drawSectionBar('Extracurricular');
+        for (const activity of extracurricular) {
+          ensureSpace(26);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.85);
+          doc.setTextColor(...INK_RGB);
+          const title = activity.organization
+            ? `${activity.role}${activity.role ? ', ' : ''}${activity.organization}`
+            : activity.role;
+          doc.text(title, marginX, y);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.text(activity.dates, pageWidth - marginX, y, { align: 'right' });
+          y += 12;
+
+          for (const bullet of activity.bullets.filter((item) => item.trim())) {
+            const lines = doc.splitTextToSize(bullet, contentWidth - 12);
+            ensureSpace(lines.length * 10.8 + 2);
+            doc.text('•', marginX + 2, y);
+            doc.text(lines, marginX + 12, y);
+            y += lines.length * 10.8 + 2;
+          }
+          y += 4;
+        }
       }
 
       doc.setFont('helvetica', 'italic');

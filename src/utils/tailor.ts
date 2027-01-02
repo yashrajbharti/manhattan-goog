@@ -51,6 +51,16 @@ export function findPlaceholders(resume: ResumeData): string[] {
     scan(l.language);
     scan(l.level);
   });
+  (resume.extracurricular ?? []).forEach((activity) => {
+    scan(activity.role);
+    scan(activity.organization);
+    scan(activity.dates);
+    activity.bullets.forEach(scan);
+  });
+  (resume.links ?? []).forEach((link) => {
+    scan(link.label);
+    scan(link.url);
+  });
 
   return Array.from(found);
 }
@@ -123,6 +133,11 @@ export function cloneResume(resume: ResumeData): ResumeData {
     experience: resume.experience.map((e) => ({ ...e, bullets: [...e.bullets] })),
     education: resume.education.map((ed) => ({ ...ed })),
     languages: resume.languages.map((l) => ({ ...l })),
+    extracurricular: (resume.extracurricular ?? []).map((activity) => ({
+      ...activity,
+      bullets: [...activity.bullets],
+    })),
+    links: (resume.links ?? []).map((link) => ({ ...link })),
   };
 }
 
@@ -569,7 +584,7 @@ export function resumeToPlainText(resume: ResumeData): string {
   const lines: string[] = [
     resume.fullName,
     resume.headline,
-    `${resume.location} | ${resume.phone} | ${resume.email}`,
+    `${resume.location} | ${resume.phone} | ${resume.email} | ${resume.linkedinUrl}`,
     resume.workAuth,
     '',
     'ABOUT',
@@ -587,6 +602,12 @@ export function resumeToPlainText(resume: ResumeData): string {
       ...e.bullets.map((b) => `• ${b}`),
       '',
     ]),
+    'EXTRACURRICULAR',
+    ...(resume.extracurricular ?? []).flatMap((activity) => [
+      `${activity.role} | ${activity.organization} (${activity.dates})`,
+      ...activity.bullets.map((bullet) => `• ${bullet}`),
+      '',
+    ]),
     'EDUCATION',
     ...resume.education.map((ed) =>
       `${ed.degree}, ${ed.institution}${ed.year ? ` (${ed.year})` : ''}`
@@ -594,6 +615,9 @@ export function resumeToPlainText(resume: ResumeData): string {
     '',
     'LANGUAGES',
     resume.languages.map((l) => `${l.language} (${l.level})`).join('   '),
+    '',
+    'LINKS',
+    ...(resume.links ?? []).map((link) => `${link.label}: ${link.url}`),
   ];
   return lines.join('\n').trim();
 }

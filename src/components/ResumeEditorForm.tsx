@@ -117,6 +117,96 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
 
       <Separator />
 
+      {/* Links */}
+      <section>
+        <div className="mb-2.5 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-foreground">{s.links}</h3>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() =>
+              update({
+                links: [...resume.links, { id: `link-${Date.now()}`, label: '', url: '' }],
+              })
+            }
+            className="text-primary hover:bg-accent hover:text-accent-foreground"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {s.addLink}
+          </Button>
+        </div>
+        {resume.links.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/90 bg-muted/20 px-3.5 py-3 text-xs text-muted-foreground">
+            <span>{s.emptyLinks}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                update({
+                  links: [{ id: `link-${Date.now()}`, label: '', url: '' }],
+                })
+              }
+            >
+              <Plus className="h-3 w-3" aria-hidden="true" />
+              {s.addLink}
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {resume.links.map((link, idx) => (
+              <div key={link.id} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_2fr_auto]">
+                <Input
+                  aria-label={s.linkLabelField(idx + 1)}
+                  type="text"
+                  placeholder={s.linkLabelPlaceholder}
+                  value={link.label}
+                  onChange={(e) =>
+                    update({
+                      links: resume.links.map((item) =>
+                        item.id === link.id ? { ...item, label: e.target.value } : item
+                      ),
+                    })
+                  }
+                />
+                <Input
+                  aria-label={s.linkUrlField(idx + 1)}
+                  type="url"
+                  placeholder={s.linkUrlPlaceholder}
+                  value={link.url}
+                  onChange={(e) =>
+                    update({
+                      links: resume.links.map((item) =>
+                        item.id === link.id ? { ...item, url: e.target.value } : item
+                      ),
+                    })
+                  }
+                />
+                <IconTooltip label={s.remove}>
+                  <button
+                    type="button"
+                    aria-label={s.removeLink(link.label || s.linkLabelPlaceholder)}
+                    onClick={() => {
+                      const snapshot = resume;
+                      update({ links: resume.links.filter((item) => item.id !== link.id) });
+                      onShowUndoToast?.(t.toasts.removedItem(s.removeLink(link.label)), () =>
+                        onChange(snapshot)
+                      );
+                    }}
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center justify-self-end rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </IconTooltip>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <Separator />
+
       {/* About */}
       <section>
         <label
@@ -508,6 +598,179 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
 
       <Separator />
 
+      {/* Extracurricular */}
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-foreground">{s.extracurricular}</h3>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() =>
+              update({
+                extracurricular: [
+                  ...resume.extracurricular,
+                  {
+                    id: `activity-${Date.now()}`,
+                    role: '',
+                    organization: '',
+                    dates: '',
+                    bullets: [''],
+                  },
+                ],
+              })
+            }
+            className="text-primary hover:bg-accent hover:text-accent-foreground"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {s.addActivity}
+          </Button>
+        </div>
+        {resume.extracurricular.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/90 bg-muted/20 px-3.5 py-3 text-xs text-muted-foreground">
+            <span>{s.emptyExtracurricular}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                update({
+                  extracurricular: [
+                    {
+                      id: `activity-${Date.now()}`,
+                      role: '',
+                      organization: '',
+                      dates: '',
+                      bullets: [''],
+                    },
+                  ],
+                })
+              }
+            >
+              <Plus className="h-3 w-3" aria-hidden="true" />
+              {s.addActivity}
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {resume.extracurricular.map((activity, idx) => (
+              <div
+                key={activity.id}
+                className="space-y-2.5 border-b border-border/60 pb-5 last:border-b-0 last:pb-0"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    #{idx + 1} · {activity.organization || s.untitled}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={s.removeActivity(activity.role, activity.organization)}
+                    onClick={() => {
+                      const snapshot = resume;
+                      update({
+                        extracurricular: resume.extracurricular.filter(
+                          (item) => item.id !== activity.id
+                        ),
+                      });
+                      onShowUndoToast?.(
+                        t.toasts.removedItem(
+                          s.removeActivity(activity.role, activity.organization)
+                        ),
+                        () => onChange(snapshot)
+                      );
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-xl border-2 border-border bg-card px-2.5 text-xs font-bold text-muted-foreground shadow-[0_2px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_2px_0_rgba(220,38,38,0.28)] active:translate-y-[2px] active:shadow-none dark:hover:bg-red-950"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    {s.remove}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <Input
+                    aria-label={s.activityRoleField(idx + 1)}
+                    type="text"
+                    placeholder={s.activityRolePlaceholder}
+                    value={activity.role}
+                    onChange={(e) =>
+                      update({
+                        extracurricular: resume.extracurricular.map((item) =>
+                          item.id === activity.id ? { ...item, role: e.target.value } : item
+                        ),
+                      })
+                    }
+                  />
+                  <Input
+                    aria-label={s.activityOrganizationField(idx + 1)}
+                    type="text"
+                    placeholder={s.activityOrganizationPlaceholder}
+                    value={activity.organization}
+                    onChange={(e) =>
+                      update({
+                        extracurricular: resume.extracurricular.map((item) =>
+                          item.id === activity.id
+                            ? { ...item, organization: e.target.value }
+                            : item
+                        ),
+                      })
+                    }
+                  />
+                  <Input
+                    aria-label={s.activityDatesField(idx + 1)}
+                    type="text"
+                    placeholder={s.datesPlaceholder}
+                    value={activity.dates}
+                    onChange={(e) =>
+                      update({
+                        extracurricular: resume.extracurricular.map((item) =>
+                          item.id === activity.id ? { ...item, dates: e.target.value } : item
+                        ),
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  {activity.bullets.map((bullet, bulletIndex) => (
+                    <Textarea
+                      key={bulletIndex}
+                      aria-label={s.activityBullet(activity.organization, bulletIndex + 1)}
+                      rows={2}
+                      value={bullet}
+                      onChange={(e) => {
+                        const bullets = [...activity.bullets];
+                        bullets[bulletIndex] = e.target.value;
+                        update({
+                          extracurricular: resume.extracurricular.map((item) =>
+                            item.id === activity.id ? { ...item, bullets } : item
+                          ),
+                        });
+                      }}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      update({
+                        extracurricular: resume.extracurricular.map((item) =>
+                          item.id === activity.id
+                            ? { ...item, bullets: [...item.bullets, ''] }
+                            : item
+                        ),
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <Plus className="h-3 w-3" />
+                    {s.addBullet}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <Separator />
+
       {/* Education */}
       <section>
         <div className="mb-2.5 flex items-center justify-between">
@@ -698,8 +961,11 @@ export const ResumeEditorForm: React.FC<ResumeEditorFormProps> = ({
                     onClick={() => {
                       const snapshot = resume;
                       update({ languages: resume.languages.filter((x) => x.id !== l.id) });
-                      onShowUndoToast?.(t.toasts.removedItem(s.removeLanguage(l.language)), () =>
-                        onChange(snapshot)
+                      onShowUndoToast?.(
+                        t.toasts.removedItem(
+                          s.removeLanguage(l.language || s.languagePlaceholder)
+                        ),
+                        () => onChange(snapshot)
                       );
                     }}
                     className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-border bg-card text-muted-foreground shadow-[0_3px_0_var(--surface-ledge)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 hover:border-destructive/60 hover:bg-red-50 hover:text-destructive hover:shadow-[0_3px_0_rgba(220,38,38,0.28)] active:translate-y-[3px] active:shadow-none dark:hover:bg-red-950"

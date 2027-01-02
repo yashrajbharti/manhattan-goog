@@ -13,6 +13,14 @@ import { INTERVIEW_QUESTIONS } from '../data/interviewQuestions';
 const QUESTION_COUNT = INTERVIEW_QUESTIONS.length;
 type FormFillFieldCopy = { label: string; placeholder: string };
 
+function compactToastSubject(value: string): string {
+  const subject = value
+    .replace(/^(?:remove|delete|видалити|вилучити)\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return subject.length > 36 ? `${subject.slice(0, 35).trimEnd()}…` : subject;
+}
+
 export type AppLanguage = 'en' | 'uk';
 export type ThemeMode = 'light' | 'dark';
 
@@ -303,6 +311,15 @@ export interface Dictionary {
     resumePreview: (name: string) => string;
     templateAiGenerate: string;
     templateAiGenerating: string;
+    uploadResume: string;
+    importingResume: string;
+    resumeImportHint: string;
+    resumeImportSuccess: (name: string) => string;
+    resumeImportUndo: string;
+    resumeImportFailed: string;
+    resumeImportUnsupported: string;
+    resumeImportTooLarge: string;
+    resumeImportNoText: string;
     greetingDefault: string;
     openingSentence: string;
     closingParagraph: string;
@@ -317,6 +334,9 @@ export interface Dictionary {
       email: string;
       workAuth: string;
       linkedinUrl: string;
+      links: string;
+      addLink: string;
+      emptyLinks: string;
       about: string;
       summaryBullets: string;
       addBullet: string;
@@ -327,6 +347,9 @@ export interface Dictionary {
       remove: string;
       education: string;
       addEducation: string;
+      extracurricular: string;
+      addActivity: string;
+      emptyExtracurricular: string;
       languages: string;
       addLanguage: string;
       emptySummary: string;
@@ -343,6 +366,10 @@ export interface Dictionary {
       degreePlaceholder: string;
       institutionPlaceholder: string;
       yearPlaceholder: string;
+      linkLabelPlaceholder: string;
+      linkUrlPlaceholder: string;
+      activityRolePlaceholder: string;
+      activityOrganizationPlaceholder: string;
       languagePlaceholder: string;
       levelPlaceholder: string;
       newSkillCategory: string;
@@ -355,6 +382,9 @@ export interface Dictionary {
       skillsInCategory: (category: string) => string;
       removeSkillGroup: (category: string) => string;
       removeRole: (role: string, company: string) => string;
+      removeLink: (label: string) => string;
+      linkLabelField: (index: number) => string;
+      linkUrlField: (index: number) => string;
       roleTitleField: (index: number) => string;
       focusField: (index: number) => string;
       companyField: (index: number) => string;
@@ -365,6 +395,11 @@ export interface Dictionary {
       institutionField: (index: number) => string;
       yearField: (index: number) => string;
       removeEducation: (index: number) => string;
+      removeActivity: (role: string, organization: string) => string;
+      activityRoleField: (index: number) => string;
+      activityOrganizationField: (index: number) => string;
+      activityDatesField: (index: number) => string;
+      activityBullet: (organization: string, index: number) => string;
       languageField: (index: number) => string;
       languageLevel: (language: string) => string;
       removeLanguage: (language: string) => string;
@@ -623,7 +658,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       iosInstallStep1: 'Tap the Share button in the Safari toolbar.',
       iosInstallStep2: 'Scroll down and tap Add to Home Screen.',
       close: 'Close',
-      offlineBanner: 'Offline mode · Using saved data',
+      offlineBanner: 'Offline · Saved data',
     },
     tracks: {
       hr: 'HR & People Ops',
@@ -905,6 +940,15 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       resumePreview: (name) => `${name} resume preview`,
       templateAiGenerate: 'Generate base',
       templateAiGenerating: 'Generating...',
+      uploadResume: 'Upload resume',
+      importingResume: 'Parsing resume...',
+      resumeImportHint: 'PDF, DOCX, or TXT · text-based PDFs up to 15 MB',
+      resumeImportSuccess: (name) => `Imported ${compactToastSubject(name)}. Check fields.`,
+      resumeImportUndo: 'Resume imported',
+      resumeImportFailed: 'Could not parse this resume. Try another file.',
+      resumeImportUnsupported: 'Choose a PDF, DOCX, or TXT file.',
+      resumeImportTooLarge: 'This file is too large. The limit is 15 MB and 80 PDF pages.',
+      resumeImportNoText: 'No readable resume text was found. Scanned/image-only PDFs are not supported.',
       greetingDefault: 'Default greeting name',
       openingSentence: 'Opening sentence',
       closingParagraph: 'Closing paragraph',
@@ -919,6 +963,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         email: 'Email',
         workAuth: 'Work authorization',
         linkedinUrl: 'LinkedIn URL (optional)',
+        links: 'Links',
+        addLink: 'Add link',
+        emptyLinks: 'No other links listed yet.',
         about: 'About',
         summaryBullets: 'Summary bullets',
         addBullet: 'Add bullet',
@@ -929,6 +976,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         remove: 'Remove',
         education: 'Education',
         addEducation: 'Add education',
+        extracurricular: 'Extracurricular',
+        addActivity: 'Add activity',
+        emptyExtracurricular: 'No extracurricular activities listed yet.',
         languages: 'Languages',
         addLanguage: 'Add language',
         emptySummary: 'No summary bullets yet. Add highlights tailored to Google HR or PM roles.',
@@ -945,6 +995,10 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         degreePlaceholder: 'Degree',
         institutionPlaceholder: 'Institution',
         yearPlaceholder: 'Year',
+        linkLabelPlaceholder: 'Portfolio',
+        linkUrlPlaceholder: 'https://example.com',
+        activityRolePlaceholder: 'Activity or role',
+        activityOrganizationPlaceholder: 'Organization',
         languagePlaceholder: 'Language',
         levelPlaceholder: 'Level',
         newSkillCategory: 'Category',
@@ -957,6 +1011,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         skillsInCategory: (category) => `Skills in ${category}`,
         removeSkillGroup: (category) => `Remove skill group ${category}`,
         removeRole: (role, company) => `Remove role ${role} at ${company}`,
+        removeLink: (label) => `Remove ${label || 'link'}`,
+        linkLabelField: (index) => `Link ${index} label`,
+        linkUrlField: (index) => `Link ${index} URL`,
         roleTitleField: (index) => `Role title ${index}`,
         focusField: (index) => `Focus ${index}`,
         companyField: (index) => `Company ${index}`,
@@ -967,6 +1024,13 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         institutionField: (index) => `Institution ${index}`,
         yearField: (index) => `Year ${index}`,
         removeEducation: (index) => `Remove education ${index}`,
+        removeActivity: (role, organization) =>
+          `Remove ${role || 'activity'}${organization ? ` at ${organization}` : ''}`,
+        activityRoleField: (index) => `Activity ${index} role`,
+        activityOrganizationField: (index) => `Activity ${index} organization`,
+        activityDatesField: (index) => `Activity ${index} dates`,
+        activityBullet: (organization, index) =>
+          `${organization || 'Activity'} bullet ${index}`,
         languageField: (index) => `Language ${index}`,
         languageLevel: (language) => `${language} level`,
         removeLanguage: (language) => `Remove ${language}`,
@@ -1106,11 +1170,11 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       },
     },
     toasts: {
-      hidden: (company) => `Hidden ${company} role from the feed.`,
-      markedApplied: (company) => `Marked ${company} role as Applied and hid it from the feed.`,
-      loggedApplied: (company) => `Logged ${company} application in Tracker.`,
-      removedRow: (company) => `Removed ${company} row from tracker.`,
-      removedItem: (item) => `Removed ${item}.`,
+      hidden: (company) => `Hidden ${compactToastSubject(company)}.`,
+      markedApplied: (company) => `Applied ${compactToastSubject(company)}.`,
+      loggedApplied: (company) => `Added ${compactToastSubject(company)} to tracker.`,
+      removedRow: (company) => `Removed ${compactToastSubject(company)} from tracker.`,
+      removedItem: (item) => `Removed ${compactToastSubject(item)}.`,
     },
     grind: {
       heading: 'Daily interview practice',
@@ -1118,8 +1182,8 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       tabWarmup: 'Interview Warmup',
       tabConnections: 'Connections',
       tabStreak: 'Streak',
-      questionsToday: (done, goal) => `${done} / ${goal} Q&A today`,
-      connectionsToday: (done, goal) => `${done} / ${goal} connections today`,
+      questionsToday: (done, goal) => `${done}/${goal} Q&A`,
+      connectionsToday: (done, goal) => `${done}/${goal} connections`,
       warmupSubSession: '5-Question Warmup',
       warmupSubBank: (total) => `All ${total} Q&A`,
       filterInterviewTrack: 'Filter by interview track',
@@ -1255,7 +1319,7 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       iosInstallStep1: 'Натисніть кнопку «Поділитися» на панелі Safari.',
       iosInstallStep2: 'Прокрутіть униз і виберіть «На початковий екран».',
       close: 'Закрити',
-      offlineBanner: 'Офлайн-режим · Збережені дані',
+      offlineBanner: 'Офлайн · Збережені дані',
     },
     tracks: {
       hr: 'HR та People Ops',
@@ -1535,6 +1599,15 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       resumePreview: (name) => `Попередній перегляд резюме: ${name}`,
       templateAiGenerate: 'Згенерувати базу',
       templateAiGenerating: 'Генерація...',
+      uploadResume: 'Завантажити резюме',
+      importingResume: 'Аналіз резюме...',
+      resumeImportHint: 'PDF, DOCX або TXT · текстові PDF до 15 МБ',
+      resumeImportSuccess: (name) => `Імпортовано ${compactToastSubject(name)}. Перевірте поля.`,
+      resumeImportUndo: 'Резюме імпортовано',
+      resumeImportFailed: 'Не вдалося розпізнати резюме. Спробуйте інший файл.',
+      resumeImportUnsupported: 'Оберіть файл PDF, DOCX або TXT.',
+      resumeImportTooLarge: 'Файл завеликий. Максимум — 15 МБ і 80 сторінок PDF.',
+      resumeImportNoText: 'Не знайдено текст резюме. PDF зі сканованим зображенням не підтримується.',
       greetingDefault: 'Привітання за замовчуванням',
       openingSentence: 'Вступне речення',
       closingParagraph: 'Заключний абзац',
@@ -1549,6 +1622,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         email: 'Електронна пошта',
         workAuth: 'Дозвіл на роботу',
         linkedinUrl: 'Посилання LinkedIn (необов’язково)',
+        links: 'Посилання',
+        addLink: 'Додати посилання',
+        emptyLinks: 'Інших посилань ще немає.',
         about: 'Про мене',
         summaryBullets: 'Ключові пункти',
         addBullet: 'Додати пункт',
@@ -1559,6 +1635,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         remove: 'Видалити',
         education: 'Освіта',
         addEducation: 'Додати освіту',
+        extracurricular: 'Позанавчальна діяльність',
+        addActivity: 'Додати діяльність',
+        emptyExtracurricular: 'Позанавчальну діяльність ще не додано.',
         languages: 'Мови',
         addLanguage: 'Додати мову',
         emptySummary: 'Ключових пунктів ще немає.',
@@ -1575,6 +1654,10 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         degreePlaceholder: 'Ступінь',
         institutionPlaceholder: 'Заклад освіти',
         yearPlaceholder: 'Рік',
+        linkLabelPlaceholder: 'Портфоліо',
+        linkUrlPlaceholder: 'https://example.com',
+        activityRolePlaceholder: 'Діяльність або роль',
+        activityOrganizationPlaceholder: 'Організація',
         languagePlaceholder: 'Мова',
         levelPlaceholder: 'Рівень',
         newSkillCategory: 'Категорія',
@@ -1587,6 +1670,9 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         skillsInCategory: (category) => `Навички в категорії ${category}`,
         removeSkillGroup: (category) => `Видалити групу навичок ${category}`,
         removeRole: (role, company) => `Видалити посаду ${role} у ${company}`,
+        removeLink: (label) => `Видалити ${label || 'посилання'}`,
+        linkLabelField: (index) => `Назва посилання ${index}`,
+        linkUrlField: (index) => `URL посилання ${index}`,
         roleTitleField: (index) => `Назва посади ${index}`,
         focusField: (index) => `Фокус ${index}`,
         companyField: (index) => `Компанія ${index}`,
@@ -1597,6 +1683,13 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
         institutionField: (index) => `Заклад освіти ${index}`,
         yearField: (index) => `Рік ${index}`,
         removeEducation: (index) => `Видалити запис про освіту ${index}`,
+        removeActivity: (role, organization) =>
+          `Видалити ${role || 'діяльність'}${organization ? ` в ${organization}` : ''}`,
+        activityRoleField: (index) => `Роль у діяльності ${index}`,
+        activityOrganizationField: (index) => `Організація діяльності ${index}`,
+        activityDatesField: (index) => `Дати діяльності ${index}`,
+        activityBullet: (organization, index) =>
+          `${organization || 'Діяльність'}, пункт ${index}`,
         languageField: (index) => `Мова ${index}`,
         languageLevel: (language) => `Рівень володіння мовою ${language}`,
         removeLanguage: (language) => `Видалити мову ${language}`,
@@ -1736,11 +1829,11 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       },
     },
     toasts: {
-      hidden: (company) => `Роль ${company} приховано зі стрічки.`,
-      markedApplied: (company) => `Роль ${company} позначено як «Подано» та приховано.`,
-      loggedApplied: (company) => `Заявку ${company} додано до трекера.`,
-      removedRow: (company) => `Рядок ${company} видалено з трекера.`,
-      removedItem: (item) => `${item} видалено.`,
+      hidden: (company) => `${compactToastSubject(company)} приховано.`,
+      markedApplied: (company) => `Заявку ${compactToastSubject(company)} подано.`,
+      loggedApplied: (company) => `${compactToastSubject(company)} додано до трекера.`,
+      removedRow: (company) => `${compactToastSubject(company)} видалено з трекера.`,
+      removedItem: (item) => `${compactToastSubject(item)} видалено.`,
     },
     grind: {
       heading: 'Щоденна практика інтерв’ю',
@@ -1748,8 +1841,8 @@ export const TRANSLATIONS: Record<AppLanguage, Dictionary> = {
       tabWarmup: 'Розминка до інтерв’ю',
       tabConnections: 'Контакти',
       tabStreak: 'Серія',
-      questionsToday: (done, goal) => `${done} / ${goal} питань сьогодні`,
-      connectionsToday: (done, goal) => `${done} / ${goal} контактів сьогодні`,
+      questionsToday: (done, goal) => `${done}/${goal} питань`,
+      connectionsToday: (done, goal) => `${done}/${goal} контактів`,
       warmupSubSession: '5 питань',
       warmupSubBank: (total) => `Банк питань (${total})`,
       filterInterviewTrack: 'Фільтр за напрямом інтерв’ю',

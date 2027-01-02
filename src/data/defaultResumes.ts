@@ -107,6 +107,8 @@ export const DEFAULT_RESUMES: Record<JobTrack, ResumeData> = {
       { id: 'hr-l2', language: 'Russian', level: 'fluent' },
       { id: 'hr-l3', language: 'English', level: 'professional working proficiency' },
     ],
+    extracurricular: [],
+    links: [],
   },
 
   pm: {
@@ -216,6 +218,8 @@ export const DEFAULT_RESUMES: Record<JobTrack, ResumeData> = {
       { id: 'pm-l2', language: 'Russian', level: 'fluent' },
       { id: 'pm-l3', language: 'English', level: 'professional working proficiency' },
     ],
+    extracurricular: [],
+    links: [],
   },
 
   eng: {
@@ -302,6 +306,8 @@ export const DEFAULT_RESUMES: Record<JobTrack, ResumeData> = {
       },
     ],
     languages: [{ id: 'eng-l1', language: 'English', level: 'native / fluent' }],
+    extracurricular: [],
+    links: [],
   },
 
   design: {
@@ -388,6 +394,8 @@ export const DEFAULT_RESUMES: Record<JobTrack, ResumeData> = {
       },
     ],
     languages: [{ id: 'des-l1', language: 'English', level: 'native / fluent' }],
+    extracurricular: [],
+    links: [],
   },
 };
 

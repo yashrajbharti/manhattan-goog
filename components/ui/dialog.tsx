@@ -64,14 +64,13 @@ function DialogContent({
             data-slot="dialog-close"
             render={
               <Button
-                variant="ghost"
-                className="absolute top-2 right-2"
-                size="icon-sm"
+                variant="outline"
+                className="absolute top-2 right-2 h-8 w-8 rounded-lg"
+                size="icon-xs"
               />
             }
           >
-            <XIcon
-            />
+            <XIcon className="h-3.5 w-3.5" />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}

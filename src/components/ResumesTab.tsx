@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Columns2, Download, Eye, Loader2, Pencil, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, Columns2, Download, Eye, Loader2, Pencil, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -39,6 +39,7 @@ import { IconTooltip } from './IconTooltip';
 import { ResumeEditorForm } from './ResumeEditorForm';
 import { ResumePreview } from './ResumePreview';
 import { WorkerProgressBar } from './WorkerProgressBar';
+import { extractResumeText, parseResumeText, ResumeImportError } from '../utils/resumeImport';
 
 interface ResumesTabProps {
   profile: UserProfile;
@@ -82,6 +83,10 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
   const [resumeLoading, setResumeLoading] = useState(false);
   const [resumeReveal, setResumeReveal] = useState(false);
   const [resumeError, setResumeError] = useState('');
+  const [resumeImportLoading, setResumeImportLoading] = useState(false);
+  const [resumeImportError, setResumeImportError] = useState('');
+  const [resumeImportStatus, setResumeImportStatus] = useState('');
+  const resumeFileInputRef = useRef<HTMLInputElement | null>(null);
   const aiWorker = useBrowserAiWorker();
 
   // If user swaps active tracks from the top bar while viewing a deselected track resume, switch cleanly
@@ -170,6 +175,67 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
       onUpdateResume(active, defaults[active]);
     }
     setConfirmReset(false);
+  };
+
+  const handleResumeImport = async (file: File) => {
+    if (!isResumeTrack) return;
+    setResumeImportLoading(true);
+    setResumeImportError('');
+    setResumeImportStatus('');
+    try {
+      const text = await extractResumeText(file);
+      const parsed = parseResumeText(text);
+      const hasResumeContent =
+        parsed.fullName ||
+        parsed.email ||
+        parsed.phone ||
+        parsed.about ||
+        parsed.summary?.length ||
+        parsed.skills?.length ||
+        parsed.experience?.length ||
+        parsed.education?.length ||
+        parsed.extracurricular?.length ||
+        parsed.links?.length;
+      if (!hasResumeContent) throw new ResumeImportError('noText');
+
+      const previousResume = resumes[active];
+      onUpdateResume(active, {
+        ...previousResume,
+        fullName: parsed.fullName ?? '',
+        headline: parsed.headline ?? '',
+        location: parsed.location ?? '',
+        phone: parsed.phone ?? '',
+        email: parsed.email ?? '',
+        linkedinUrl: parsed.linkedinUrl ?? '',
+        workAuth: parsed.workAuth ?? '',
+        about: parsed.about ?? '',
+        summary: parsed.summary ?? [],
+        skills: parsed.skills ?? [],
+        experience: parsed.experience ?? [],
+        education: parsed.education ?? [],
+        languages: parsed.languages ?? [],
+        extracurricular: parsed.extracurricular ?? [],
+        links: parsed.links ?? [],
+        originalPdfPath: '',
+        originalPdfName: file.name,
+        updatedAt: new Date().toISOString(),
+      });
+      onShowUndoToast?.(t.resumes.resumeImportUndo, () => onUpdateResume(active, previousResume));
+      setResumeImportStatus(t.resumes.resumeImportSuccess(file.name));
+    } catch (error) {
+      const code = error instanceof ResumeImportError ? error.code : undefined;
+      setResumeImportError(
+        code === 'unsupported'
+          ? t.resumes.resumeImportUnsupported
+          : code === 'tooLarge'
+            ? t.resumes.resumeImportTooLarge
+            : code === 'noText'
+              ? t.resumes.resumeImportNoText
+              : t.resumes.resumeImportFailed
+      );
+    } finally {
+      setResumeImportLoading(false);
+    }
   };
 
   return (
@@ -324,10 +390,37 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           {isResumeTrack && (
             <div
               className={cn(
-                'grid w-full gap-2 sm:flex sm:w-auto sm:items-center xl:flex-nowrap',
+                'grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:items-center xl:flex-nowrap',
                 activeResume.originalPdfPath ? 'grid-cols-2' : 'grid-cols-1'
               )}
             >
+              <input
+                ref={resumeFileInputRef}
+                type="file"
+                accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                className="sr-only"
+                aria-label={t.resumes.uploadResume}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) void handleResumeImport(file);
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={resumeImportLoading}
+                onClick={() => resumeFileInputRef.current?.click()}
+                className="col-span-full w-full shrink-0 text-xs whitespace-nowrap sm:col-span-1 sm:w-auto"
+              >
+                {resumeImportLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {resumeImportLoading ? t.resumes.importingResume : t.resumes.uploadResume}
+              </Button>
               {activeResume.originalPdfPath && (
                 <IconTooltip label={t.actions.originalPdf}>
                   <a
@@ -392,6 +485,20 @@ export const ResumesTab: React.FC<ResumesTabProps> = ({
           )}
         </div>
         </div>
+
+        {isResumeTrack && (
+          <p className="mt-2 text-[11px] text-muted-foreground">{t.resumes.resumeImportHint}</p>
+        )}
+        {resumeImportError && (
+          <p role="alert" className="mt-2 text-xs font-medium text-destructive">
+            {resumeImportError}
+          </p>
+        )}
+        {resumeImportStatus && (
+          <p role="status" className="mt-2 text-xs font-medium text-primary">
+            {resumeImportStatus}
+          </p>
+        )}
 
         {confirmReset && (
           <div

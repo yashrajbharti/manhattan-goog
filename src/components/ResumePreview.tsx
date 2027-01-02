@@ -25,14 +25,40 @@ function renderTextWithPlaceholders(text: string, highlight: boolean): React.Rea
   );
 }
 
+function getWebHref(value: string): string | undefined {
+  try {
+    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export const ResumePreview: React.FC<ResumePreviewProps> = ({
   resume,
   t,
   highlightPlaceholders = true,
 }) => {
-  const contactParts = [resume.location, resume.phone, resume.email, resume.linkedinUrl]
-    .map((v) => v.trim())
-    .filter(Boolean);
+  const contactParts = [resume.location, resume.phone, resume.email].filter((value) => value.trim());
+  const linkedinHref = getWebHref(resume.linkedinUrl);
+  const links = resume.links ?? [];
+  const extracurricular = resume.extracurricular ?? [];
+  const headerLinks = [
+    ...(resume.linkedinUrl.trim()
+      ? [{ id: 'linkedin', label: resume.linkedinUrl, url: linkedinHref }]
+      : []),
+    ...links
+      .filter((link) => link.label.trim() || link.url.trim())
+      .map((link) => ({
+        id: link.id,
+        label: getWebHref(link.url) ? link.label.trim() || link.url : link.url || link.label,
+        url: getWebHref(link.url),
+      })),
+  ];
+  const headerItems = [
+    ...contactParts.map((label, index) => ({ id: `contact-${index}`, label, url: undefined })),
+    ...headerLinks,
+  ];
 
   return (
     <article
@@ -46,7 +72,20 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
         <p className="mt-1 text-[12.5px] font-semibold text-[#1B567C]">
           {renderTextWithPlaceholders(resume.headline, highlightPlaceholders)}
         </p>
-        <p className="mt-1 text-[11px] text-slate-600">{contactParts.join('  |  ')}</p>
+        <p className="mt-1 flex flex-wrap gap-x-2 text-[11px] text-slate-600">
+          {headerItems.map((item, index) => (
+            <React.Fragment key={item.id}>
+              {index > 0 && <span aria-hidden="true">|</span>}
+              {item.url ? (
+                <a href={item.url} target="_blank" rel="noreferrer" className="underline">
+                  {item.label}
+                </a>
+              ) : (
+                <span>{item.label}</span>
+              )}
+            </React.Fragment>
+          ))}
+        </p>
         {resume.workAuth.trim() && (
           <p className="mt-0.5 text-[11px] text-slate-800">{resume.workAuth}</p>
         )}
@@ -84,12 +123,20 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
           <div className="space-y-1">
             {resume.skills
               .filter((s) => s.label.trim() || s.items.trim())
-              .map((group) => (
-                <p key={group.id}>
-                  <strong className="font-semibold text-slate-900">{group.label}:</strong>{' '}
-                  {renderTextWithPlaceholders(group.items, highlightPlaceholders)}
-                </p>
-              ))}
+              .map((group) => {
+                const label = group.label.trim();
+                const showLabel = label && label.toLowerCase() !== 'core skills';
+                return (
+                  <p key={group.id}>
+                    {showLabel && (
+                      <>
+                        <strong className="font-semibold text-slate-900">{label}:</strong>{' '}
+                      </>
+                    )}
+                    {renderTextWithPlaceholders(group.items, highlightPlaceholders)}
+                  </p>
+                );
+              })}
           </div>
         </section>
       )}
@@ -126,6 +173,45 @@ export const ResumePreview: React.FC<ResumePreviewProps> = ({
                       </li>
                     ))}
                 </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {extracurricular.length > 0 && (
+        <section className="mb-3.5">
+          <h3 className="mb-2 bg-[#EEF3F7] py-0.5 text-center text-[11.5px] font-semibold text-[#1B567C]">
+            {t.resumes.sections.extracurricular}
+          </h3>
+          <div className="space-y-2.5">
+            {extracurricular.map((activity) => (
+              <div key={activity.id}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-[12px]">
+                    <strong className="font-semibold text-slate-900">{activity.role}</strong>
+                    {activity.organization && (
+                      <>
+                        {activity.role ? ', ' : ''}
+                        <em className="italic">{activity.organization}</em>
+                      </>
+                    )}
+                  </p>
+                  <span className="text-[11px] tabular-nums text-slate-600">
+                    {activity.dates}
+                  </span>
+                </div>
+                {activity.bullets.some((bullet) => bullet.trim()) && (
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    {activity.bullets
+                      .filter((bullet) => bullet.trim())
+                      .map((bullet, index) => (
+                        <li key={index}>
+                          {renderTextWithPlaceholders(bullet, highlightPlaceholders)}
+                        </li>
+                      ))}
+                  </ul>
+                )}
               </div>
             ))}
           </div>

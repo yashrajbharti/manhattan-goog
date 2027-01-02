@@ -171,6 +171,20 @@ export interface ResumeLanguage {
   level: string;
 }
 
+export interface ResumeActivity {
+  id: string;
+  role: string;
+  organization: string;
+  dates: string;
+  bullets: string[];
+}
+
+export interface ResumeLink {
+  id: string;
+  label: string;
+  url: string;
+}
+
 export interface ResumeData {
   id: JobTrack;
   label: string;
@@ -190,6 +204,8 @@ export interface ResumeData {
   experience: ResumeExperience[];
   education: ResumeEducation[];
   languages: ResumeLanguage[];
+  extracurricular: ResumeActivity[];
+  links: ResumeLink[];
   updatedAt?: string;
 }
 

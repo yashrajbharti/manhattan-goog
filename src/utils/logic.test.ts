@@ -12,6 +12,7 @@ import {
   toggleCompletedQuestionId,
 } from './interviewCoach';
 import { parseInterviewPolishOutput } from './aiClient';
+import { TRANSLATIONS } from './i18n';
 import {
   computeRolling30DayGoogleQuota,
   normalizeDailyGrindRecord,
@@ -36,6 +37,7 @@ import {
   sortActiveTracksForDisplay,
 } from './tracks';
 import { classifyJobTrack, parseLinkedInJobPaste } from './jobParser';
+import { parseResumeText } from './resumeImport';
 import {
   classifySelectedStreakDay,
   computeStreakStats,
@@ -88,6 +90,148 @@ describe('Google Prep · Base Resumes (4 Tracks, 2 Active at a Time)', () => {
       const totalSkills = resume.skills.reduce((sum, g) => sum + g.items.length, 0);
       assert.ok(totalSkills >= 6);
     }
+  });
+});
+
+describe('Resume import parsing', () => {
+  it('extracts contact details and structures common resume sections', () => {
+    const parsed = parseResumeText(`Alex Morgan
+Product Manager
+Brooklyn, NY
+212-555-0123 | alex.morgan@example.com | linkedin.com/in/alexmorgan
+Portfolio: https://alexmorgan.dev
+GitHub: github.com/alexmorgan
+
+PROFESSIONAL SUMMARY
+Product leader who builds useful tools and improves customer outcomes.
+
+CORE SKILLS
+Product strategy, Roadmapping, SQL
+
+WORK EXPERIENCE
+Senior Product Manager | Acme Inc.
+Jan 2022 - Present
+• Led a cross-functional team to launch a new product.
+• Increased activation by 18%.
+Project Manager | Beta Co.
+03/2019 - 12/2021
+• Delivered a customer research program at https://case.example.com/story.
+
+EDUCATION
+Bachelor of Science, State University, 2018
+
+LANGUAGES
+English — Fluent
+Spanish (Conversational)`);
+
+    assert.equal(parsed.fullName, 'Alex Morgan');
+    assert.equal(parsed.headline, 'Product Manager');
+    assert.equal(parsed.location, 'Brooklyn, NY');
+    assert.equal(parsed.email, 'alex.morgan@example.com');
+    assert.equal(parsed.linkedinUrl, 'https://linkedin.com/in/alexmorgan');
+    assert.deepEqual(
+      parsed.links?.map(({ label, url }) => [label, url]),
+      [
+        ['Portfolio', 'https://alexmorgan.dev/'],
+        ['GitHub', 'https://github.com/alexmorgan'],
+      ]
+    );
+    assert.equal(parsed.summary?.[0], 'Product leader who builds useful tools and improves customer outcomes.');
+    assert.deepEqual(parsed.skills?.[0], {
+      id: 'import-skill-1',
+      label: 'Core Skills',
+      items: 'Product strategy, Roadmapping, SQL',
+    });
+    assert.equal(parsed.experience?.length, 2);
+    assert.deepEqual(parsed.experience?.[0], {
+      id: 'import-experience-1',
+      role: 'Senior Product Manager',
+      focus: '',
+      company: 'Acme Inc.',
+      dates: 'Jan 2022 - Present',
+      bullets: [
+        'Led a cross-functional team to launch a new product.',
+        'Increased activation by 18%.',
+      ],
+    });
+    assert.equal(parsed.education?.[0].degree, 'Bachelor of Science');
+    assert.equal(parsed.education?.[0].institution, 'State University');
+    assert.equal(parsed.education?.[0].year, '2018');
+    assert.deepEqual(
+      parsed.languages?.map(({ language, level }) => [language, level]),
+      [
+        ['English', 'Fluent'],
+        ['Spanish', 'Conversational'],
+      ]
+    );
+  });
+
+  it('keeps social links out of the headline and stops parsing at other section headings', () => {
+    const parsed = parseResumeText(`Alex Morgan
+Portfolio | LinkedIn | GitHub
+Lisbon, Portugal
+
+EXPERIENCE
+Senior Product Manager | Acme Inc.
+Jan 2022 - Present
+• Led a cross-functional team.
+Google Summer of Code Mentor at Liquid Galaxy | Senior UX Engineer
+Apr 2020 - Dec 2021
+• Improved the user experience.
+Acme Research
+Research Scientist
+Jan 2018 - Dec 2019
+• Built research prototypes.
+
+EXTRACURRICULAR
+Student Mentor | Campus Group
+Jan 2019 - Dec 2019
+• Mentored students.
+
+UNRECOGNIZED SECTION
+This content should not be imported as experience or education.
+
+EDUCATION
+Bachelor of Science, State University, 2018`);
+
+    assert.equal(parsed.fullName, 'Alex Morgan');
+    assert.equal(parsed.headline, undefined);
+    assert.equal(parsed.location, 'Lisbon, Portugal');
+    assert.equal(parsed.experience?.length, 3);
+    assert.deepEqual(
+      parsed.experience?.map(({ role, company }) => [role, company]),
+      [
+        ['Senior Product Manager', 'Acme Inc.'],
+        ['Senior UX Engineer', 'Liquid Galaxy'],
+        ['Research Scientist', 'Acme Research'],
+      ]
+    );
+    assert.equal(parsed.education?.length, 1);
+    assert.equal(parsed.education?.[0].degree, 'Bachelor of Science');
+    assert.equal(parsed.education?.[0].institution, 'State University');
+    assert.deepEqual(
+      parsed.extracurricular?.map(({ role, organization }) => [role, organization]),
+      [['Student Mentor', 'Campus Group']]
+    );
+  });
+});
+
+describe('Toast copy', () => {
+  it('keeps undo, action, and progress messages concise in both languages', () => {
+    const en = TRANSLATIONS.en;
+    const uk = TRANSLATIONS.uk;
+    assert.equal(en.toasts.removedItem('Remove summary bullet 2'), 'Removed summary bullet 2.');
+    assert.equal(en.toasts.markedApplied('Acme'), 'Applied Acme.');
+    assert.equal(en.grind.questionsToday(3, 5), '3/5 Q&A');
+    assert.equal(uk.grind.connectionsToday(2, 4), '2/4 контактів');
+    assert.equal(
+      en.toasts.removedItem(
+        en.resumes.sections.removeLanguage(en.resumes.sections.languagePlaceholder)
+      ),
+      'Removed Language.'
+    );
+    assert.ok(en.toasts.removedItem('A'.repeat(120)).length <= 50);
+    assert.ok(uk.toasts.removedItem('А'.repeat(120)).length <= 50);
   });
 });
 

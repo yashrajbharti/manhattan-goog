@@ -257,14 +257,16 @@ export const FeatureTour: React.FC<FeatureTourProps> = ({
             {copy.stepOf(stepIndex + 1, steps.length)}
           </span>
 
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon-xs"
             onClick={onFinish}
             aria-label={copy.close}
-            className="rounded-lg border-2 border-transparent p-1 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+            className="h-8 w-8 rounded-lg"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
         </div>
 
         <h2

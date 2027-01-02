@@ -713,12 +713,12 @@ export function App() {
         title:
           done >= goal
             ? lang === 'uk'
-              ? 'Щоденну розминку виконано!'
-              : 'Daily warmup complete!'
+              ? 'Розминку завершено!'
+              : 'Warmup complete!'
             : !wasTodayActive
               ? lang === 'uk'
-                ? `Серію запалено · ${streakWord}!`
-                : `${streakWord} lit up!`
+                ? `Серія: ${nextStreakDays} дн.!`
+                : `${nextStreakDays}-day streak!`
               : t.grind.tabWarmup,
         detail:
           done >= goal
@@ -774,12 +774,12 @@ export function App() {
           title:
             done >= goal
               ? lang === 'uk'
-                ? 'Ціль контактів виконано!'
-                : 'Connections goal complete!'
+                ? 'Контакти завершено!'
+                : 'Connections complete!'
               : !wasTodayActive
                 ? lang === 'uk'
-                  ? `Серію запалено · ${streakWord}!`
-                  : `${streakWord} lit up!`
+                  ? `Серія: ${nextStreakDays} дн.!`
+                  : `${nextStreakDays}-day streak!`
                 : t.grind.tabConnections,
           detail:
             done >= goal
@@ -1421,14 +1421,16 @@ export function App() {
                     {lang === 'uk' ? 'Серія' : 'View streak'}
                   </button>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="icon-xs"
                   onClick={() => setProgressToast(null)}
                   aria-label={t.actions.close}
-                  className="ml-1 rounded-lg border-2 border-transparent p-1 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+                  className="ml-1 h-8 w-8 rounded-lg"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             )}
 
@@ -1455,14 +1457,16 @@ export function App() {
                 >
                   {t.actions.undo}
                 </button>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="icon-xs"
                   onClick={() => setUndoBanner(null)}
                   aria-label={t.actions.close}
-                  className="rounded-lg border-2 border-transparent p-1 text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+                  className="h-8 w-8 rounded-lg"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             )}
           </div>

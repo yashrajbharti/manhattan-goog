@@ -245,6 +245,8 @@ export function buildDefaultResumesForProfile(
         },
       ],
       languages: [{ id: 'hr-l1', language: 'English', level: 'native / fluent' }],
+      extracurricular: [],
+      links: [],
     },
 
     pm: {
@@ -333,6 +335,8 @@ export function buildDefaultResumesForProfile(
         },
       ],
       languages: [{ id: 'pm-l1', language: 'English', level: 'native / fluent' }],
+      extracurricular: [],
+      links: [],
     },
 
     eng: {
